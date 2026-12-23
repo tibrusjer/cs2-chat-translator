@@ -1,0 +1,13 @@
+name = "cs2-chat-translator"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cs2-phrases"
+database_id = "PASTE-THE-ID-FROM-STEP-2"
+
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }

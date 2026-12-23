@@ -1,0 +1,14 @@
+.venv/
+build/
+dist/
+models/
+__pycache__/
+*.lnk
+
+# posts by other people, only used for making the slang lists
+forum_data/
+
+# made by the app when it runs from source
+/settings.json
+/unknown_phrases*
+/share_waiting.json

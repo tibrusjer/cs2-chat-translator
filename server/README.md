@@ -1,0 +1,19 @@
+# Receiving phrases from users
+
+Needs a free Cloudflare account and Node.js. Run these in this folder:
+
+1. `npx wrangler login`
+2. `npx wrangler d1 create cs2-phrases`, then paste the `database_id` it prints into `wrangler.toml`
+3. `npx wrangler d1 execute cs2-phrases --remote --file schema.sql`
+4. `npx wrangler secret put ADMIN_TOKEN` and type a long random password of your own. Never put it in the app or in a file you share.
+5. `npx wrangler deploy`
+6. Put the address it prints (`https://….workers.dev`) in `cs2trans/share_url.txt`. The option now shows in the app.
+
+## Adding what comes in
+
+    .venv\Scripts\python tools\phrases.py get      makes phrases_review.csv, most seen first
+    (fill in the column your_translation, in English; "-" means ignore)
+    .venv\Scripts\python tools\phrases.py apply    adds them to the slang lists and runs the checks
+
+Both ask for the admin password, or read it from the environment variable `CS2_ADMIN_TOKEN`. Anyone can send reports, so treat
+them as suggestions and read every line before filling it in.

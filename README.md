@@ -1,0 +1,116 @@
+<p align="center"><img src="docs/logo.png" width="128" alt=""></p>
+<h1 align="center">CS2 Chat Translator</h1>
+<p align="center">Understand your teammates and opponents. Translates Counter-Strike 2 chat in real time, in an overlay on top of the game.<br>
+Runs entirely on your own PC: no Google, no AI service, no account.</p>
+<p align="center"><a href="https://github.com/tibrusjer/cs2-chat-translator/releases/latest"><b>Download for Windows</b></a></p>
+
+![The Appearance page with its live view](docs/appearance.png)
+
+## Features
+
+- **Real-time translation** of the game chat, into any of 202 languages.
+- **Works offline.** The translation model runs on your processor. Your chat is not sent to a translation service.
+- **Knows gamer slang** in 17 languages, including Russian written in Latin letters, plus callouts, weapons and phrases like "2 on B, one low".
+- **Reply in their language.** Type in yours, and the translation is copied, ready to paste in the chat.
+- **Mute players**, on your screen and on your stream, with one shortcut.
+- **OBS plugin.** Shows the translated chat to your viewers, also when you only capture the game window.
+- **Make it yours.** Font, size, colours, background and layout, with a live view. Your stream can have its own look.
+- **Shortcuts you can change**, which work while you play.
+- **Starts with CS2** if you want, and closes with it.
+- **Finds the game by itself** through Steam, or lets you choose the folder.
+- **Collects phrases it does not know** in a list on your PC, so they can be added later.
+
+## Download
+
+You need 64-bit Windows 10 (version 1809) or 11, and about 1.2 GB of disk space.
+
+| | Installer | Portable |
+|---|---|---|
+| File | `CS2-Chat-Translator-Setup-….exe` | `CS2-Chat-Translator-Portable-….zip` |
+| Set-up | Run it. No administrator rights needed | Unpack it anywhere and start `CS2 Chat Translator.exe` |
+| Translation model | Downloaded once during installation (630 MB) | Included, so the file is large |
+| Settings are kept in | `%LOCALAPPDATA%\CS2ChatTranslator` | The `data` folder next to the program |
+| New versions | Installed from inside the app | Unpack the new one and move your `data` folder over |
+
+Get either one from the [releases page](https://github.com/tibrusjer/cs2-chat-translator/releases/latest).
+
+> Windows may warn about an unknown publisher, because the program is not signed. If you downloaded it from the page above, choose **More info**, then **Run anyway**.
+
+## Getting started
+
+1. **Turn on the chat log.** In Steam, right-click Counter-Strike 2, choose **Properties**, and type `-condebug` under **Launch options**. This makes the game write its
+   console, including the chat, to a text file that the app reads.
+2. **Use Fullscreen Windowed** in the CS2 video settings. Nothing can be shown on top of exclusive fullscreen.
+3. **Start CS2 Chat Translator** and choose your language on the **Home** page.
+4. Wait for **Ready**, click **Show test message** to see how it looks, and play.
+
+![The Home page](docs/home.png)
+
+Closing the window keeps the app running next to the clock. Right-click its icon to quit. Point at any setting with an ⓘ to read more about it.
+
+## Using it
+
+### Shortcuts
+
+| Default | Does |
+|---|---|
+| Ctrl + Alt + F7 | Mute whoever wrote the last message on screen |
+| Ctrl + Alt + F8 | Write a reply |
+| Ctrl + Alt + F9 | Show or hide the overlay |
+| Ctrl + Alt + F10 | Move the overlay: drag it, then press again to lock it |
+
+To change one, click it on the **Home** page and press the new keys. Backspace switches it off, Esc cancels.
+
+### Replying
+
+Press Ctrl + Alt + F8, type in your own language and press Enter. The translation is copied. Open the game chat, press Ctrl + V and Enter.
+It uses the language of the last foreign message; press Tab to choose another. The app never types or sends anything in the game for you.
+
+### Changing the look
+
+The **Appearance** page shows every change right away. Choose **On stream** there to give your stream a different look, for example with an outline and no background.
+
+### Muting
+
+Everyone who has written is on the **Players** page. Switch a player off to hide what they write.
+
+![The Players page](docs/players.png)
+
+### Streaming with OBS
+
+1. Close OBS, open the **OBS** page and click **Add to OBS**. You need OBS 28 or newer.
+2. Start OBS. Every scene with a game or window capture gets a layer called **CS2 Chat Translation**.
+3. Move, resize, hide or delete it like any other source. To add it yourself: **Tools > Add CS2 chat translation to this scene**.
+
+Keep the app running while you stream. If you use display capture, the normal overlay is already visible and you do not need the plugin.
+
+## Good to know
+
+- **Languages:** the app recognises non-Latin scripts and 27 languages in Latin letters. Very short messages in Latin letters may be left alone, because the language cannot be told for sure.
+- **Quality:** it is a small model made to run on your PC. Large languages are good, small ones can be rough. Slang lists translate to English best.
+- **Is it safe to use?** The app reads a text file that the game writes, and draws a normal window. It does not read the game's memory, change game files or put anything into the game.
+  It is not made or approved by Valve, so nobody can promise you how they see it.
+- **Internet:** used to download the model during installation, and to look for a new version once a day. You can turn the last one off under **Settings**.
+
+## When something does not work
+
+| Problem | Try |
+|---|---|
+| "One step left" on the Home page | Add `-condebug` to the launch options and start CS2 once |
+| No messages in the game | Use Fullscreen Windowed. Press Ctrl + Alt + F9 in case the overlay is hidden |
+| The test message works, but the chat does not | Check the game folder under **Settings** |
+| A shortcut says "Used by another program" | Click it and press other keys |
+| The OBS layer is empty | Start this app, and wait for a chat message |
+| Some messages are not translated | Look on the **Messages** page: they may be in the list of unknown phrases |
+
+## Improving the translations
+
+Slang lists are plain text files in [`cs2trans/slang`](cs2trans/slang), one for each language. Corrections from native speakers are very welcome: open an issue or a pull request.
+How the lists work, and how to run or build the app yourself, is described in [docs/DEVELOPING.md](docs/DEVELOPING.md).
+
+## Credits and licences
+
+- Translation model: [NLLB-200](https://github.com/facebookresearch/fairseq/tree/nllb) by Meta AI, [converted](https://huggingface.co/JustFrederik/nllb-200-distilled-600M-ct2-int8) by JustFrederik.
+  [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): **for non-commercial use only**.
+- Built with [CTranslate2](https://github.com/OpenNMT/CTranslate2), [SentencePiece](https://github.com/google/sentencepiece) and [Lingua](https://github.com/pemistahl/lingua-py).
+- Not made by or connected to Valve. Counter-Strike is a trademark of Valve Corporation. The logo is original and uses none of Valve's artwork.

@@ -1,0 +1,351 @@
+"""Offline chat translation: language guess -> slang dictionary -> local NLLB model."""
+import json
+import re
+import unicodedata
+from collections import OrderedDict
+from pathlib import Path
+
+from .languages import LANGUAGES
+from .paths import MODEL_DIR
+from .reply import SAME_EVERYWHERE, SHORT, Phrasebook
+
+SLANG_DIR = Path(__file__).with_name("slang")
+
+SCRIPTS = [  # order matters: kana before Han so Japanese is not taken for Chinese
+    (r"[\u3040-\u30ff]", "jpn_Jpan"), (r"[\uac00-\ud7af]", "kor_Hang"), (r"[\u4e00-\u9fff]", "zho_Hans"),
+    (r"[\u067e\u0686\u0698\u06af\u06cc]", "pes_Arab"), (r"[\u0600-\u06ff]", "arb_Arab"), (r"[\u0590-\u05ff]", "heb_Hebr"), (r"[\u0370-\u03ff]", "ell_Grek"),
+    (r"[\u0e00-\u0e7f]", "tha_Thai"), (r"[\u10a0-\u10ff]", "kat_Geor"), (r"[\u0530-\u058f]", "hye_Armn"), (r"[\u0900-\u097f]", "hin_Deva"),
+    (r"[\u0980-\u09ff]", "ben_Beng"), (r"[\u0b80-\u0bff]", "tam_Taml"), (r"[әғқңұһӘҒҚҢҰҺ]", "kaz_Cyrl"), (r"[ѓќѕЃЌЅ]", "mkd_Cyrl"),
+    (r"[іїєґІЇЄҐ]", "ukr_Cyrl"), (r"[ўЎ]", "bel_Cyrl"), (r"[ђћљњџјЂЋЉЊЏЈ]", "srp_Cyrl"), (r"[\u0400-\u04ff]", "rus_Cyrl"),
+]
+# Understood everywhere, or too short to guess a language from.
+UNIVERSAL = set("""gg ggs wp glhf gl hf ez ezz lol lmao xd wtf omg afk brb ns nt n1 nice ty thx pls plz ok okay kk k go rush
+noob bot cheater hack hacks report reported lucky sry sorry bro hi hello hey yo yes no wh aim smoke awp ak eco stop cry bye rip""".split())
+# Slang entries that are also English words or CS shorthand ("fan", "got", "no"): they never decide the language.
+LOOKALIKES = UNIVERSAL | set("""idiot loser later man thx sorry ja en con non chance rage hs gut elo ta e ai s ss si ms na nae sg oc pic got lan sa
+as he at sus kb cus kk ty was nicht sale hacker cheater hacks fan mate mal mist fart git tag dale mula fut gate on ass kit bond pass morda
+minus van est eco full force save rush low hp rot kom hey hello hi tach dik lul kut bot no cool top pro mid long short a b c n d m x""".split())
+WORD = re.compile(r"[^\W\d_]+(?:['’-][^\W\d_]+)*")
+
+_LATIN_MULTI = [("shch", "щ"), ("sch", "щ"), ("zh", "ж"), ("kh", "х"), ("ch", "ч"), ("sh", "ш"), ("ts", "ц"),
+                ("ya", "я"), ("ia", "я"), ("yu", "ю"), ("yo", "ё"), ("ye", "е"), ("iy", "ий"), ("ij", "ий"), ("yy", "ый")]
+_LATIN_ONE = dict(zip("abcdefghijklmnopqrstuvwxyz", "абкдефгхийклмнопкрстуввхыз"))
+_LATIN_WORDS = {  # spellings the letter table gets wrong
+    "pj": "пж",
+    "cyka": "сука", "blat": "блять", "blyat": "блять", "bliat": "блять", "blyad": "блять", "nahui": "нахуй", "nahuy": "нахуй",
+    "naxui": "нахуй", "naxuy": "нахуй", "nahuj": "нахуй", "hui": "хуй", "huy": "хуй", "ti": "ты", "davai": "давай", "davaj": "давай",
+    "mat": "мать", "tvoyu": "твою", "sasat": "сосать", "sosat": "сосать", "ebat": "ебать", "igrat": "играть", "bil": "был", "bilo": "было",
+    "poshol": "пошел", "pacani": "пацаны", "skolko": "сколько", "tolko": "только", "eto": "это", "zatknis": "заткнись",
+    "igraesh": "играешь", "pohuy": "похуй", "skin": "скинь", "huesos": "хуесос", "xuesos": "хуесос", "pizdec": "пиздец",
+}
+
+
+_PLAIN = str.maketrans("ıłđøß", "ildos")
+
+
+def fold(text):
+    """Lower case without accents, because players type 'cok' for 'çok'. Cyrillic only loses ё."""
+    text = text.lower().replace("ё", "е")
+    if re.search(r"[а-я]", text):
+        return text
+    return "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c)).translate(_PLAIN)
+
+
+def latin_to_cyrillic(word):
+    w = word.lower()
+    if w in _LATIN_WORDS:
+        return _LATIN_WORDS[w]
+    for a, b in _LATIN_MULTI:
+        w = w.replace(a, b)
+    return "".join(_LATIN_ONE.get(c, c) for c in w)
+
+
+TOKEN = re.compile(WORD.pattern + r"|\d+")
+CALLOUTS = json.loads(Path(__file__).with_name("callouts.json").read_text("utf-8"))  # place and weapon names used in every language
+
+
+class Slang:
+    """One language's slang file (cs2trans/slang/*.json)."""
+
+    def __init__(self, path):
+        data = json.loads(Path(path).read_text("utf-8"))
+        self.codes = data["codes"]
+        self.source = data["phrases"]
+        self.substring = data.get("substring", False)  # Chinese has no spaces between words
+        self.slots = {}
+        for slot, own in (("p", "places"), ("w", "weapons"), ("n", "numbers")):
+            names = {**CALLOUTS.get(own, {}), **data.get(own, {})}
+            self.slots[slot] = {self._key(variant): english for english, variants in names.items() for variant in variants.split("/")}
+        self.phrases, self.patterns = {}, []
+        for k, v in data["phrases"].items():
+            if "{" in k:
+                self.patterns.append((self._compile(k), v))
+            else:
+                self.phrases[self._key(k)] = v
+        self.words = {fold(k): v for k, v in data["words"].items() if not k.endswith("*")}
+        self.prefixes = [(fold(k[:-1]), v) for k, v in data["words"].items() if k.endswith("*")]
+        self.markers = {fold(w) for w in data.get("markers", [])}
+
+    def _key(self, text):
+        return ("" if self.substring else " ").join(TOKEN.findall(fold(text)))
+
+    def _compile(self, pattern):
+        """'{n} на {p}' -> regex. {n} is a number, {p} a place, {w} a weapon."""
+        out = []
+        for part in re.split(r"(\{[npw]\})", pattern):
+            if part in ("{n}", "{p}", "{w}"):
+                slot = part[1]
+                names = sorted(self.slots[slot], key=len, reverse=True)
+                seen = f"(?P<{slot}>" in "".join(out)
+                out.append(f"(?P<{slot}{2 if seen else ''}>" + "|".join(([r"\d+"] if slot == "n" else []) + [re.escape(n) for n in names]) + ")")
+            elif self._key(part):
+                out.append(re.escape(self._key(part)))
+        return re.compile(("" if self.substring else " ").join(out))
+
+    def _whole(self, text):
+        key = self._key(text)
+        if key in self.phrases:
+            return self.phrases[key]
+        for regex, english in self.patterns:
+            m = regex.fullmatch(key)
+            if m:
+                for slot, said in m.groupdict().items():
+                    english = english.replace("{" + slot + "}", self.slots[slot[0]].get(said, said))  # "p2" is a second place
+                return re.sub(r"\ban (?=[DSGFPksB])", "a ", english)  # "an AWP" but "a Deagle"
+        return None
+
+    def phrase(self, text):
+        """English for a message made up entirely of known phrases, else None."""
+        whole = self._whole(text)
+        if whole:
+            return whole
+        parts = [p for p in re.split(r"[,;.!?，。！？]+", text) if TOKEN.search(p)]
+        if len(parts) > 1:
+            done = [self._whole(p) for p in parts]
+            if all(done):
+                return ", ".join(done)
+        return self._run_together(self._key(text).split()) if not self.substring else None
+
+    AND = set("и та e y und et i ve och en es ja si ve".split())
+
+    def _run_together(self, tokens):
+        """Callouts typed without commas ("two at A one low"), split only if every part of 2+ words is known."""
+        n = len(tokens)
+        if not 4 <= n <= 14:
+            return None
+        best = {0: []}  # position -> the callouts that reach it
+        for start in range(n - 1):
+            if start not in best:
+                continue
+            if start and tokens[start] in self.AND:
+                best.setdefault(start + 1, best[start])
+            for end in range(min(n, start + 7), start + 1, -1):
+                said = self._whole(" ".join(tokens[start:end]))
+                if said and (end not in best or len(best[end]) > len(best[start]) + 1):
+                    best[end] = best[start] + [said]
+        return ", ".join(best[n]) if n in best else None
+
+    def plain(self, text):
+        if self.substring:
+            for k in sorted(self.words, key=len, reverse=True):
+                text = text.replace(k, f" {self.words[k]} ")
+            return text
+        def swap(m):
+            w = fold(m[0])
+            if w in self.words:
+                return self.words[w]
+            return next((v for p, v in self.prefixes if w.startswith(p)), m[0])
+        return WORD.sub(swap, text)
+
+    def marked(self, words):
+        """Share of words that give this language away."""
+        return sum(w in self.markers for w in words) / len(words) if words else 0
+
+
+class RussianSlang(Slang):
+    # These are also ordinary words in English or other languages, so they never decide on their own.
+    WEAK = set("ty ti on my da ne net nu tak tam tut mat brat ya che kak idi skin igra poka vas nas ona oni vse mne hui huy blat lox poh tebe eto".split())
+
+    def __init__(self, path=SLANG_DIR / "russian.json"):
+        super().__init__(path)
+        self.latin = {w.lower() for w in json.loads(Path(path).read_text("utf-8"))["latin"]}
+
+    def from_latin(self, text):
+        """Cyrillic version of Russian typed in Latin letters, or None."""
+        words = [w.lower() for w in WORD.findall(text)]
+        hits = [w for w in words if w in self.latin]
+        if len(hits) * 2 < len(words) or not set(hits) - self.WEAK:
+            return None
+        return WORD.sub(lambda m: latin_to_cyrillic(m[0]), text)
+
+
+class LatinDetector:
+    """Conservative: a wrong guess mangles readable English, so doubt means 'leave it alone'."""
+
+    def __init__(self):
+        from lingua import Language as L, LanguageDetectorBuilder
+        self.codes = {
+            L.ENGLISH: "eng_Latn", L.PORTUGUESE: "por_Latn", L.SPANISH: "spa_Latn", L.GERMAN: "deu_Latn", L.FRENCH: "fra_Latn",
+            L.ITALIAN: "ita_Latn", L.POLISH: "pol_Latn", L.TURKISH: "tur_Latn", L.SWEDISH: "swe_Latn", L.DANISH: "dan_Latn",
+            L.BOKMAL: "nob_Latn", L.FINNISH: "fin_Latn", L.DUTCH: "nld_Latn", L.CZECH: "ces_Latn", L.ROMANIAN: "ron_Latn",
+            L.HUNGARIAN: "hun_Latn", L.CROATIAN: "hrv_Latn", L.SLOVAK: "slk_Latn", L.SLOVENE: "slv_Latn", L.LITHUANIAN: "lit_Latn",
+            L.LATVIAN: "lvs_Latn", L.ESTONIAN: "est_Latn", L.ALBANIAN: "als_Latn", L.INDONESIAN: "ind_Latn", L.VIETNAMESE: "vie_Latn",
+            L.TAGALOG: "tgl_Latn", L.AZERBAIJANI: "azj_Latn",
+        }
+        self.english = L.ENGLISH
+        # Doubt between near-identical languages is fine: the model copes with either.
+        self.relatives = [{L.CROATIAN, L.SLOVENE}, {L.CZECH, L.SLOVAK}, {L.SWEDISH, L.DANISH, L.BOKMAL}, {L.SPANISH, L.PORTUGUESE}]
+        self.detector = LanguageDetectorBuilder.from_languages(*self.codes).build()
+
+    def __call__(self, text):
+        words = [w for w in WORD.findall(text.lower()) if w not in UNIVERSAL]
+        if len(words) < 2 or sum(map(len, words)) < 7:
+            return None
+        values = {c.language: c.value for c in self.detector.compute_language_confidence_values(" ".join(words))}
+        best = max(values, key=values.get)
+        family = next((f for f in self.relatives if best in f), {best})
+        if best != self.english and (sum(values[x] for x in family) < 0.45 or values[self.english] > 0.06):
+            return None
+        return self.codes[best]
+
+
+NAMES = {code: name for name, code in LANGUAGES.items()}
+
+
+def tidy(text):
+    text = re.sub(r"\s+([.,!?;:])", r"\1", text)
+    text = re.sub(r"\s+'\s?(s|m|re|ve|ll|d|t)\b", r"'\1", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+class Translator:
+    def __init__(self, target="English", threads=2, model_dir=MODEL_DIR):
+        import ctranslate2
+        import sentencepiece
+        self.target = target
+        self.slang = RussianSlang()
+        self.latin_packs = [Slang(f) for f in sorted(SLANG_DIR.glob("*.json")) if f.name != "russian.json"]
+        self.packs = {code: pack for pack in [self.slang, *self.latin_packs] for code in pack.codes}
+        self.detect_latin = LatinDetector()
+        self.sp = sentencepiece.SentencePieceProcessor(model_file=str(Path(model_dir) / "sentencepiece.bpe.model"))
+        self.model = ctranslate2.Translator(str(model_dir), device="cpu", compute_type="int8", intra_threads=threads, inter_threads=1)
+        self.cache = OrderedDict()
+        self.source = None  # after translate(): name of the language the message was in, if it was foreign
+        self.phrasebooks = {}
+        self.doubt = None  # after translate(): (language name, why) if the message was probably not understood
+        self.score = 0.0
+        words = lambda name: set(Path(__file__).with_name(name).read_text("utf-8").split())
+        self.english, self.common = words("english_words.txt"), words("russian_words.txt")
+
+    def _model(self, text, src, dst):
+        tokens = [src] + self.sp.encode(text, out_type=str)[:200] + ["</s>"]
+        res = self.model.translate_batch([tokens], target_prefix=[[dst]], beam_size=4, no_repeat_ngram_size=3,
+                                         max_decoding_length=min(200, 20 + 2 * len(tokens)),
+                                         return_scores=True)[0]
+        self.score = res.scores[0]
+        return tidy(self.sp.decode(res.hypotheses[0][1:]))
+
+    def _ukrainian(self, text):
+        """Ukrainian that happens to contain none of its special letters, like "дякую"."""
+        pack = self.packs.get("ukr_Cyrl")
+        return bool(pack) and not self.slang.phrase(text) and (bool(pack.phrase(text)) or pack.marked(WORD.findall(fold(text))) >= 0.3)
+
+    def detect(self, text):
+        """(language code or None, text to translate)."""
+        for pattern, code in SCRIPTS:
+            if re.search(pattern, text):
+                if code == "rus_Cyrl" and self._ukrainian(text):
+                    return "ukr_Cyrl", text
+                return code, text
+        cyrillic = self.slang.from_latin(text)
+        if cyrillic:
+            return "rus_Cyrl", cyrillic
+        for pack in self.latin_packs:  # a whole known phrase settles it, however short
+            if pack.phrase(text) and not (LOOKALIKES | self.english).issuperset(WORD.findall(fold(text))):
+                return pack.codes[0], text
+        words = [w for w in WORD.findall(fold(text)) if len(w) > 1 and w not in LOOKALIKES]
+        best = max(self.latin_packs, key=lambda p: p.marked(words), default=None)
+        if best and best.marked(words) >= 0.4:
+            return best.codes[0], text
+        return self.detect_latin(text), text
+
+    def translate(self, text):
+        """Translation, or None when the message needs none."""
+        key = (self.target, text)
+        if key in self.cache:
+            self.cache.move_to_end(key)
+            result, self.doubt, self.source = self.cache[key]
+            return result
+        self.doubt = self.source = None
+        result = self._translate(text)
+        self.cache[key] = result, self.doubt, self.source
+        if len(self.cache) > 1000:
+            self.cache.popitem(last=False)
+        return result
+
+    def _translate(self, text):
+        dst = LANGUAGES[self.target]
+        text = re.sub(r"([^\W\d_])\1{2,}", r"\1", text)      # "нууууб" -> "нуб"
+        text = re.sub(r"[()]{2,}|(?<=\w)\s*[()]+\s*$", " ", text).strip()  # Russian smileys: ))) (((
+        if not WORD.search(text):
+            return None
+        src, text = self.detect(text)
+        if src is None:
+            self.doubt = self._unrecognised(text)
+            return None
+        if src == dst:
+            return None
+        self.source = NAMES.get(src)
+        original = text
+        pack = self.packs.get(src)
+        if pack:
+            if dst in pack.codes:
+                self.source = None
+                return None
+            english = pack.phrase(text)
+            if english:
+                return english if dst == "eng_Latn" else self._model(english, "eng_Latn", dst)
+            text = pack.plain(text)
+        result = self._model(text, src, dst) or None
+        self.doubt = self._unsure(original, src, dst, result)
+        return result
+
+    def reply(self, text, language):
+        """The user's own message, in another player's language."""
+        src, dst = LANGUAGES[self.target], LANGUAGES[language]
+        words = re.findall(r"[\w']+", text.lower())
+        if src == dst or (words and SAME_EVERYWHERE.issuperset(words)):
+            return text
+        if src == "eng_Latn":
+            text = re.sub(r"[\w']+", lambda m: SHORT.get(m[0].lower(), m[0]), text)
+            pack = self.packs.get(dst)
+            if pack:
+                book = self.phrasebooks.setdefault(dst, None) or Phrasebook(pack)
+                self.phrasebooks[dst] = book
+                parts = [p for p in re.split(r"[,.!]+", text) if p.strip()]
+                found = [book.find(p) for p in parts]
+                if parts and all(found):
+                    return ", ".join(found)
+        return self._model(text, src, dst) or None
+
+    def _unrecognised(self, text):
+        """Latin text in no known language and not plain English either."""
+        words = [w for w in WORD.findall(fold(text)) if len(w) > 2 and w not in LOOKALIKES]
+        strange = [w for w in words if w not in self.english and not re.search(r"[bcdfghjklmnpqrstvwxz]{5}", w)]
+        if strange and len(strange) * 2 >= len(words):
+            return "?", "language not recognised"
+        return None
+
+    def _unsure(self, text, src, dst, result):
+        """The model's own confidence is a weak signal, so it is combined with words it has to spell out in pieces."""
+        name = next((n for n, c in LANGUAGES.items() if c == src), src)
+        pack = self.packs.get(src)
+        known = lambda w: w in self.common or (pack and (w in pack.words or w in pack.phrases or any(w.startswith(p) for p, _ in pack.prefixes)))
+        rare = [w for w in WORD.findall(fold(text)) if len(w) > 3 and not known(w) and len(self.sp.encode(w)) >= 3]
+        if rare and self.score < -0.5:
+            return name, "unfamiliar: " + ", ".join(rare[:4])
+        if self.score < -0.95:
+            return name, "model was unsure"
+        if not result or (src[-4:] != dst[-4:] and re.search(r"[\u0400-\u04ff\u4e00-\u9fff\u0600-\u06ff]", result) and dst.endswith("Latn")):
+            return name, "left untranslated"
+        return None

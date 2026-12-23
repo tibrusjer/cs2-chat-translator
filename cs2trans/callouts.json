@@ -1,0 +1,5 @@
+{
+ "places": {"A": "a", "B": "b", "mid": "mid/middle", "long": "long", "short": "short", "banana": "banana", "pit": "pit", "ramp": "ramp", "palace": "palace", "connector": "connector/con", "jungle": "jungle", "window": "window", "tunnels": "tunnel/tunnels/tuneles/tunel", "CT": "ct", "T spawn": "t spawn/tspawn", "spawn": "spawn", "heaven": "heaven", "hell": "hell", "apartments": "apps/apartments/apts", "kitchen": "kitchen", "library": "library", "site": "site", "secret": "secret", "doors": "doors/door", "garage": "garage", "ladder": "ladder", "cat": "cat/catwalk", "main": "main", "outside": "outside", "lobby": "lobby", "car": "car", "box": "box", "market": "market", "van": "van"},
+ "weapons": {"AWP": "awp/avp/awm", "AK": "ak/ak 47/ak47", "M4": "m4/m 4/m4a1/m4a4/m 4 a 1/m 4 a 4", "Deagle": "deagle/deag/dgl", "Scout": "scout/ssg", "MAC-10": "mac 10/mac10", "MP9": "mp 9/mp9", "Galil": "galil", "FAMAS": "famas"},
+ "numbers": {}
+}

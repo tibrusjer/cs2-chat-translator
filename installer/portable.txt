@@ -1,0 +1,10 @@
+CS2 Chat Translator, portable version
+
+Unpack the whole folder anywhere you can write files, for example Documents or a USB stick, and start "CS2 Chat Translator.exe".
+Nothing is installed and no internet is needed. Settings and the list of unknown phrases are kept in the "data" folder here.
+
+New version: unpack it next to this one, and move the "data" folder over.
+Removing it: turn off "Start with CS2" and the OBS plugin if you used them (these are the only two things that put something outside
+this folder), quit the app, and delete the folder.
+
+Keep this file: it is what makes the program portable.

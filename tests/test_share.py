@@ -1,0 +1,71 @@
+"""Sending phrases: consent, the privacy filter, the server, and adding translations to the slang lists."""
+import csv, json, os, shutil, subprocess, sys, tempfile, time, unittest, urllib.error, urllib.request
+from pathlib import Path
+from unittest import mock
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
+import cs2trans.app as A
+import phrases
+from cs2trans.chatlog import ChatMessage
+from cs2trans.share import Sharer, safe_to_share
+
+class Share(unittest.TestCase):
+    def setUp(self):
+        t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); self.d = Path(t.name)
+    def server(self):
+        p = subprocess.Popen(["node", "--no-warnings", str(ROOT / "tests/worker_local.mjs")], stdout=subprocess.PIPE, text=True)
+        self.addCleanup(p.stdout.close); self.addCleanup(p.wait); self.addCleanup(p.kill)
+        return f"http://127.0.0.1:{int(p.stdout.readline())}"
+    def post(self, url, body, token=None):
+        try: return urllib.request.urlopen(urllib.request.Request(url, body, {"Authorization": f"Bearer {token}"} if token else {})).status
+        except urllib.error.HTTPError as e: e.close(); return e.code
+    def test_filter(self):
+        for s in ("го на www.site.ru", "free skins steamgift.com", "мой номер +7 912 345-67-89", "a@b.pl", "add me nick#1234", "@durov пиши", "Ivan ты где", "x" * 201):
+            self.assertFalse(safe_to_share(s, ["Ivan", "me"]), s)
+        for s in ("пожинай говно", "2 на б 20 хп", "ez 13-0", "ivanov где", "ну че там. го б"): self.assertTrue(safe_to_share(s, ["Ivan", "", "я"]), s)
+    def test_offline_keeps_and_no_repeat(self):
+        s = Sharer(self.d / "w.json", "http://127.0.0.1:9"); s.add("абв", "Russian", None, "w", "English"); s.add("АБВ", "Russian", None, "w", "English")
+        self.assertFalse(s.send()); self.assertEqual(len(Sharer(self.d / "w.json", "x").waiting), 1)
+        Sharer(self.d / "n.json", "").add("абв", "Russian", None, "w", "English"); self.assertFalse((self.d / "n.json").exists())
+    def test_app_asks_first(self):
+        class Fake:
+            source, target, doubt = "Russian", "English", ("Russian", "unsure")
+            def __init__(self, *_): pass
+            def translate(self, text): return "x"
+        with mock.patch.multiple(A, SETTINGS_FILE=self.d / "s.json", UNKNOWN_FILE=self.d / "u.csv", SHARE_FILE=self.d / "w.json", Translator=Fake, ASK_AFTER=10**8), \
+             mock.patch.object(A.obs, "installed", lambda: False), mock.patch.object(A.App, "run_tray", lambda s: None), mock.patch("cs2trans.share.share_url", lambda: "http://127.0.0.1:9"):
+            a = A.App(self.d / "none.log")
+            def say(n, t):
+                a.incoming.put(ChatMessage("", "ALL", n, False, t)); end = time.time() + 5
+                while time.time() < end and n not in a.players: a.root.update(); time.sleep(.01)
+            say("Oleg", "раз два"); self.assertEqual(a.sharer.waiting, [])  # nothing before consent
+            with mock.patch.object(A.messagebox, "askyesno", return_value=True): a.ask_share()
+            say("Petr", "три четыре"); say("Anna", "oleg лох")
+            self.assertEqual([w["message"] for w in a.sharer.waiting], ["три четыре"]); self.assertNotIn("Petr", (self.d / "w.json").read_text("utf-8"))
+            a.set_share(False); self.assertEqual(a.sharer.waiting, []); self.assertTrue(A.load_settings()["share_asked"]); a.quit()
+    def test_whole_loop(self):
+        url = self.server(); one, two = Sharer(self.d / "1.json", url), Sharer(self.d / "2.json", url)
+        for s in (one, two): s.add("Зюзюка бамбука!", "Russian", "?", "unfamiliar", "English"); s.send(); self.assertEqual(s.waiting, [])
+        one.add("Зюзюка бамбука!", "Russian", "?", "unfamiliar", "English"); self.assertEqual(one.waiting, [])  # already sent
+        for t, l in (("=cmd()", "Polish"), ("spam spam", "Polish"), ("tere kuradi", "Estonian")): one.add(t, l, None, "w", "English")
+        one.send()
+        self.assertEqual(self.post(url + "/report", b"nonsense"), 400); self.assertEqual(self.post(url + "/report", b'{"items":[{"message":5}]}'), 200)
+        self.assertEqual(self.post(url + "/done", b'{"ids":[]}', "wrong"), 401); self.assertEqual(self.post(url + "/phrases", b""), 404)
+        slang = self.d / "slang"; shutil.copytree(phrases.SLANG, slang)
+        ok = mock.Mock(returncode=0)
+        with mock.patch.multiple(phrases, REVIEW=self.d / "r.csv", SLANG=slang, share_url=lambda: url), mock.patch.dict(os.environ, CS2_ADMIN_TOKEN="test-only"):
+            phrases.get(); rows = phrases.read(); self.assertEqual((rows[0]["message"], rows[0]["times_seen"], len(rows)), ("Зюзюка бамбука!", "2", 4))
+            fill = {"Зюзюка бамбука!": "silly bamboo", "'=cmd()": "-", "tere kuradi": "hello devil"}
+            for r in rows: r["your_translation"] = fill.get(r["message"], "")
+            phrases.write(rows); self.assertRaises(SystemExit, phrases.get)  # does not overwrite unfinished work
+            with mock.patch.object(phrases.subprocess, "run", return_value=mock.Mock(returncode=1, stderr="bad")): self.assertRaises(SystemExit, phrases.apply)
+            self.assertEqual((slang / "russian.json").read_bytes(), (phrases.ROOT / "cs2trans/slang/russian.json").read_bytes())
+            with mock.patch.object(phrases.subprocess, "run", return_value=ok): phrases.apply()
+            self.assertEqual({r["message"] for r in phrases.read()}, {"spam spam", "tere kuradi"})
+            self.assertEqual(len(phrases.call("/phrases")), 2)
+        new, old = json.loads((slang / "russian.json").read_text("utf-8")), json.loads((phrases.ROOT / "cs2trans/slang/russian.json").read_text("utf-8"))
+        self.assertEqual(new["phrases"].pop("зюзюка бамбука"), "silly bamboo"); self.assertEqual(new, old)
+        a, b = (slang / "russian.json").read_text("utf-8").splitlines(), (phrases.ROOT / "cs2trans/slang/russian.json").read_text("utf-8").splitlines(); self.assertLessEqual(len(set(a) ^ set(b)), 3)
+        self.assertIn(429, [self.post(url + "/report", b'{"items":[]}') for _ in range(12)])
+
+unittest.main()

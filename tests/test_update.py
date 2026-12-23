@@ -1,0 +1,54 @@
+"""The update check and download, against a local stand-in for GitHub; and closing a running copy for the installer."""
+import hashlib, http.server, json, subprocess, sys, tempfile, threading, time, unittest
+from pathlib import Path
+from unittest import mock
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import cs2trans.app as A
+from cs2trans import autostart, update
+
+FILE = b"MZ pretend installer" * 50000
+
+class GitHub(http.server.BaseHTTPRequestHandler):
+    release = {}
+    def log_message(self, *_): pass
+    def do_GET(self):
+        body = FILE if self.path.endswith(".exe") else json.dumps(self.release).encode() if self.path == "/repos/a/b/releases/latest" else None
+        self.send_response(200 if body else 404); self.end_headers(); self.wfile.write(body or b"")
+
+class Update(unittest.TestCase):
+    def setUp(self):
+        s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), GitHub); threading.Thread(target=s.serve_forever, daemon=True).start()
+        self.addCleanup(s.server_close); self.addCleanup(s.shutdown); self.url = f"http://127.0.0.1:{s.server_port}"
+        for p in (mock.patch.object(update, "API", self.url), mock.patch.object(update, "repo", lambda: "a/b")): p.start(); self.addCleanup(p.stop)
+        self.offer("v1.10")
+    def offer(self, tag, name="CS2-Chat-Translator-Setup-1.10.exe", sha=hashlib.sha256(FILE).hexdigest()):
+        GitHub.release = {"tag_name": tag, "html_url": "page", "assets": [{"name": name, "digest": "sha256:" + sha, "size": len(FILE), "browser_download_url": self.url + "/x.exe"}]}
+    def test_versions(self):
+        with mock.patch.object(update, "__version__", "1.9"):
+            self.assertEqual(update.check()["version"], "1.10")
+            for tag in ("v1.9", "1.9.0", "v1.8", "nightly"): self.offer(tag); self.assertIsNone(update.check(), tag)
+            self.offer("v2.0", name="other.zip"); self.assertIsNone(update.check())
+        with mock.patch.object(update, "repo", lambda: ""): self.assertIsNone(update.check())
+    def test_damaged_file_is_refused(self):
+        self.assertEqual(update.download(update.check()).read_bytes(), FILE)
+        self.offer("v2.0", sha="0" * 64); self.assertRaises(OSError, update.download, update.check())
+    def test_button(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.multiple(A, SETTINGS_FILE=Path(d) / "s.json", UNKNOWN_FILE=Path(d) / "u.csv", SHARE_FILE=Path(d) / "w.json", INSTALLED=True,
+                Translator=mock.Mock(side_effect=RuntimeError("no"))), mock.patch.object(A.obs, "installed", lambda: False), mock.patch.object(A.App, "run_tray", lambda s: None), \
+             mock.patch.object(A.autostart, "game_running", lambda: False), mock.patch.object(update, "install") as install:
+            a = A.App(Path(d) / "x.log")
+            def until(f):
+                end = time.time() + 10
+                while not f():
+                    self.assertLess(time.time(), end); a.root.update(); time.sleep(.01)
+            until(lambda: a.new_version and "1.10" in str(a.window.update_button["text"])); a.get_update(); until(lambda: install.called)
+            self.assertEqual(install.call_args[0][0].read_bytes(), FILE); a.quit()
+
+class Quit(unittest.TestCase):
+    def test_installer_can_close_the_watcher(self):
+        if autostart._exists("CS2ChatTranslatorWatcher") or autostart._exists("CS2ChatTranslator"): self.skipTest("the real app is running")
+        with mock.patch.multiple(autostart, enabled=lambda: True, game_running=lambda: False), mock.patch("cs2trans.tray.quit_running_app") as close:  # or it closes the app window of a test running alongside
+            t = threading.Thread(target=autostart.watch, daemon=True); t.start(); time.sleep(.3); self.assertTrue(autostart._exists("CS2ChatTranslatorWatcher"))
+            self.assertTrue(autostart.stop_all(3)); t.join(1); self.assertFalse(t.is_alive()); close.assert_called()
+
+unittest.main()

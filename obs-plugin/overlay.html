@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>CS2 Chat Translation</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+  #box { position: absolute; left: 0; bottom: 0; max-width: 100%; box-sizing: border-box; padding: .4em .7em; border-radius: .3em; line-height: 1.3; }
+  #box.right { left: auto; right: 0; text-align: right; }
+  #box:empty { display: none; }
+  .m { margin: .15em 0; overflow-wrap: anywhere; }
+  .n { font-weight: 700; } .l, .o { color: var(--detail); } .o { font-size: .72em; }
+</style>
+<div id="box"></div>
+<script>
+  // The translator app rewrites messages.js next to this page; it calls feed(). Text is only ever inserted as text, never as HTML.
+  let data = { messages: [], style: {} }, drawn = "";
+  const box = document.getElementById("box");
+  function feed(d) { data = d; }
+  function part(parent, cls, text) { const e = document.createElement(cls === "o" ? "div" : "span"); e.className = cls; e.textContent = text; parent.append(e); }
+  function draw() {
+    const now = Date.now() / 1000, live = data.messages.filter(m => now - m.time < data.seconds).slice(-data.max_lines);
+    const s = data.style, key = JSON.stringify([live, s, innerHeight]);
+    if (key === drawn) return;
+    drawn = key;
+    box.className = s.align;
+    Object.assign(box.style, {
+      fontFamily: `${JSON.stringify(s.font)}, "Segoe UI", sans-serif`, fontSize: s.size * innerHeight + "px", fontWeight: s.bold ? 700 : 400,
+      fontStyle: s.italic ? "italic" : "normal", color: s.text_color, backgroundColor: s.back_color + Math.round(s.opacity * 2.55).toString(16).padStart(2, "0"),
+      webkitTextStroke: s.outline ? `${s.outline * 2 * innerHeight / 454}px #000` : "", paintOrder: "stroke fill",  // half the stroke is hidden behind the letter
+    });
+    box.style.setProperty("--detail", s.detail_color);
+    box.replaceChildren(...live.map(m => {
+      const row = document.createElement("div"), language = s.show_language && m.language;
+      row.className = "m";
+      part(row, "n", (s.show_tag ? `[${m.channel}] ` : "") + m.name + (language ? "" : ":"));
+      row.lastChild.style.color = s.team_colors ? data.teams[m.channel] || "#cccccc" : s.name_color;
+      part(row, "l", language ? ` (${language}): ` : " ");
+      part(row, "t", m.text);
+      if (m.original && s.show_original) part(row, "o", m.original);
+      return row;
+    }));
+  }
+  function poll() {
+    const s = document.createElement("script");
+    s.src = "messages.js?" + Date.now();
+    s.onload = s.onerror = () => { s.remove(); draw(); setTimeout(poll, 250); };
+    document.body.append(s);
+  }
+  poll();
+</script>
