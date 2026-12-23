@@ -65,6 +65,10 @@ class Quit(unittest.TestCase):
     def test_installer_can_close_the_watcher(self):
         with mock.patch.multiple(autostart, NAME="CS2TestQuit", WATCHER="CS2TestQuitWatcher", STOP="CS2TestQuitStop", enabled=lambda: True, game_running=lambda: False), mock.patch("cs2trans.tray.quit_running_app") as close:  # or it closes the app window of a test running alongside
             t = threading.Thread(target=autostart.watch, daemon=True); t.start(); time.sleep(.3); self.assertTrue(autostart._exists("CS2TestQuitWatcher"))
+            with mock.patch.object(autostart, "launch") as go: autostart.ensure_watcher(); go.assert_not_called()  # one is enough
+            autostart.stop_watcher(); t.join(2); self.assertFalse(t.is_alive()); self.assertFalse(autostart._exists("CS2TestQuitWatcher"))
+            with mock.patch.object(autostart, "launch") as go: autostart.ensure_watcher(); go.assert_called_once_with("--wait")
+            t = threading.Thread(target=autostart.watch, daemon=True); t.start(); time.sleep(.3)
             self.assertTrue(autostart.stop_all(3)); t.join(1); self.assertFalse(t.is_alive()); close.assert_called()
 
 unittest.main()

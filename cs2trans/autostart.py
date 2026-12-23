@@ -102,13 +102,24 @@ def _exists(mutex):
     return bool(handle)
 
 
-def stop_all(seconds=10):
-    """For the installer: closes the app and the watcher so their files can be replaced. True if both are gone."""
-    from .tray import quit_running_app
+def ensure_watcher():
+    """When the app opens: the watcher may have been stopped by Quit."""
+    if enabled() and not _exists(WATCHER):
+        launch("--wait")
+
+
+def stop_watcher():
+    """Until the app or Windows starts again. The setting stays on."""
     stop = k32.OpenEventW(2, False, STOP)
     if stop:
         k32.SetEvent(stop)
         k32.CloseHandle(stop)
+
+
+def stop_all(seconds=10):
+    """For the installer: closes the app and the watcher so their files can be replaced. True if both are gone."""
+    from .tray import quit_running_app
+    stop_watcher()
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         if not _exists(NAME) and not _exists(WATCHER):

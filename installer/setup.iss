@@ -42,6 +42,9 @@ Source: "{#Model}sentencepiece.bpe.model"; DestDir: "{app}\models\nllb"; DestNam
 Source: "{#Model}shared_vocabulary.txt"; DestDir: "{app}\models\nllb"; DestName: "shared_vocabulary.txt"; ExternalSize: 2568098; Hash: "a132a83330f45514c2476eb81d1d69b3c41762264d16ce0a7ea982e5d6c728e5"; Flags: external download ignoreversion; Check: Missing('shared_vocabulary.txt', 2568098)
 Source: "{#Model}config.json"; DestDir: "{app}\models\nllb"; DestName: "config.json"; ExternalSize: 159; Hash: "0c2f6fa2057c7264d052fb4a62ba3476eeae70487acddfa8e779a53a00cbf44c"; Flags: external download ignoreversion; Check: Missing('config.json', 159)
 
+; The language detector, from PyPI. The app unpacks it the first time it starts.
+Source: "https://files.pythonhosted.org/packages/5f/c1/2e55c62abc6653383917f9d008090820182d32b8e1f19213af1c06e16411/lingua_language_detector-2.2.0-cp314-cp314-win_amd64.whl"; DestDir: "{app}\models\nllb"; DestName: "lingua-2.2.0.whl"; ExternalSize: 170064682; Hash: "3423749db1861937443141e1871a726b8d70dc6e7fe4f6584c477eef5b87fc38"; Flags: external download ignoreversion; Check: Missing('..\lingua-2.2.0\lingua\lingua.cp314-win_amd64.pyd', 304664064)
+
 [Icons]
 Name: "{autoprograms}\{#Name}"; Filename: "{app}\{#Name}.exe"; AppUserModelID: "CS2ChatTranslator"
 Name: "{autodesktop}\{#Name}"; Filename: "{app}\{#Name}.exe"; AppUserModelID: "CS2ChatTranslator"; Tasks: desktop

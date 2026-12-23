@@ -1,6 +1,6 @@
 CS2 Chat Translator shows translated Counter-Strike 2 chat in an overlay. Translation happens on your own PC.
 
-During installation the translation model is downloaded once (about 630 MB, from huggingface.co). Updates do not download it again.
+During installation the translation model and the language detector are downloaded once (about 800 MB, from huggingface.co and pypi.org). Updates do not download it again.
 
 Before you start: in Steam, right-click Counter-Strike 2, choose Properties, and add  -condebug  to the launch options. The app reads the chat from the log file that this turns on. It does not touch the game itself.
 

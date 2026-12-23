@@ -1,5 +1,5 @@
 """Downloading the translation model, from a local stand-in for the server."""
-import hashlib, http.server, re, sys, tempfile, threading, time, unittest
+import hashlib, http.server, io, re, sys, tempfile, threading, time, unittest, zipfile
 from pathlib import Path
 from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -24,7 +24,9 @@ class Model(unittest.TestCase):
     def get(self, **k): seen = []; model.download(seen.append, k.pop("stopped", lambda: False), **k); return seen
     def test_same_files_as_installer(self):
         iss = (Path(__file__).parent.parent / "installer/setup.iss").read_text("utf-8"); src = (Path(__file__).parent.parent / "cs2trans/model.py").read_text("utf-8")
-        for name, size, sha in re.findall(r'DestName: "([^"]+)"; ExternalSize: (\d+); Hash: "(\w+)"', iss): self.assertIn(f'"{name}": ({size}, "{sha}")', src)
+        self.assertEqual(iss.count("ExternalSize"), 5)
+        for name, size, sha in [x for x in re.findall(r'DestName: "([^"]+)"; ExternalSize: (\d+); Hash: "(\w+)"', iss) if x[0] != model.WHEEL]: self.assertIn(f'"{name}": ({size}, "{sha}")', src)
+        self.assertEqual(iss.count(model.WHEEL_URL), 1); self.assertIn(model.WHEEL, iss); self.assertIn(str(model.LIBRARY[1]), iss); self.assertIn("3423749db1861937443141e1871a726b8d70dc6e7fe4f6584c477eef5b87fc38", src)
         self.assertIn(re.search(r'#define Model "([^"]+)"', iss)[1], src)
     def test_all_then_nothing(self):
         self.assertEqual(model.missing(), list(DATA)); self.assertEqual(self.get()[-1], model.size()); self.assertEqual(model.missing(), []); self.assertEqual((self.m / "model.bin").read_bytes(), DATA["model.bin"])
@@ -34,6 +36,16 @@ class Model(unittest.TestCase):
             Server.ranges, Server.cut = ranges, 1000000; self.assertRaisesRegex(OSError, "connection was lost", self.get); Server.cut = None; self.get()
             self.assertEqual(Server.asked[-1], ("model.bin", "bytes=1000000-")); self.assertEqual(model.missing(), []); (self.m / "model.bin").unlink()
         self.assertRaises(model.Stopped, self.get, stopped=lambda: True)
+    def test_detector(self):
+        lib, b = b"library" * 1000, io.BytesIO()
+        with zipfile.ZipFile(b, "w") as z: z.writestr(model.LIBRARY[0], lib); z.writestr("lingua/__init__.py", ""); z.writestr("x.dist-info/licenses/LICENSE", "x"); z.writestr("other/evil.py", "x")
+        b = b.getvalue(); sha = lambda x: hashlib.sha256(x).hexdigest(); folder = self.d / "models" / model.LINGUA; path = []
+        with mock.patch.dict(DATA, {model.WHEEL: b}), mock.patch.dict(model.FILES, {model.WHEEL: (len(b), sha(b))}), mock.patch.multiple(model, WHEEL_URL=model.URL + model.WHEEL, LIBRARY=(model.LIBRARY[0], len(lib), sha(lib)), INSTALLED=True), mock.patch.object(model.sys, "path", path):
+            self.assertEqual(self.get()[-1], model.size()); self.assertEqual((model.missing(), model.left()), ([], 0)); self.assertEqual(model.library().read_bytes(), lib)
+            self.assertEqual(sorted(p.name for p in folder.iterdir()), ["lingua", "x.dist-info"]); self.assertFalse((self.m / model.WHEEL).exists()); model.use(); model.use(); self.assertEqual(path, [str(folder)])
+            model.library().write_bytes(b"y" * len(lib)); self.get(check=True); self.assertEqual(model.library().read_bytes(), lib)  # damaged
+            model.shutil.rmtree(folder); self.assertEqual((model.missing(), model.left()), ([model.WHEEL], len(b))); (self.m / model.WHEEL).write_bytes(b); model.use(); self.assertEqual(model.missing(), [])  # put there by the installer
+            model.shutil.rmtree(folder); (self.m / model.WHEEL).write_bytes(b"z" + b[1:]); model.use(); self.assertEqual(model.missing(), [model.WHEEL]); self.assertFalse(folder.exists())  # not the right one
     def test_damaged(self):
         self.get(); f = self.m / "model.bin"; f.write_bytes(b"x" * len(DATA["model.bin"])); self.get(); self.assertEqual(f.read_bytes()[:1], b"x"); self.get(check=True); self.assertEqual(f.read_bytes(), DATA["model.bin"])
         f.unlink(); (self.m / "model.bin.part").write_bytes(b"x" * len(DATA["model.bin"])); self.assertRaisesRegex(OSError, "damaged", self.get); self.get(); self.assertEqual(model.missing(), [])

@@ -30,7 +30,7 @@ You need 64-bit Windows 10 (version 1809) or 11, and about 1.2 GB of disk space.
 |---|---|---|
 | File | `CS2-Chat-Translator-Setup-….exe` | `CS2-Chat-Translator-Portable-….zip` |
 | Set-up | Run it. No administrator rights needed | Unpack it anywhere and start `CS2 Chat Translator.exe` |
-| Translation model | Downloaded once during installation (630 MB) | Downloaded once with a button in the app (630 MB) |
+| Translation model | Downloaded once during installation (800 MB) | Downloaded once with a button in the app (800 MB) |
 | Settings are kept in | `%LOCALAPPDATA%\CS2ChatTranslator` | The `data` folder next to the program, together with the model |
 | New versions | Installed from inside the app | Unpack the new one and move your `data` folder over |
 
@@ -46,7 +46,7 @@ Get either one from the [releases page](https://github.com/tibrusjer/cs2-chat-tr
 3. **Start CS2 Chat Translator** and choose your language at the top of the **Chat** page. The portable version first asks you to download the translation model.
 4. Wait for **Ready**, click **Show test message** on the **Overlay** page to see how it looks, and play.
 
-Closing the window keeps the app running next to the clock. Right-click its icon to quit. Point at any setting with an ⓘ to read more about it.
+Closing the window keeps the app running next to the clock. Right-click its icon to quit. That also stops the small helper that waits for CS2, until you open the app or start Windows again. Point at any setting with an ⓘ to read more about it.
 
 ## Using it
 
@@ -105,7 +105,7 @@ The app tells you when there is a new version. To look yourself, open **Settings
 - **Quality:** it is a small model made to run on your PC. Large languages are good, small ones can be rough. Slang lists translate to English best.
 - **Is it safe to use?** The app reads a text file that the game writes, and draws a normal window. It does not read the game's memory, change game files or put anything into the game.
   It is not made or approved by Valve, so nobody can promise you how they see it.
-- **Internet:** used to download the model once, and to look for a new version once a day. You can turn the last one off under **Settings > Advanced**.
+- **Internet:** used to download the model and the language detector once, and to look for a new version once a day. You can turn the last one off under **Settings > Advanced**.
 
 ## When something does not work
 

@@ -182,6 +182,10 @@ class App:
         waited = False
         while True:
             state, text = "missing", ""
+            try:
+                model.use()
+            except OSError as e:  # full disk, for example
+                text = str(e)
             if not model.missing():
                 try:
                     translator = Translator(self.settings["language"])
@@ -536,7 +540,7 @@ class App:
 
     def run_tray(self):
         self.tray = Tray(ROOT / "cs2trans" / "icon.ico", self.ui.put, self.show, self.quit,
-                         [("Open", self.show), ("Reply…", self.reply.open), ("Show/hide overlay", self.toggle_overlay), ("Quit", self.quit)],
+                         [("Open", self.show), ("Reply…", self.reply.open), ("Show/hide overlay", self.toggle_overlay), ("Quit", self.quit_all)],
                          self.wanted_keys(),
                          self.keys_set)
         self.tray.run()
@@ -581,6 +585,11 @@ class App:
         for action, text in refused.items():
             self.window.key_refused(action, text)
 
+    def quit_all(self):
+        """Quit in the tray menu: nothing stays behind, not even the helper that waits for CS2."""
+        autostart.stop_watcher()
+        self.quit()
+
     def quit(self):
         self.closing = True
         self.feed.clear()
@@ -606,5 +615,6 @@ def main():
     k32.GetCurrentProcess.restype = wintypes.HANDLE
     k32.SetPriorityClass.argtypes = [wintypes.HANDLE, wintypes.DWORD]
     k32.SetPriorityClass(k32.GetCurrentProcess(), 0x4000)  # below normal: the game comes first
+    autostart.ensure_watcher()
     App(args.log, args.with_game).root.mainloop()
     del mutex

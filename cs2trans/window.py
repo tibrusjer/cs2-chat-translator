@@ -212,7 +212,7 @@ class Window:
         self.model_box = ttk.Frame(notes)
         m = Card(self.model_box)
         self.model_button = ttk.Button(m.row("Translation model", "Needed once. After that, translating works without internet.",
-                                             "NLLB-200 by Meta, for non-commercial use. Downloaded from huggingface.co and checked. You can stop and go on later."), command=app.get_model)
+                                             "NLLB-200 by Meta, for non-commercial use, from huggingface.co, and the language detector Lingua, from pypi.org. Both are checked. You can stop and go on later."), command=app.get_model)
         self.model_button.pack()
         model_note = ttk.Label(m.box, style="Card.Muted.TLabel", wraplength=round(600 * k), justify="left")
         self.help_card = ttk.Frame(notes)
@@ -235,7 +235,7 @@ class Window:
             if app.new_version:
                 self.update_button.configure(text=app.update_text or f"{'Get' if PORTABLE else 'Update to'} {app.new_version['version']}", state="disabled" if app.update_text else "normal")
             busy = app.model_state == "downloading"
-            self.model_button.configure(text="Stop" if busy else "Download again" if app.model_state == "failed" else f"Download ({model.size() // 1_000_000} MB)", style="TButton" if busy else "Accent.TButton")
+            self.model_button.configure(text="Stop" if busy else "Download again" if app.model_state == "failed" else f"Download ({model.left() // 1_000_000} MB)", style="TButton" if busy else "Accent.TButton")
             model_note["text"] = app.model_text
             model_note.pack(anchor="w", pady=(0, round(8 * k))) if app.model_text else model_note.pack_forget()
             for box, on in ((self.update_box, app.new_version), (self.model_box, app.model_state), (self.help_card, app.log_missing), (self.lost_box, not app.game_found), (self.hidden_box, not app.overlay.visible)):
@@ -283,7 +283,7 @@ class Window:
         v.trace_add("write", lambda *_: app.set("ignore_name", v.get()))
         on = self.autostart = tk.BooleanVar(self.root, value=autostart.enabled())
         ttk.Checkbutton(c.row("Start with CS2", tip="Opens in the tray when the game starts, and closes with it. A small helper starts with Windows and looks every few seconds whether CS2 is running. "
-                              "Switching this off removes it. Steam and the game are not changed."),
+                              "Quit in the tray menu stops it until you open the app or start Windows again. Switching this off removes it. Steam and the game are not changed."),
                         variable=on, style="Switch.TCheckbutton", command=lambda: on.set(app.set_autostart(on.get()))).pack()
         self._switch(c, "to_tray", "Keep running when I close the window", "Translation goes on in the background. Click the icon next to the clock to open the window again, or right-click it to quit.")
         if update.repo():

@@ -1,7 +1,7 @@
 CS2 Chat Translator, portable version
 
 Unpack the whole folder anywhere you can write files, for example Documents or a USB stick, and start "CS2 Chat Translator.exe".
-Nothing is installed. The first time, click "Download" in the app to get the translation model (630 MB). After that, translating works without internet.
+Nothing is installed. The first time, click "Download" in the app to get the translation model (800 MB). After that, translating works without internet.
 Settings, the list of unknown phrases and the model are kept in the "data" folder here.
 
 New version: unpack it next to this one, and move the "data" folder over.
