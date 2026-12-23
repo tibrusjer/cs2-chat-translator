@@ -34,6 +34,32 @@ jobs:
           $v = python -c "import cs2trans; print(cs2trans.__version__)"
           "version=$v" >> $env:GITHUB_OUTPUT
 
+      # Compiling ctranslate2 takes most of the time, so the result is kept until its version or build script changes.
+      # Releases that get signed do not use it: they are compiled from source every time.
+      - name: Look for a compiled ctranslate2
+        id: ct2
+        if: ${{ !(startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != '') }}
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            build/ct2-ready
+            build/onednn-src/LICENSE
+            build/onednn-src/THIRD-PARTY-PROGRAMS
+          key: ct2-${{ runner.os }}-py3.14-${{ hashFiles('installer/build_ctranslate2.py', 'requirements.txt') }}
+
+      - name: Compile the OBS plugin and ctranslate2
+        run: cmd /c "call installer\build.cmd libs"
+
+      - name: Keep the compiled ctranslate2
+        if: ${{ steps.ct2.outcome == 'success' && steps.ct2.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            build/ct2-ready
+            build/onednn-src/LICENSE
+            build/onednn-src/THIRD-PARTY-PROGRAMS
+          key: ${{ steps.ct2.outputs.cache-primary-key }}
+
       - name: Build unpacked application from source
         run: cmd /c "call installer\build.cmd app"  # without call, a failed step counts as passed
 

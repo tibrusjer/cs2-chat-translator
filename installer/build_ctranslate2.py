@@ -66,12 +66,26 @@ def clone(url, tag, dest, submodules=()):
             run("git", "-C", dest, "submodule", "update", "--init", "--depth", "1", *missing)
 
 
+def put_in_place(ready, pkg):
+    for old in [*pkg.glob("*.dll"), *pkg.glob("_ext*.pyd")]:
+        old.unlink()
+    for file in ready.iterdir():
+        shutil.copy2(file, pkg / file.name)
+    if not is_mkl_free(pkg):
+        raise SystemExit("MKL-free ctranslate2 verification failed")
+
+
 def main():
     pkg = package_dir()
     if is_mkl_free(pkg):
         return
 
     ct2_version = metadata.version("ctranslate2")
+    ready = BUILD / "ct2-ready" / f"{ct2_version}-{sys.implementation.cache_tag}"  # the finished files; GitHub keeps this folder between builds
+    if any(ready.glob("_ext*.pyd")):
+        put_in_place(ready, pkg)
+        print(f"Reused MKL-free ctranslate2 {ct2_version} from {ready}")
+        return
     msvc = bool(shutil.which("cl"))
     mingw = not msvc and bool(shutil.which("g++"))
     if not (msvc or mingw):
@@ -133,15 +147,16 @@ def main():
         f"-DDNNL_LIB={dnnl_lib.as_posix()}")
     run("cmake", "--build", ext_build, "--parallel", jobs)
 
-    built_pyd = next(ext_build.glob("_ext*.pyd"))
-    for old in [*pkg.glob("*.dll"), *pkg.glob("_ext*.pyd")]:
-        old.unlink()
-    shutil.copy2(built_pyd, pkg / built_pyd.name)
-    if msvc:
-        shutil.copy2(ct2_install / "bin" / "ctranslate2.dll", pkg / "ctranslate2.dll")
-
-    if not is_mkl_free(pkg):
-        raise SystemExit("MKL-free ctranslate2 verification failed")
+    done = [next(ext_build.glob("_ext*.pyd"))] + ([ct2_install / "bin" / "ctranslate2.dll"] if msvc else [])
+    shutil.rmtree(ready, ignore_errors=True)
+    ready.mkdir(parents=True)
+    for file in done:
+        shutil.copy2(file, ready / file.name)
+    try:
+        put_in_place(ready, pkg)
+    except SystemExit:
+        shutil.rmtree(ready, ignore_errors=True)  # never reuse files that do not work
+        raise
     print(f"Built MKL-free ctranslate2 {ct2_version} ({tag}, oneDNN {ONEDNN_TAG}) -> {pkg}")
 
 

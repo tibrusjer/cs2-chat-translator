@@ -1,6 +1,6 @@
 @echo off
 rem Makes dist\CS2-Chat-Translator-Setup-<version>.exe and dist\CS2-Chat-Translator-Portable-<version>.zip. Needs Inno Setup 6.5 or newer. See RELEASING.md.
-rem Optional argument: "app" stops after building dist\CS2 Chat Translator\; "pack" packs an already-built dist\CS2 Chat Translator\.
+rem Optional argument: "libs" stops after compiling the OBS plugin and ctranslate2; "app" stops after building dist\CS2 Chat Translator\; "pack" packs an already-built dist\CS2 Chat Translator\.
 setlocal
 cd /d "%~dp0.."
 set "STEP=%~1"
@@ -18,6 +18,7 @@ set "SYS_PY=py -3.14"
 
 :ready
 "%PY%" installer\build_ctranslate2.py || exit /b 1
+if /i "%STEP%"=="libs" exit /b 0
 for /f %%v in ('%PY% installer\prepare.py') do set "VERSION=%%v"
 if "%VERSION%"=="" exit /b 1
 "%PY%" -m PyInstaller --clean --noconfirm --log-level WARN --workpath build\work --distpath dist installer\app.spec || exit /b 1
