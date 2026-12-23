@@ -36,7 +36,7 @@ class Update(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, mock.patch.multiple(A, SETTINGS_FILE=Path(d) / "s.json", UNKNOWN_FILE=Path(d) / "u.csv", SHARE_FILE=Path(d) / "w.json", INSTALLED=True,
                 Translator=mock.Mock(side_effect=RuntimeError("no"))), mock.patch.object(A.obs, "installed", lambda: False), mock.patch.object(A.App, "run_tray", lambda s: None), \
              mock.patch.object(A.autostart, "game_running", lambda: False), mock.patch.object(update, "install") as install:
-            a = A.App(Path(d) / "x.log")
+            a = A.App(Path(d) / "x.log"); a.window.go("Chat")
             def until(f):
                 end = time.time() + 10
                 while not f():
@@ -69,6 +69,7 @@ class Quit(unittest.TestCase):
             autostart.stop_watcher(); t.join(2); self.assertFalse(t.is_alive()); self.assertFalse(autostart._exists("CS2TestQuitWatcher"))
             with mock.patch.object(autostart, "launch") as go: autostart.ensure_watcher(); go.assert_called_once_with("--wait")
             t = threading.Thread(target=autostart.watch, daemon=True); t.start(); time.sleep(.3)
+            app = autostart.k32.CreateMutexW(None, False, "CS2TestQuit"); close.side_effect = lambda: autostart.k32.CloseHandle(app)  # the app is open until it is told to quit
             self.assertTrue(autostart.stop_all(3)); t.join(1); self.assertFalse(t.is_alive()); close.assert_called()
 
 unittest.main()

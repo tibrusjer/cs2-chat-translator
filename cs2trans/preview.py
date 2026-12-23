@@ -4,6 +4,7 @@ import re
 import tkinter as tk
 from tkinter import font as tkfont, ttk
 
+from .lang import t
 from .widgets import CARD, dark_title, png, rgb
 
 SKY, WALL, GROUND = "#8fb4cf", "#c9ab78", "#a5854f"
@@ -98,21 +99,21 @@ class ColorPicker(tk.Toplevel):
         self.first, self.picked, self.busy = color, picked, False
         self.columnconfigure(1, weight=1)
         self.values = []
-        for r, text in enumerate(("Colour", "Strength", "Brightness")):
+        for r, text in enumerate((t("Colour"), t("Strength"), t("Brightness"))):
             v = tk.DoubleVar(self)
             self.values.append(v)
             ttk.Label(self, text=text, style="Card.TLabel").grid(row=r, column=0, sticky="w", pady=4)
             ttk.Scale(self, variable=v, from_=0, to=1, length=260, command=lambda _: self._slid()).grid(row=r, column=1, padx=(10, 0))
         self.code = tk.StringVar(self)
-        ttk.Label(self, text="Code", style="Card.TLabel").grid(row=3, column=0, sticky="w", pady=4)
+        ttk.Label(self, text=t("Code"), style="Card.TLabel").grid(row=3, column=0, sticky="w", pady=4)
         ttk.Entry(self, textvariable=self.code, width=10).grid(row=3, column=1, sticky="w", padx=(10, 0))
         self.code.trace_add("write", lambda *_: self._typed())
         self.sample = tk.Frame(self, height=26)
         self.sample.grid(row=4, columnspan=2, sticky="ew", pady=8)
         buttons = ttk.Frame(self, style="In.TFrame")
         buttons.grid(row=5, columnspan=2, sticky="e")
-        ttk.Button(buttons, text="OK", style="Accent.TButton", command=self.destroy).pack(side="left", padx=6)
-        ttk.Button(buttons, text="Cancel", command=self.cancel).pack(side="left")
+        ttk.Button(buttons, text=t("OK"), style="Accent.TButton", command=self.destroy).pack(side="left", padx=6)
+        ttk.Button(buttons, text=t("Cancel"), command=self.cancel).pack(side="left")
         self.bind("<Escape>", lambda _: self.cancel())
         self.bind("<Return>", lambda _: self.destroy())
         self.set(color)

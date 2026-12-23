@@ -1,4 +1,4 @@
-; Inno Setup script. Run through build.cmd, which passes the version.
+﻿; Inno Setup script. Run through build.cmd, which passes the version.
 #define Name "CS2 Chat Translator"
 #define Model "https://huggingface.co/JustFrederik/nllb-200-distilled-600M-ct2-int8/resolve/302d78f00e6fdb50a1064059df7c392b735e9d05/"
 
@@ -24,11 +24,35 @@ Compression=lzma2/max
 SolidCompression=yes
 LZMANumBlockThreads=4
 WizardStyle=modern
-InfoBeforeFile=about.txt
+ShowLanguageDialog=no
+UsePreviousLanguage=no
 CloseApplications=no
 
+; The one Windows is shown in, or English.
+[Languages]
+Name: en; MessagesFile: "compiler:Default.isl"; InfoBeforeFile: "about.txt"
+Name: de; MessagesFile: "compiler:Languages\German.isl"; InfoBeforeFile: "about_de.txt"
+Name: pl; MessagesFile: "compiler:Languages\Polish.isl"; InfoBeforeFile: "about_pl.txt"
+Name: pt; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"; InfoBeforeFile: "about_pt.txt"
+Name: ru; MessagesFile: "compiler:Languages\Russian.isl"; InfoBeforeFile: "about_ru.txt"
+Name: tr; MessagesFile: "compiler:Languages\Turkish.isl"; InfoBeforeFile: "about_tr.txt"
+
+[CustomMessages]
+en.StillRunning={#Name} is still running. Close it (right-click its icon next to the clock, then Quit) and try again.
+en.DeleteData=Also delete your settings and the list of unknown phrases?
+de.StillRunning={#Name} läuft noch. Schließe das Programm (Rechtsklick auf das Symbol neben der Uhr, dann Beenden) und versuche es noch einmal.
+de.DeleteData=Auch deine Einstellungen und die Liste unbekannter Ausdrücke löschen?
+pl.StillRunning={#Name} jest nadal uruchomiony. Zamknij go (kliknij prawym przyciskiem ikonę obok zegara i wybierz Zakończ), a potem spróbuj ponownie.
+pl.DeleteData=Usunąć także ustawienia i listę nieznanych zwrotów?
+pt.StillRunning=O {#Name} ainda está em execução. Feche-o (clique com o botão direito no ícone ao lado do relógio e em Sair) e tente de novo.
+pt.DeleteData=Excluir também suas configurações e a lista de frases desconhecidas?
+ru.StillRunning={#Name} ещё работает. Закройте его (щёлкните правой кнопкой по значку рядом с часами, затем «Выход») и попробуйте снова.
+ru.DeleteData=Удалить также ваши настройки и список непонятных фраз?
+tr.StillRunning={#Name} hâlâ çalışıyor. Kapatın (saatin yanındaki simgeye sağ tıklayıp Çıkış'ı seçin) ve tekrar deneyin.
+tr.DeleteData=Ayarlarınız ve anlaşılmayan ifadeler listesi de silinsin mi?
+
 [Tasks]
-Name: desktop; Description: "Create a desktop shortcut"
+Name: desktop; Description: "{cm:CreateDesktopIcon}"
 
 [InstallDelete]
 Type: filesandordirs; Name: "{app}\_internal"
@@ -52,7 +76,7 @@ Name: "{autodesktop}\{#Name}"; Filename: "{app}\{#Name}.exe"; AppUserModelID: "C
 [Run]
 ; Ends by itself unless "Start automatically with CS2" is on.
 Filename: "{app}\{#Name}.exe"; Parameters: "--wait"; Flags: nowait
-Filename: "{app}\{#Name}.exe"; Description: "Start {#Name}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#Name}.exe"; Description: "{cm:LaunchProgram,{#Name}}"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\{#Name}.exe"; Flags: nowait; Check: Updating
 
 [UninstallRun]
@@ -81,7 +105,7 @@ begin
   Old := ExpandConstant('{app}\{#Name}.exe');
   if FileExists(Old) then
     if not Exec(Old, '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then
-      Result := '{#Name} is still running. Close it (right-click its icon next to the clock, then Quit) and try again.';
+      Result := CustomMessage('StillRunning');
 end;
 
 procedure CurUninstallStepChanged(Step: TUninstallStep);
@@ -89,6 +113,6 @@ var Data: String;
 begin
   Data := ExpandConstant('{localappdata}\CS2ChatTranslator');
   if (Step = usPostUninstall) and DirExists(Data) and not UninstallSilent then
-    if MsgBox('Also delete your settings and the list of unknown phrases?', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+    if MsgBox(CustomMessage('DeleteData'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
       DelTree(Data, True, True, True);
 end;

@@ -5,6 +5,12 @@ from datetime import datetime
 from pathlib import Path
 
 FIELDS = ["times_seen", "language", "message", "app_translation", "why", "better_translation", "last_seen"]
+MARKED = "marked as unsure by the user"
+
+
+def first(row):
+    """Sort key: what the user marked goes first, then what is seen most."""
+    return row["why"] != MARKED, -int(row["times_seen"])
 
 
 def _cell(text):
@@ -18,6 +24,7 @@ class UnknownLog:
 
     def __init__(self, path):
         self.path, self.rows, self.unsaved = Path(path), {}, False
+        self.before = {}  # why a message was in the list before the user marked it
         try:
             with open(self.path, encoding="utf-8-sig", newline="") as f:
                 for r in csv.DictReader(f):
@@ -30,10 +37,29 @@ class UnknownLog:
     def add(self, message, language, translation, why):
         message = _cell(message)
         row = self.rows.setdefault(message.lower(), {"times_seen": 0, "message": message})
-        row.update(times_seen=row["times_seen"] + 1, language=language, app_translation=_cell(translation or ""), why=why,
+        row.update(times_seen=row["times_seen"] + 1, language=language, app_translation=_cell(translation or ""), why=MARKED if row.get("why") == MARKED else why,
                    last_seen=datetime.now().strftime("%Y-%m-%d %H:%M"))
         if len(self.rows) > self.LIMIT:
-            del self.rows[min(self.rows, key=lambda k: (self.rows[k]["times_seen"], self.rows[k]["last_seen"]))]
+            del self.rows[min(self.rows, key=lambda k: (self.rows[k]["why"] == MARKED, self.rows[k]["times_seen"], self.rows[k]["last_seen"]))]
+        self.unsaved = True
+        self.save()
+
+    def marked(self, message):
+        return self.rows.get(_cell(message).lower(), {}).get("why") == MARKED
+
+    def mark(self, message, language, translation, on):
+        """The user is not sure about a translation, or takes that back."""
+        k = _cell(message).lower()
+        if on == self.marked(message):
+            return
+        if on and k in self.rows:
+            self.before[k], self.rows[k]["why"] = self.rows[k]["why"], MARKED
+        elif on:
+            self.add(message, language, translation, MARKED)
+        elif k in self.before or self.rows[k].get("better_translation"):
+            self.rows[k]["why"] = self.before.pop(k, "wrong translation")
+        else:  # it was only there for the mark
+            del self.rows[k]
         self.unsaved = True
         self.save()
 
@@ -59,7 +85,7 @@ class UnknownLog:
             with open(temp, "w", encoding="utf-8-sig", newline="") as f:
                 w = csv.DictWriter(f, FIELDS)
                 w.writeheader()
-                w.writerows(sorted(self.rows.values(), key=lambda r: -r["times_seen"]))
+                w.writerows(sorted(self.rows.values(), key=first))
             os.replace(temp, self.path)
             self.unsaved = False
         except OSError:

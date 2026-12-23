@@ -1,6 +1,8 @@
 """Shortcuts as text, such as "Ctrl+Alt+F7". Windows takes a shortcut away from all other programs, so keys people need are refused."""
 import ctypes
 
+from .lang import t
+
 DEFAULT = {"mute": "Ctrl+Alt+F7", "reply": "Ctrl+Alt+F8", "overlay": "Ctrl+Alt+F9", "move": "Ctrl+Alt+F10"}  # "" is switched off
 MODS = {"Ctrl": 2, "Alt": 1, "Shift": 4}
 ALONE = {**{f"F{n}": 0x6F + n for n in range(1, 25)}, "Pause": 0x13, "Scroll Lock": 0x91, "Insert": 0x2D, "Home": 0x24, "End": 0x23, "Page Up": 0x21, "Page Down": 0x22}
@@ -22,7 +24,7 @@ def name(mods, code):
 
 
 def pretty(text):
-    return text.replace("+", " + ") or "Off"
+    return text.replace("+", " + ") or t("Off")
 
 
 def typed(mods, code):
@@ -40,15 +42,15 @@ def problem(mods, code):
     """Why this cannot be a shortcut, or "" if it can."""
     text = name(mods, code)
     if not text:
-        return "That key cannot be used"
+        return t("That key cannot be used")
     if NAMES[code] == "F12":
-        return "Windows keeps F12 for itself"
+        return t("Windows keeps F12 for itself")
     if not mods & 3 and NAMES[code] not in ALONE:
-        return "Add Ctrl or Alt, or you could not type it anymore"
+        return t("Add Ctrl or Alt, or you could not type it anymore")
     if text in NEEDED:
-        return f"{pretty(text)} is needed in other programs"
+        return t("{keys} is needed in other programs", keys=pretty(text))
     if typed(mods, code):
-        return f"That types {typed(mods, code)} on your keyboard"
+        return t("That types {character} on your keyboard", character=typed(mods, code))
     return ""
 
 

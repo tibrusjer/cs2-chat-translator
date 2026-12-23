@@ -283,7 +283,12 @@
   "{p} {w} var": "{w} at {p}",
   "{w} {p}": "{w} at {p}",
   "dikkat et": "be careful",
-  "dikkat": "be careful"
+  "dikkat": "be careful",
+  "{p} gel": "come to {p}",
+  "{p} ya gel": "come to {p}",
+  "{p} ye gel": "come to {p}",
+  "{p} gelin": "come to {p}",
+  "alo": "hello"
  },
  "words": {
   "knk": "dostum",
@@ -320,7 +325,12 @@
   "raunt": "round",
   "küme": "rank",
   "takımda": "in the team",
-  "takım": "team"
+  "takım": "team",
+  "değişek": "değiştirelim",
+  "değişelim": "değiştirelim",
+  "temukau": "Temukau",
+  "temuaku": "Temukau",
+  "ak": "AK-47"
  },
  "markers": [
   "abi",

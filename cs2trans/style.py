@@ -4,6 +4,7 @@ import tkinter as tk
 from tkinter import font as tkfont, ttk
 
 from .chatlog import ChatMessage
+from .lang import code, name as language_name, t
 from .preview import ColorPicker, LiveView
 from .widgets import LINE, Card, Fold, Pick, Scroll
 
@@ -11,7 +12,8 @@ DEFAULT = {"font": "Segoe UI", "size": 14, "bold": False, "italic": False, "text
            "detail_color": "#93a1ad", "back_color": "#101418", "opacity": 85, "outline": 0, "align": "left",
            "show_tag": True, "show_language": True, "show_original": True}
 LIMITS = {"size": (9, 48), "opacity": (0, 100), "outline": (0, 6)}
-TEAMS = {"ALL": "#ffb454", "CT": "#7ab8ff", "T": "#ffd75e"}
+TEAMS = {"ALL": "#c3c9d1",  # grey: the log does not say which team wrote it
+          "CT": "#7ab8ff", "T": "#ffd75e"}
 
 
 def clean(style):
@@ -49,8 +51,12 @@ def draw(parent, style, msg, translation, language, width):
     return frame
 
 
-SAMPLES = [(ChatMessage("", "CT", "Ivan", False, "сзади тебя, 20 хп"), "behind you, he has 20 HP", "Russian"),
-           (ChatMessage("", "T", "Jan", False, "dziękuję bardzo"), "thank you very much", "Polish")]
+def samples():
+    """Two example messages, not in the language of the app."""
+    found = [("ru", ChatMessage("", "CT", "Ivan", False, "сзади тебя, 20 хп"), t("behind you, he has 20 HP"), language_name("Russian")),
+             ("pl", ChatMessage("", "T", "Jan", False, "dziękuję bardzo"), t("thank you very much"), language_name("Polish")),
+             ("tr", ChatMessage("", "T", "Mehmet", False, "b ye gelin hepsi orada"), t("come to B, they are all there"), language_name("Turkish"))]
+    return [s for own, *s in found if own != code()][:2]
 
 
 class Tab:
@@ -64,33 +70,33 @@ class Tab:
         lowest = 0 if for_obs else 30  # in the game the text fades too, so it must stay readable
         fonts = sorted({n for n in tkfont.families() if not n.startswith("@")}, key=str.lower)
         c = Card(f)
-        self._slider(c, "size", "Text size", "Also changes the original text, which is a bit smaller.", *LIMITS["size"])
+        self._slider(c, "size", t("Text size"), t("Also changes the original text, which is a bit smaller."), *LIMITS["size"])
         v = self.vars["font"] = tk.StringVar(f)
         v.trace_add("write", lambda *_: v.get() in fonts and self._set("font", v.get()))
-        Pick(c.row("Font", tip="All fonts on this PC. Type to search, or use the arrow keys to try them one by one in the live view."), v, fonts, live=True).pack()
-        self._slider(c, "opacity", "Background", "0 is completely see-through: only the text shows." if for_obs else
-                     "Lower lets more of the game through. The text fades along with it, so it stops at 30.", lowest, 100)
-        m = self.more = Fold(f, "More options")
+        Pick(c.row(t("Font"), tip=t("All fonts on this PC. Type to search, or use the arrow keys to try them one by one in the live view.")), v, fonts, live=True).pack()
+        self._slider(c, "opacity", t("Background"), t("0 is completely see-through: only the text shows.") if for_obs else
+                     t("Lower lets more of the game through. The text fades along with it, so it stops at 30."), lowest, 100)
+        m = self.more = Fold(f, t("More options"))
         if extra:
             extra(c, m)
         if for_obs:
-            self._slider(m, "outline", "Outline", "A black edge around the letters. Keeps text readable without a background. 0 is none.", *LIMITS["outline"])
-        self._switch(m, "show_original", "Original text", "The message as it was written, below the translation.")
-        self._switch(m, "show_language", "Language", "The language the message was written in.")
-        self._switch(m, "show_tag", "Team tag", "[CT], [T] or [ALL] in front of the name.")
-        looks = m.row("Style", tip="Player names are always bold.")
-        self._choice(looks, "bold", "Bold").pack(side="left", padx=(0, round(8 * k)))
-        self._choice(looks, "italic", "Italic").pack(side="left")
-        side = m.row("Align", tip="Right is handy when the chat sits at the right edge of the screen.")
+            self._slider(m, "outline", t("Outline"), t("A black edge around the letters. Keeps text readable without a background. 0 is none."), *LIMITS["outline"])
+        self._switch(m, "show_original", t("Original text"), t("The message as it was written, below the translation."))
+        self._switch(m, "show_language", t("Language"), t("The language the message was written in."))
+        self._switch(m, "show_tag", t("Team tag"), t("[CT], [T] or [ALL] in front of the name."))
+        looks = m.row(t("Style"), tip=t("Player names are always bold."))
+        self._choice(looks, "bold", t("Bold")).pack(side="left", padx=(0, round(8 * k)))
+        self._choice(looks, "italic", t("Italic")).pack(side="left")
+        side = m.row(t("Align"), tip=t("Right is handy when the chat sits at the right edge of the screen."))
         v2 = self.vars["align"] = tk.StringVar(f)
-        for text in ("left", "right"):
-            ttk.Radiobutton(side, text=text.capitalize(), value=text, variable=v2, style="Choice.TRadiobutton", command=lambda: self._set("align", v2.get())).pack(side="left", padx=(round(8 * k) if text == "right" else 0, 0))
-        self._color(m, "text_color", "Text colour")
-        self._color(m, "detail_color", "Original text and language colour")
-        self._color(m, "back_color", "Background colour")
-        self._switch(m, "team_colors", "Names in team colours", "Blue for CT, yellow for T, orange for messages to everyone.")
-        self._color(m, "name_color", "Name colour", "Used for all names. Choosing one switches off the team colours.")
-        ttk.Button(m.row("Default look"), text="Reset", command=lambda: self.load(DEFAULT, True)).pack()
+        for text, shown in (("left", t("Left")), ("right", t("Right"))):
+            ttk.Radiobutton(side, text=shown, value=text, variable=v2, style="Choice.TRadiobutton", command=lambda: self._set("align", v2.get())).pack(side="left", padx=(round(8 * k) if text == "right" else 0, 0))
+        self._color(m, "text_color", t("Text colour"))
+        self._color(m, "detail_color", t("Original text and language colour"))
+        self._color(m, "back_color", t("Background colour"))
+        self._switch(m, "team_colors", t("Names in team colours"), t("Blue for CT, yellow for T, grey for messages to everyone, as the game's log does not tell the team there."))
+        self._color(m, "name_color", t("Name colour"), t("Used for all names. Choosing one switches off the team colours."))
+        ttk.Button(m.row(t("Default look")), text=t("Reset"), command=lambda: self.load(DEFAULT, True)).pack()
         self.load(style)
 
     def _switch(self, card, key, title, tip):
@@ -137,7 +143,7 @@ class Tab:
         if self.picker and self.picker.winfo_exists():
             self.picker.destroy()
         picker = None
-        self.picker = picker = ColorPicker(self.frame, "Choose a colour", self.style[key], lambda c: picker and picked(c))
+        self.picker = picker = ColorPicker(self.frame, t("Choose a colour"), self.style[key], lambda c: picker and picked(c))
         return picker
 
     def _set(self, key, value):
@@ -191,9 +197,9 @@ class OverlayPage(Live):
         bar = ttk.Frame(page)
         bar.pack(fill="x", pady=round(8 * k))
         for text, do, style, about in (
-                ("Move", lambda: overlay.moving or overlay.toggle_move(), "PageAccent.TButton", "Drag the box with example messages to any place on any screen, and click Done. During a match, open the CS2 menu with Esc first, so that you have a mouse pointer."),
-                ("Reset position", overlay.reset, "Page.TButton", "Puts the overlay back at the left side of your main screen."),
-                ("Show test message", test, "Page.TButton", "Sends two Russian messages through the app, to check that translation and overlay work.")):
+                (t("Move"), lambda: overlay.moving or overlay.toggle_move(), "PageAccent.TButton", t("Drag the box with example messages to any place on any screen, and click Done. During a match, open the CS2 menu with Esc first, so that you have a mouse pointer.")),
+                (t("Reset position"), overlay.reset, "Page.TButton", t("Puts the overlay back at the left side of your main screen.")),
+                (t("Show test message"), test, "Page.TButton", t("Sends two messages in another language through the app, to check that translation and overlay work."))):
             b = ttk.Button(bar, text=text, style=style, command=do)
             b.pack(side="left", padx=(0, round(8 * k)))
             tip(about, b)
@@ -204,7 +210,7 @@ class OverlayPage(Live):
         self.show_preview()
 
     def show_preview(self):
-        self.preview.show(self.settings["style"], SAMPLES, TEAMS, False)
+        self.preview.show(self.settings["style"], samples(), TEAMS, False)
 
 
 class StreamLook(Live):
@@ -214,7 +220,7 @@ class StreamLook(Live):
         super().__init__(page, changed)
         self.settings = settings
         self.same = tk.BooleanVar(page, value=settings["obs_same"])
-        ttk.Checkbutton(card.row("Same look as in the game", tip="Switch this off to give your stream its own style. That style is kept when you switch this on again."),
+        ttk.Checkbutton(card.row(t("Same look as in the game"), tip=t("Switch this off to give your stream its own style. That style is kept when you switch this on again.")),
                         variable=self.same, style="Switch.TCheckbutton", command=self.toggle_same).pack()
         self.scroll = Scroll(page)
         self.stream = Tab(self.scroll.inside, settings["obs_style"], self.changed, True)
@@ -239,4 +245,4 @@ class StreamLook(Live):
         self.changed()
 
     def show_preview(self):
-        self.preview.show(self.settings["obs_style"], SAMPLES, TEAMS, True)
+        self.preview.show(self.settings["obs_style"], samples(), TEAMS, True)

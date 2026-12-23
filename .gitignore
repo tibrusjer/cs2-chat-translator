@@ -15,3 +15,6 @@ forum_data/
 
 # waiting for translation, made by tools/phrases.py
 /phrases_review.csv
+
+# made by wrangler, the Cloudflare tool
+server/.wrangler/

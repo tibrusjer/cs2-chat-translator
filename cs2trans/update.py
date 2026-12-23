@@ -9,6 +9,7 @@ import urllib.request
 from pathlib import Path
 
 from . import __version__
+from .lang import t
 
 REPO_FILE = Path(__file__).with_name("update_repo.txt")  # "owner/name"; empty: no update check
 API = "https://api.github.com"
@@ -61,7 +62,7 @@ def download(new, progress=lambda share: None):
             progress(seen / max(new["size"], 1))
     if digest.hexdigest() != new["sha256"]:
         target.unlink()
-        raise OSError("The downloaded file is damaged. Please try again.")
+        raise OSError(t("The downloaded file is damaged. Please try again."))
     return target
 
 

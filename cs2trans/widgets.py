@@ -5,6 +5,8 @@ import tkinter as tk
 import zlib
 from tkinter import ttk
 
+from .lang import fold, t
+
 BACK, SIDE, CARD, LINE, FIELD, HOVER = "#0e1014", "#090a0d", "#16191f", "#272b34", "#1f232c", "#2a2f3a"
 TEXT, MUTED, ACCENT, ACCENT_HOVER, GOOD, BAD = "#f1f3f6", "#98a1b0", "#f5a524", "#ffb94a", "#4cc38a", "#f2665e"
 FONT, ICONS = "Segoe UI", "Segoe MDL2 Assets"
@@ -83,6 +85,9 @@ def apply_theme(root):
         s.layout(name, text(name + ".box"))
         s.configure(name, foreground=ink, background=back, anchor="center", padding=(round(16 * k), round(7 * k)))
         s.map(name, foreground=[("disabled", "#5d6573")], background=[])
+    s.layout("Quick.TButton", text("TButton.box"))
+    s.configure("Quick.TButton", foreground=TEXT, background=CARD, anchor="w", padding=(round(12 * k), round(5 * k)))
+    s.map("Quick.TButton", foreground=[], background=[])
     s.layout("Fold.TButton", [("Button.padding", {"sticky": "nsew", "children": [("Button.label", {"sticky": "w"})]})])
     s.configure("Fold.TButton", background=CARD, foreground=TEXT, anchor="w", padding=(0, round(9 * k)))
     s.map("Fold.TButton", foreground=[("focus", ACCENT), ("active", ACCENT)], background=[])
@@ -198,7 +203,7 @@ class Card:
         self.box.pack(fill="x", pady=(0, round(6 * self.k)))
         self.rows = 0
 
-    def row(self, title, about="", tip="", wide=False):
+    def row(self, title, about="", tip="", wide=False, words_width=430):
         """Returns the frame for the control. wide: the control gets half the width, as sliders need."""
         k, root = self.k, self.box._root()
         if self.rows:
@@ -215,7 +220,7 @@ class Card:
         name.pack(side="left")
         hover = [words, head, name]
         if about:
-            small = ttk.Label(words, text=about, style="Card.Muted.TLabel", wraplength=round((230 if wide else 430) * k), justify="left")
+            small = ttk.Label(words, text=about, style="Card.Muted.TLabel", wraplength=round((230 if wide else words_width) * k), justify="left")
             small.pack(anchor="w")
             hover.append(small)
         if tip:
@@ -254,17 +259,17 @@ class Fold(Card):
 
 
 class Pick(ttk.Button):
-    """A drop-down with a search field. chosen(value) is called on click or Enter, and with live also while moving with the arrow keys."""
+    """A drop-down with a search field. label(value) is what it shows for a value. chosen(value) is called on click or Enter, and with live also while moving with the arrow keys."""
 
-    def __init__(self, parent, variable, options, chosen=None, live=False, width=22):
+    def __init__(self, parent, variable, options, chosen=None, live=False, width=22, label=str):
         super().__init__(parent, command=self.open, width=width)
-        self.variable, self.options, self.chosen, self.live, self.win = variable, options, chosen, live, None
+        self.variable, self.options, self.chosen, self.live, self.win, self.label = variable, options, chosen, live, None, label
         self.trace = variable.trace_add("write", lambda *_: self._label())
         self.bind("<Destroy>", lambda e: e.widget is self and variable.trace_remove("write", self.trace), add="+")
         self._label()
 
     def _label(self):
-        name = self.variable.get()
+        name = self.label(self.variable.get())
         self["text"] = (name if len(name) <= 24 else name[:23] + "…") + "   ▾"
 
     def open(self):
@@ -307,11 +312,11 @@ class Pick(ttk.Button):
         self.field.focus_force()
 
     def _fill(self):
-        typed = self.search.get().strip().lower()
-        found = [o for o in self.options if o.lower().startswith(typed)]
-        self.found = found + [o for o in self.options if typed in o.lower() and not o.lower().startswith(typed)] if typed else list(self.options)
+        typed = fold(self.search.get().strip())
+        found = [o for o in self.options if fold(self.label(o)).startswith(typed)]
+        self.found = found + [o for o in self.options if o not in found and (typed in fold(self.label(o)) or typed in fold(o))] if typed else list(self.options)
         self.list.delete(0, "end")
-        self.list.insert("end", *(self.found or ["Nothing found"]))
+        self.list.insert("end", *([self.label(o) for o in self.found] or [t("Nothing found")]))
         at = self.found.index(self.variable.get()) if not typed and self.variable.get() in self.found else 0
         self._mark(at)
         self.list.see(max(0, at - 4))

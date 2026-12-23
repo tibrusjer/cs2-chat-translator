@@ -30,7 +30,7 @@ class Game(unittest.TestCase):
         auto, mine = install(self.d / "Auto"), install(self.d / "Mine")
         with mock.patch.multiple(A, SETTINGS_FILE=self.d / "s.json", UNKNOWN_FILE=self.d / "u.csv", find_game=lambda: auto,
                                  Translator=mock.Mock(side_effect=RuntimeError("not needed"))), mock.patch.object(A.App, "run_tray", lambda s: None):
-            a = A.App(); a.root.update()
+            a = A.App(); a.window.go("Chat"); a.root.update()
             self.assertIn("detected automatically", a.log_status.get()); self.assertTrue(a.log_missing); self.assertTrue(a.window.help_card.winfo_manager()); a.window.go("Settings")
             self.assertEqual(str(a.window.auto_button["state"]), "disabled")
             with mock.patch.object(A.filedialog, "askdirectory", return_value=str(mine / "game")): a.choose_game()

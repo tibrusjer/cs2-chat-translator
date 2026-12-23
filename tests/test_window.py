@@ -37,12 +37,12 @@ class WindowTest(unittest.TestCase):
         with mock.patch.object(A.autostart, "game_running", lambda: True):
             a = A.App(self.log, True); a.root.update(); self.assertEqual((a.window.current, a.root.state()), (None, "withdrawn"))
             a.shown(A.ChatMessage("", "T", "X", False, "x"), "y", "Polish"); a.heard(A.ChatMessage("", "T", "X", False, "x"), "Polish"); a.set_muted("X", True)
-            a.show(); self.assertEqual((a.window.current, a.root.state()), ("Chat", "normal")); a.quit()
+            a.show(); self.assertEqual((a.window.current, a.root.state()), ("Guide", "normal")); a.quit()
     def test_tooltip(self):
         a = A.App(self.log); t = a.root.tip; t._soon("More information"); end = time.time() + 2
         while time.time() < end and not (t.win and t.win.state() == "normal"): a.root.update(); time.sleep(.01)
         self.assertEqual((t.label["text"], t.win.state()), ("More information", "normal")); t.hide(); self.assertEqual(t.win.state(), "withdrawn")
-        a.root.update(); label = next(l for l in all_of(a.window.pages["Chat"], "TLabel") if l["text"] == "Translate to"); label.event_generate("<Enter>"); end = time.time() + 2
+        a.window.go("Chat"); a.root.update(); label = next(l for l in all_of(a.window.pages["Chat"], "TLabel") if l["text"] == "Translate to"); label.event_generate("<Enter>"); end = time.time() + 2
         while time.time() < end and t.win.state() != "normal": a.root.update(); time.sleep(.01)
         self.assertEqual((t.label["text"], t.win.state()), (label.tip_text, "normal")); label.event_generate("<Leave>"); self.assertEqual(t.win.state(), "withdrawn"); a.quit()
 

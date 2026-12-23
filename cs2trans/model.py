@@ -6,6 +6,7 @@ import urllib.error
 import urllib.request
 import zipfile
 
+from .lang import t
 from .paths import INSTALLED, MODEL_DIR
 
 URL = "https://huggingface.co/JustFrederik/nllb-200-distilled-600M-ct2-int8/resolve/302d78f00e6fdb50a1064059df7c392b735e9d05/"
@@ -90,7 +91,7 @@ def download(progress, stopped, check=False):
     todo, part = missing(), lambda name: MODEL_DIR / (name + ".part")
     have = {n: part(n).stat().st_size if part(n).exists() else 0 for n in todo}
     if shutil.disk_usage(MODEL_DIR).free < sum(FILES[n][0] - have[n] for n in todo) + (LIBRARY[1] if WHEEL in todo else 0) + 50_000_000:
-        raise OSError(f"There is not enough free space on this disk. The model needs {(size() + (LIBRARY[1] if WHEEL in FILES else 0)) // 1_000_000} MB.")
+        raise OSError(t("There is not enough free space on this disk. The model needs {size} MB.", size=(size() + (LIBRARY[1] if WHEEL in FILES else 0)) // 1_000_000))
     done = size() - sum(FILES[n][0] for n in todo)
     for name in todo:
         full, seen = FILES[name][0], have[name]
@@ -112,10 +113,10 @@ def download(progress, stopped, check=False):
                             break
                         progress(done + seen)
         if seen < full:
-            raise OSError("The connection was lost. Click the button to go on where it stopped.")
+            raise OSError(t("The connection was lost. Click the button to go on where it stopped."))
         if not _right(part(name), FILES[name][1]):
             part(name).unlink()
-            raise OSError("The downloaded file is damaged. Please try again.")
+            raise OSError(t("The downloaded file is damaged. Please try again."))
         part(name).replace(MODEL_DIR / name)
         if name == WHEEL:
             unpack()
@@ -124,7 +125,7 @@ def download(progress, stopped, check=False):
 
 def explain(error):
     if isinstance(error, urllib.error.HTTPError):
-        return f"The download server answered with an error ({error.code}). Try again later."
+        return t("The download server answered with an error ({code}). Try again later.", code=error.code)
     if isinstance(error, (urllib.error.URLError, TimeoutError, ConnectionError)):
-        return "Could not reach the download server. Check your internet connection and try again."
+        return t("Could not reach the download server. Check your internet connection and try again.")
     return str(error)

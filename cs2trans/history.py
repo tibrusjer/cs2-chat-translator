@@ -2,6 +2,7 @@
 import tkinter as tk
 from tkinter import ttk
 
+from .lang import name as language_name, t
 from .style import TEAMS
 from .widgets import ACCENT, BACK, FONT, LINE, MUTED, TEXT, Card, Scroll
 
@@ -14,14 +15,14 @@ class HistoryPage:
         bar.pack(fill="x", pady=(0, round(8 * k)))
         self.which = tk.StringVar(page, value="chat")
         self.tabs = {}
-        for value, tip in (("chat", "The last 200 messages since the app was started, newest first. They are not saved, and are gone when you close the app. Click Edit to correct a translation."),
-                           ("players", "Mute players: everything they write is hidden, on screen and on your stream."),
-                           ("mine", "Translations you corrected. The app uses them instead of its own.")):
+        for value, tip in (("chat", t("The last 200 messages since the app was started, newest first. They are not saved, and are gone when you close the app. Click Edit to correct a translation, or Unsure to put the message in the list of phrases to translate later.")),
+                           ("players", t("Mute players: everything they write is hidden, on screen and on your stream.")),
+                           ("mine", t("Translations you corrected. The app uses them instead of its own."))):
             b = self.tabs[value] = ttk.Radiobutton(bar, value=value, variable=self.which, style="PageChoice.TRadiobutton", command=self.refresh)
             b.pack(side="left", padx=(0, round(8 * k)))
             self.root.tip.add(tip, b)
-        self.tabs["chat"]["text"], self.tabs["players"]["text"] = "Messages", "Players"
-        for text, do, tip in (("Write a reply", app.reply.open, "Type in your own language. The translation is copied, so you can paste it in the game chat with Ctrl+V."),):
+        self.tabs["chat"]["text"], self.tabs["players"]["text"] = t("Messages"), t("Players")
+        for text, do, tip in ((t("Write a reply"), app.reply.open, t("Type in your own language. The translation is copied, so you can paste it in the game chat with Ctrl+V.")),):
             b = ttk.Button(bar, text=text, style="Page.TButton", command=do)
             b.pack(side="right", padx=(round(8 * k), round(10 * k)))
             self.root.tip.add(tip, b)
@@ -33,8 +34,8 @@ class HistoryPage:
         row = ttk.Frame(c.box, style="In.TFrame")
         row.pack(fill="x", pady=(0, round(6 * k)))
         self.text = tk.StringVar(page)
-        ttk.Button(row, text="Cancel", command=self.close).pack(side="right")
-        ttk.Button(row, text="Save", style="Accent.TButton", command=self.save).pack(side="right", padx=round(8 * k))
+        ttk.Button(row, text=t("Cancel"), command=self.close).pack(side="right")
+        ttk.Button(row, text=t("Save"), style="Accent.TButton", command=self.save).pack(side="right", padx=round(8 * k))
         self.entry = ttk.Entry(row, textvariable=self.text)
         self.entry.pack(side="left", fill="x", expand=True)
         self.entry.bind("<Return>", lambda _: self.save())
@@ -48,47 +49,65 @@ class HistoryPage:
         self.player_area = self.player_area.inside
         self.body = ttk.Frame(page)
         self.body.pack(fill="both", expand=True)
-        t = self.view = tk.Text(self.body, bg=BACK, fg=TEXT, font=(FONT, 11), wrap="word", borderwidth=0, highlightthickness=0, padx=round(4 * k), pady=round(4 * k), cursor="arrow",
+        view = self.view = tk.Text(self.body, bg=BACK, fg=TEXT, font=(FONT, 11), wrap="word", borderwidth=0, highlightthickness=0, padx=round(4 * k), pady=round(4 * k), cursor="arrow",
                                 selectbackground=LINE, selectforeground=TEXT, insertwidth=0, state="disabled", width=10, height=5)
-        bar = ttk.Scrollbar(self.body, command=t.yview)
-        t.configure(yscrollcommand=bar.set)
+        bar = ttk.Scrollbar(self.body, command=view.yview)
+        view.configure(yscrollcommand=bar.set)
         bar.pack(side="right", fill="y")
-        t.pack(side="left", fill="both", expand=True, padx=(0, round(10 * k)))
-        t.bind("<Configure>", lambda e: t.configure(tabs=(e.width - round(12 * k), "right")))
-        t.tag_configure("head", font=(FONT, 9), foreground=MUTED, spacing1=round(10 * k))
-        t.tag_configure("name", font=(FONT, 9, "bold"))
+        view.pack(side="left", fill="both", expand=True, padx=(0, round(10 * k)))
+        view.bind("<Configure>", lambda e: view.configure(tabs=(e.width - round(12 * k), "right")))
+        view.tag_configure("head", font=(FONT, 9), foreground=MUTED, spacing1=round(10 * k))
+        view.tag_configure("name", font=(FONT, 9, "bold"))
         for channel, color in TEAMS.items():
-            t.tag_configure("team" + channel, foreground=color)
-        t.tag_configure("small", font=(FONT, 9), foreground=MUTED)
-        t.tag_configure("link", foreground=MUTED)
-        t.tag_configure("hot", foreground=ACCENT)
-        t.tag_bind("link", "<Enter>", self._over)
-        t.tag_bind("link", "<Leave>", self._over)
-        t.tag_bind("link", "<ButtonRelease-1>", self._click)
+            view.tag_configure("team" + channel, foreground=color)
+        view.tag_configure("small", font=(FONT, 9), foreground=MUTED)
+        view.tag_configure("link", foreground=MUTED)
+        view.tag_configure("on", foreground=ACCENT)
+        view.tag_configure("hot", foreground=ACCENT)
+        view.tag_bind("link", "<Enter>", self._over)
+        view.tag_bind("link", "<Leave>", self._over)
+        view.tag_bind("link", "<ButtonRelease-1>", self._click)
         self.refresh()
 
     def _write(self, at, name, parts):
         """parts: (text, tags). name marks the whole entry, so that a click and the clean-up can find it."""
-        t = self.view
-        t["state"] = "normal"
-        t.insert(at, *[x for text, *tags in parts for x in (text, (*tags, name))])
-        t["state"] = "disabled"
+        view = self.view
+        view["state"] = "normal"
+        view.insert(at, *[x for text, *tags in parts for x in (text, (*tags, name))])
+        view["state"] = "disabled"
 
     def _message(self, entry):
         msg, result = entry["msg"], entry["result"]
-        details = ", ".join(x for x in (entry["language"], "your translation" if entry["fixed"] else "" if result else entry["why"]) if x)
+        details = ", ".join(x for x in (language_name(entry["language"]), t("your translation") if entry["fixed"] else "" if result else t(entry["why"])) if x)
         parts = [(f"{entry['time']}  ", "head"), (msg.name, "head", "name", "team" + msg.channel), (f"   {details}", "head"), ("\t", "head"),
-                 ("Edit", "head", "link"), ("\n", "head"), ((result or msg.text) + "\n",)]
+                 self._unsure(entry), ("     ", "head"), (t("Edit"), "head", "link"), ("\n", "head"), ((result or msg.text) + "\n",)]
         return parts + ([(msg.text + "\n", "small")] if result else [])
+
+    def _unsure(self, entry):
+        on = self.app.unknown.marked(entry["msg"].text)
+        return (t("Unsure") + (" \u2713" if on else ""), "head", "link", "unsure", *(["on"] if on else []))
+
+    def _mark(self, entry):
+        """Changes only the word itself, everywhere this message is shown, so the list does not move."""
+        self.app.mark_unsure(entry)
+        view, same = self.view, entry["msg"].text.lower()
+        view["state"] = "normal"
+        for name, e in self.shown.items():
+            if e["msg"].text.lower() == same:
+                word = view.tag_nextrange("unsure", *(view.tag_ranges(name)[i] for i in (0, -1)))
+                text, *tags = self._unsure(e)
+                view.delete(*word)
+                view.insert(word[0], text, (*tags, name))
+        view["state"] = "disabled"
 
     def _over(self, event):
         """The word under the mouse lights up. Quiet otherwise, as there is one for every message."""
-        t = self.view
-        t.tag_remove("hot", "1.0", "end")
-        t["cursor"] = "arrow"
-        if "Enter" in str(event.type) and (word := t.tag_prevrange("link", "current +1c")):
-            t.tag_add("hot", *word)
-            t["cursor"] = "hand2"
+        view = self.view
+        view.tag_remove("hot", "1.0", "end")
+        view["cursor"] = "arrow"
+        if "Enter" in str(event.type) and (word := view.tag_prevrange("link", "current +1c")):
+            view.tag_add("hot", *word)
+            view["cursor"] = "hand2"
 
     def refresh(self):
         players = self.which.get() == "players"
@@ -112,20 +131,20 @@ class HistoryPage:
                 self.shown[f"entry{entry['id']}"] = entry
                 self._write("1.0", f"entry{entry['id']}", self._message(entry))
             if not self.shown:
-                self._write("1.0", "entry", [("No chat yet. Messages show up here as soon as someone writes in the game.", "small")])
+                self._write("1.0", "entry", [(t("No chat yet. Messages show up here as soon as someone writes in the game."), "small")])
         else:
             for i, row in enumerate(self.app.corrections.rows.values()):
                 self.shown[f"entry{i}"] = row
-                self._write("1.0", f"entry{i}", [(f"{row['language'] or 'Unknown language'} to {row['target']}", "head"), ("\t", "head"), ("Remove", "head", "link"), ("\n", "head"),
+                self._write("1.0", f"entry{i}", [(f"{language_name(row['language']) if row['language'] else t('Unknown language')} → {language_name(row['target'])}", "head"), ("\t", "head"), (t("Remove"), "head", "link"), ("\n", "head"),
                                                  (row["translation"] + "\n",), (row["message"] + "\n", "small")])
             if not self.shown:
-                self._write("1.0", "entry", [("Nothing here yet. If a translation is wrong, click Edit next to it and type a better one.", "small")])
+                self._write("1.0", "entry", [(t("Nothing here yet. If a translation is wrong, click Edit next to it and type a better one."), "small")])
         self.count()
         self.view.yview_moveto(0)
 
     def count(self):
         n = len(self.app.corrections.rows)
-        self.tabs["mine"]["text"] = "My translations" + (f" ({n})" if n else "")
+        self.tabs["mine"]["text"] = t("My translations") + (f" ({n})" if n else "")
         if self.which.get() == "players":
             self.show_players()
 
@@ -140,10 +159,10 @@ class HistoryPage:
             w.destroy()
         c = Card(self.player_area)
         if not names:
-            c.row("Nobody has written anything yet", "Players show up here when they write in the chat.")
+            c.row(t("Nobody has written anything yet"), t("Players show up here when they write in the chat."))
         for name, off in state:
             v = tk.BooleanVar(self.root, value=not off)
-            b = ttk.Checkbutton(c.row(name[:50], "Muted" if off else ""), variable=v, style="Switch.TCheckbutton", command=lambda n=name, v=v: app.set_muted(n, not v.get()))
+            b = ttk.Checkbutton(c.row(name[:50], t("Muted") if off else ""), variable=v, style="Switch.TCheckbutton", command=lambda n=name, v=v: app.set_muted(n, not v.get()))
             b.variable = v
             b.pack()
 
@@ -175,13 +194,15 @@ class HistoryPage:
             row = self.shown[name]
             self.app.uncorrect(row["message"], row["target"])
             self.refresh()
+        elif "unsure" in self.view.tag_names(f"@{event.x},{event.y}"):
+            self._mark(self.shown[name])
         else:
             self.edit(self.shown[name])
 
     def edit(self, entry):
         self.editing = entry
         self.original["text"] = entry["msg"].text
-        self.hint["text"] = f"What does this mean in {entry['target']}? The app will use your translation from now on."
+        self.hint["text"] = t("Your translation ({language}). The app will use it from now on.", language=language_name(entry["target"]))
         self.text.set(entry["result"] or "")
         self.editor.pack(fill="x", before=self.body)
         self.entry.focus_set()

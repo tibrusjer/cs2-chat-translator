@@ -23,7 +23,10 @@ except OSError:
     if not PORTABLE:
         raise
     import ctypes
-    ctypes.windll.user32.MessageBoxW(None, f"The app cannot save its settings here:\n{DATA}\n\nMove the whole folder to a place where you can write files, such as Documents, and start it again.",
+    from . import lang
+    from .lang import t
+    lang.use()
+    ctypes.windll.user32.MessageBoxW(None, t("The app cannot save its settings here:\n{folder}\n\nMove the whole folder to a place where you can write files, such as Documents, and start it again.", folder=DATA),
                                      "CS2 Chat Translator", 0x30)
     sys.exit(1)
 MODEL_DIR = PROGRAM / "models" / "nllb"

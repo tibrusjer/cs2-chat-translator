@@ -2,9 +2,13 @@
 
 Lets the app send unknown phrases by itself after each match, for users who switch that on. Without it, users can still send their list as a GitHub issue.
 
-Needs a free Cloudflare account and Node.js. Run these in this folder:
+It runs at the address in `cs2trans/share_url.txt`. After changing `worker.js`, run `npx wrangler deploy` in this folder.
 
-1. `npx wrangler login`
+## Setting up your own
+
+Needs a free Cloudflare account and Node.js. The address contains the account's `workers.dev` name, which is your own name unless you change it first. Run these in this folder:
+
+1. `npx wrangler login --scopes account:read user:read workers:write workers_scripts:write d1:write`
 2. `npx wrangler d1 create cs2-phrases`, then paste the `database_id` it prints into `wrangler.toml`
 3. `npx wrangler d1 execute cs2-phrases --remote --file schema.sql`
 4. `npx wrangler secret put ADMIN_TOKEN` and type a long random password of your own. Never put it in the app or in a file you share.

@@ -1,0 +1,9 @@
+﻿CS2 Chat Translator pokazuje przetłumaczony czat Counter-Strike 2 w nakładce. Tłumaczenie odbywa się na twoim komputerze.
+
+Podczas instalacji model tłumaczenia i wykrywanie języka są pobierane jeden raz (około 800 MB, z huggingface.co i pypi.org). Aktualizacje nie pobierają ich ponownie.
+
+Zanim zaczniesz: w Steam kliknij prawym przyciskiem Counter-Strike 2, wybierz Właściwości i dodaj  -condebug  w Opcjach uruchamiania. Dzięki temu powstaje plik logu, z którego aplikacja czyta czat. Nie ingeruje w samą grę.
+
+Model tłumaczenia to NLLB-200 firmy Meta na licencji CC BY-NC 4.0: tylko do użytku niekomercyjnego. Licencje wszystkich części są w folderze „licenses”.
+
+Aplikacja nie pochodzi od Valve i nie jest z nią powiązana. Counter-Strike jest znakiem towarowym Valve Corporation.

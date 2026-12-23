@@ -4,7 +4,8 @@ import time
 import tkinter as tk
 from ctypes import wintypes
 
-from .style import SAMPLES, draw
+from .lang import t
+from .style import draw, samples
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 user32.GetWindowLongPtrW.restype = ctypes.c_ssize_t
@@ -45,7 +46,7 @@ class Overlay:
         self.body.pack(anchor="w")
         self.bar = tk.Frame(self.win, bg="#2d5d3a")
         self.hint = tk.Label(self.bar, bg="#2d5d3a", fg="white", font=("Segoe UI", 12, "bold"), padx=12, pady=10)
-        self.done = tk.Label(self.bar, text="Done", bg="#f5a524", fg="#17120a", font=("Segoe UI", 12, "bold"), padx=16, pady=4, cursor="hand2")
+        self.done = tk.Label(self.bar, bg="#f5a524", fg="#17120a", font=("Segoe UI", 12, "bold"), padx=16, pady=4, cursor="hand2")
         self.done.pack(side="right", padx=10, pady=8)
         self.hint.pack(side="left")
         self.done.bind("<ButtonRelease-1>", lambda _: self.moving and self.toggle_move())
@@ -95,9 +96,9 @@ class Overlay:
         def make():
             style = self.settings["style"]
             frame = tk.Frame(self.body, bg=style["back_color"])
-            for t, color, size in ((text, "#8fe388", style["size"]), (detail, style["detail_color"], max(8, round(style["size"] * 0.72)))):
-                if t:
-                    tk.Label(frame, text=t, bg=style["back_color"], fg=color, font=(style["font"], size), justify=style["align"],
+            for words, color, size in ((text, "#8fe388", style["size"]), (detail, style["detail_color"], max(8, round(style["size"] * 0.72)))):
+                if words:
+                    tk.Label(frame, text=words, bg=style["back_color"], fg=color, font=(style["font"], size), justify=style["align"],
                              wraplength=int(self._width() * 1.25)).pack(anchor=self._side())
             return frame
         self._show(make, seconds, None)
@@ -153,19 +154,20 @@ class Overlay:
         self.flash = time.monotonic() + 2.5
         keys = self.settings["hotkeys"]["overlay"]
         if self.visible:
-            self.notice("Overlay on", "Chat in other languages appears here", 3)
+            self.notice(t("Overlay on"), t("Chat in other languages appears here"), 3)
         else:
-            self.notice("Overlay off", f"Press {keys} to show it again" if keys else "", 2.5)
+            self.notice(t("Overlay off"), t("Press {keys} to show it again", keys=keys) if keys else "", 2.5)
 
     def toggle_move(self):
         """While moving, example messages show where the chat will be."""
         self.moving = not self.moving
         if self.moving:
+            self.done["text"] = t("Done")
             keys = self.settings["hotkeys"]["move"]
-            self.hint["text"] = "Drag this box to where you want the chat" + (f", then click Done or press {keys}" if keys else "")
+            self.hint["text"] = t("Drag this box to where you want the chat, then click Done or press {keys}", keys=keys) if keys else t("Drag this box to where you want the chat")
             self.body.pack_forget()
             self.example = tk.Frame(self.win, bg=self.settings["style"]["back_color"])
-            for sample in SAMPLES:
+            for sample in samples():
                 draw(self.example, self.settings["style"], *sample, self._width()).pack(anchor=self._side(), pady=1)
             self._place_bar()
         else:

@@ -5,7 +5,7 @@ compatibility_date = "2026-01-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "cs2-phrases"
-database_id = "PASTE-THE-ID-FROM-STEP-2"
+database_id = "b8eee71e-98de-4859-82ef-7c7e1f71b365"
 
 [[ratelimits]]
 name = "LIMIT"

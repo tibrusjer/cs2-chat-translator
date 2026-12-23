@@ -1,0 +1,9 @@
+﻿O CS2 Chat Translator mostra o chat do Counter-Strike 2 traduzido em um overlay. A tradução acontece no seu próprio PC.
+
+Durante a instalação, o modelo de tradução e o detector de idiomas são baixados uma vez (cerca de 800 MB, de huggingface.co e pypi.org). As atualizações não baixam isso de novo.
+
+Antes de começar: na Steam, clique com o botão direito em Counter-Strike 2, escolha Propriedades e adicione  -condebug  às Opções de inicialização. Isso cria o arquivo de log de onde o app lê o chat. Ele não mexe no jogo.
+
+O modelo de tradução é o NLLB-200 da Meta, com licença CC BY-NC 4.0: somente para uso não comercial. As licenças de todas as partes estão na pasta "licenses".
+
+Não é feito pela Valve nem tem ligação com ela. Counter-Strike é uma marca registrada da Valve Corporation.

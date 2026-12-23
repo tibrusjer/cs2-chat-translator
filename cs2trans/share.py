@@ -65,6 +65,13 @@ class Sharer:
                 self.last, self.due = time.monotonic(), False
                 self._save()
 
+    def drop(self, message, why):
+        """Takes back a phrase that was added for this reason, if it has not been sent yet."""
+        message = " ".join(message.split())
+        with self.lock:
+            self.waiting = [w for w in self.waiting if (w["message"], w["why"]) != (message, why)]
+            self._save()
+
     def match_over(self, names=()):
         """Now everyone who played is known, so messages with their names in it can be taken out before the rest is sent."""
         with self.lock:

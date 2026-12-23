@@ -9,7 +9,7 @@ import phrases
 from cs2trans import overlay as O, report
 from cs2trans.chatlog import LogFollower
 from cs2trans.share import Sharer
-from cs2trans.style import SAMPLES
+from cs2trans.style import samples
 
 SCREENS = [(0, 0, 2560, 1440), (2560, 0, 4480, 1080), (0, -1080, 1920, 0)]  # main, right of it, above it
 def screens(x, y): return min(SCREENS, key=lambda s: max(s[0] - x, x - s[2] + 1, 0) + max(s[1] - y, y - s[3] + 1, 0))
@@ -19,7 +19,7 @@ class Place(unittest.TestCase):
         t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); d = Path(t.name)
         for p in (mock.patch.multiple(A, SETTINGS_FILE=d / "s.json", UNKNOWN_FILE=d / "u.csv", SHARE_FILE=d / "w.json", Translator=mock.Mock(side_effect=RuntimeError("not needed"))),
                   mock.patch.object(A.App, "run_tray", lambda s: None), mock.patch.object(A.obs, "installed", lambda: False), mock.patch.object(O, "screen_at", screens)): p.start(); self.addCleanup(p.stop)
-        self.a = A.App(d / "l"); self.o = self.a.overlay; self.errors = []; self.a.root.report_callback_exception = lambda *e: self.errors.append(e); self.addCleanup(lambda: self.assertEqual(self.errors, []))
+        self.a = A.App(d / "l"); self.a.window.go("Chat"); self.o = self.a.overlay; self.errors = []; self.a.root.report_callback_exception = lambda *e: self.errors.append(e); self.addCleanup(lambda: self.assertEqual(self.errors, []))
     def box(self): self.a.root.update(); w = self.o.win; return w.winfo_x(), w.winfo_y(), w.winfo_x() + w.winfo_width(), w.winfo_y() + w.winfo_height()
     def drag(self, x, y):
         """Takes hold of an example message and drops the example messages with their top left corner at x, y."""
@@ -32,14 +32,14 @@ class Place(unittest.TestCase):
             with self.subTest((x, y)):
                 if not o.moving: o.toggle_move()
                 self.drag(x, y); self.assertEqual(o.settings["grow_down"], down); box = self.box()
-                o.toggle_move(); a.shown(*SAMPLES[0]); one = self.box(); a.shown(*SAMPLES[1]); two = self.box()
+                o.toggle_move(); a.shown(*samples()[0]); one = self.box(); a.shown(*samples()[1]); two = self.box()
                 sx, sy, ex, ey = screens(x, y); self.assertTrue(sx <= two[0] and two[2] <= ex and sy <= two[1] and two[3] <= ey, (two, (x, y)))
                 self.assertEqual(one[1 if down else 3], two[1 if down else 3])  # the anchored edge stays
                 if y + h < ey: self.assertLessEqual(abs(two[1 if down else 3] - (y if down else y + h)), 13)  # where the example was
                 a.overlay.items[:] = [i for i in a.overlay.items if i[1].destroy()]; o._layout()
         self.assertEqual(A.load_settings()["bottom"], a.settings["bottom"]); a.quit()
     def test_monitor_gone_done_and_reset(self):
-        o, a = self.o, self.a; a.settings.update(x=3900, right=4400, bottom=900, top=800); a.shown(*SAMPLES[0])
+        o, a = self.o, self.a; a.settings.update(x=3900, right=4400, bottom=900, top=800); a.shown(*samples()[0])
         with mock.patch.object(O, "screen_at", lambda x, y: SCREENS[0]): o._layout(); b = self.box(); self.assertLessEqual(b[2], 2560)
         o.toggle_move(); a.settings["style"]["size"] = 20; o.apply(); self.assertTrue(o.moving); o.done.event_generate("<ButtonRelease-1>"); self.assertFalse(o.moving)
         o.reset(); self.assertTrue(o.moving); self.assertEqual((a.settings["x"], a.settings["grow_down"]), (20, False)); o.toggle_move(); a.quit()

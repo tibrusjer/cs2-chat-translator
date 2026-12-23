@@ -29,9 +29,9 @@ class Share(unittest.TestCase):
         Sharer(self.d / "n.json", "").add("абв", "Russian", None, "w", "English"); self.assertFalse((self.d / "n.json").exists())
     def test_app_asks_first(self):
         class Fake:
-            source, target, doubt = "Russian", "English", ("Russian", "unsure")
+            source, target, doubt, guessed = "Russian", "English", ("Russian", "unsure"), False
             def __init__(self, *_): pass
-            def translate(self, text): return "x"
+            def translate(self, text, spoken=()): return "x"
         with mock.patch.multiple(A, SETTINGS_FILE=self.d / "s.json", UNKNOWN_FILE=self.d / "u.csv", SHARE_FILE=self.d / "w.json", Translator=Fake, ASK_AFTER=10**8), \
              mock.patch.object(A.obs, "installed", lambda: False), mock.patch.object(A.App, "run_tray", lambda s: None), mock.patch("cs2trans.share.share_url", lambda: "http://127.0.0.1:9"):
             a = A.App(self.d / "none.log")

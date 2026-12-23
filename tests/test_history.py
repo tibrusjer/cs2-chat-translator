@@ -10,9 +10,10 @@ from cs2trans.corrections import Corrections, key
 from cs2trans.unknown import UnknownLog
 
 class Fake:
-    source, doubt = "Russian", None
+    source, doubt, guessed = "Russian", None, False
     def __init__(self, *_): pass
-    def translate(self, text):
+    def translate(self, text, spoken=()):
+        self.heard = getattr(self, "heard", []) + [(text, list(spoken))]; Fake.last = self
         self.doubt = ("?", "language not recognised") if text == "derp" else None; self.source = None if text == "derp" else "Russian"
         return None if text == "derp" else "model: " + text
 
@@ -56,6 +57,20 @@ class Page(unittest.TestCase):
         self.click(h, "Edit", 2); h.close(); h.which.set("mine"); h.refresh(); self.assertIn("take that", text()); self.click(h, "Remove", 2)
         self.assertNotIn("take that", text()); self.assertNotIn("пожинай", a.unknown.rows); self.assertIn("derp", a.unknown.rows); h.which.set("chat"); h.refresh(); self.say("пожинай"); self.assertEqual(a.history[-1]["result"], "model: пожинай")
         self.assertIn("model: пожинай", text()); a.quit()
+    def test_remembers_languages(self):
+        self.say("derp"); self.say("привет"); self.say("derp"); self.say("derp", "Jan"); self.assertEqual(Fake.last.heard, [("derp", []), ("привет", []), ("derp", ["Russian"]), ("derp", [])]); self.a.quit()
+    def test_unsure(self):
+        a = self.a; a.window.go("Chat"); h = a.window.history; a.settings["log_unknown"] = False; text = lambda: h.view.get("1.0", "end"); saved = lambda: UnknownLog(self.d / "u.csv").rows
+        for x in ("tygrysica", "derp", "Tygrysica", "привет"): self.say(x)
+        self.assertEqual(a.unknown.rows, {}); lines = text().count("\n"); self.click(h, "Unsure", 2); self.assertEqual(text().count("Unsure \u2713"), 2); self.assertEqual(text().count("\n"), lines); self.assertIsNone(h.editing)
+        self.assertEqual((list(saved()), saved()["tygrysica"]["why"]), (["tygrysica"], "marked as unsure by the user")); self.say("tygrysica"); self.assertEqual(text().count("Unsure \u2713"), 3)
+        self.click(h, "Edit", 1); self.assertEqual(h.original["text"], "tygrysica"); h.close(); h.refresh(); self.assertEqual(text().count("Unsure \u2713"), 3)
+        self.click(h, "Unsure", 1); self.assertNotIn("\u2713", text()); self.assertEqual(saved(), {})
+        a.settings["log_unknown"] = True  # already in the list for another reason: the mark goes on top of it and comes off again
+        for _ in range(3): self.say("derp")
+        self.say("ok then"); self.click(h, "Unsure", 1); self.assertEqual(list(saved()), ["ok then", "derp"]); self.click(h, "Unsure", 2); self.say("derp"); self.assertEqual((saved()["derp"]["why"], saved()["derp"]["times_seen"]), ("marked as unsure by the user", 4))
+        with mock.patch.object(report, "repo", lambda: "a/b"): self.assertEqual(len(report.read(report.make(a.unknown.rows.values(), "English")[1])), 2)
+        self.click(h, "Unsure", 1); self.assertEqual(saved()["derp"]["why"], "language not recognised"); a.quit()
     def test_test_message_is_not_a_player(self):
         a = self.a; a.window.go("Chat"); a.settings["muted"].append("Test"); a.settings["ignore_name"] = "Test"; a.test(); end = time.time() + 5
         while len(a.overlay.items) < 2: self.assertLess(time.time(), end); a.root.update(); time.sleep(.005)

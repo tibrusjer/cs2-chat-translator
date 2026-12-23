@@ -1,0 +1,9 @@
+﻿CS2 Chat Translator, Counter-Strike 2 sohbetini çevrilmiş olarak bir overlay'de gösterir. Çeviri kendi bilgisayarınızda yapılır.
+
+Kurulum sırasında çeviri modeli ve dil algılayıcı bir kez indirilir (yaklaşık 800 MB, huggingface.co ve pypi.org'dan). Güncellemeler bunları yeniden indirmez.
+
+Başlamadan önce: Steam'de Counter-Strike 2'ye sağ tıklayın, Özellikler'i seçin ve Başlatma Seçenekleri'ne  -condebug  ekleyin. Uygulama sohbeti, bunun oluşturduğu günlük dosyasından okur. Oyunun kendisine dokunmaz.
+
+Çeviri modeli Meta'nın NLLB-200 modelidir, lisansı CC BY-NC 4.0'dır: yalnızca ticari olmayan kullanım içindir. Tüm parçaların lisansları "licenses" klasöründedir.
+
+Valve tarafından yapılmamıştır ve Valve ile bağlantısı yoktur. Counter-Strike, Valve Corporation'ın ticari markasıdır.

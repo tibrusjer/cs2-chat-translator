@@ -2,7 +2,7 @@
 import os
 root = os.path.abspath(os.path.join(SPECPATH, ".."))
 data = [(os.path.join(root, "cs2trans", n), "cs2trans") for n in ("callouts.json", "english_words.txt", "russian_words.txt", "icon.ico", "share_url.txt", "update_repo.txt")]
-data += [(os.path.join(root, "cs2trans", "slang"), "cs2trans/slang"), (os.path.join(root, "obs-plugin", "cs2-chat-translator.dll"), "obs-plugin"),
+data += [(os.path.join(root, "cs2trans", "slang"), "cs2trans/slang"), (os.path.join(root, "cs2trans", "ui"), "cs2trans/ui"), (os.path.join(root, "obs-plugin", "cs2-chat-translator.dll"), "obs-plugin"),
          (os.path.join(root, "obs-plugin", "overlay.html"), "obs-plugin")]
 a = Analysis([os.path.join(root, "installer", "start.py")], pathex=[root], datas=data, excludes=["lingua",  # downloaded with the model, see cs2trans/model.py
                                                                                                  "yaml", "torch", "transformers", "PIL", "unittest", "pydoc"])
