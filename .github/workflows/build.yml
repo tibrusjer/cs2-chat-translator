@@ -35,7 +35,7 @@ jobs:
           "version=$v" >> $env:GITHUB_OUTPUT
 
       - name: Build unpacked application from source
-        run: cmd /c installer\build.cmd app
+        run: cmd /c "call installer\build.cmd app"  # without call, a failed step counts as passed
 
       - name: Upload unpacked binaries for SignPath
         id: upload-app
@@ -58,7 +58,7 @@ jobs:
           output-artifact-directory: dist/CS2 Chat Translator
 
       - name: Pack installer and portable archive
-        run: cmd /c installer\build.cmd pack
+        run: cmd /c "call installer\build.cmd pack"  # without call, a failed step counts as passed
 
       - name: Upload unsigned installer for SignPath
         id: upload-installer
