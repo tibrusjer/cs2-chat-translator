@@ -4,7 +4,7 @@ import time
 import tkinter as tk
 from ctypes import wintypes
 
-from .style import draw
+from .style import SAMPLES, draw
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 user32.GetWindowLongPtrW.restype = ctypes.c_ssize_t
@@ -16,20 +16,42 @@ GWL_EXSTYLE = -20
 TRANSPARENT, TOOLWINDOW, LAYERED, NOACTIVATE = 0x20, 0x80, 0x80000, 0x08000000
 
 
+class _Monitor(ctypes.Structure):
+    _fields_ = [("size", wintypes.DWORD), ("all", wintypes.RECT), ("work", wintypes.RECT), ("flags", wintypes.DWORD)]
+
+
+user32.MonitorFromPoint.argtypes, user32.MonitorFromPoint.restype = [wintypes.POINT, wintypes.DWORD], wintypes.HANDLE
+user32.GetMonitorInfoW.argtypes = [wintypes.HANDLE, ctypes.POINTER(_Monitor)]
+
+
+def screen_at(x, y):
+    """(left, top, right, bottom) of the monitor at this point, or the nearest one."""
+    info = _Monitor(size=ctypes.sizeof(_Monitor))
+    user32.GetMonitorInfoW(user32.MonitorFromPoint(wintypes.POINT(int(x), int(y)), 2), ctypes.byref(info))
+    return info.all.left, info.all.top, info.all.right, info.all.bottom
+
+
 class Overlay:
     def __init__(self, root, settings, on_moved):
         self.settings, self.on_moved = settings, on_moved
         self.items = []  # [expires, frame, player, how to draw it]
         self.visible, self.moving = True, False
+        self.flash = 0  # until then it shows even when switched off, to say so
         self.win = tk.Toplevel(root, padx=10, pady=6)
         self.win.withdraw()
         self.win.overrideredirect(True)
         self.win.attributes("-topmost", True)
         self.body = tk.Frame(self.win)
         self.body.pack(anchor="w")
-        self.hint = tk.Label(self.win, bg="#2d5d3a", fg="white", font=("Segoe UI", 12, "bold"), padx=12, pady=10)
-        self.hint.bind("<ButtonPress-1>", self._grab)
-        self.hint.bind("<B1-Motion>", self._drag)
+        self.bar = tk.Frame(self.win, bg="#2d5d3a")
+        self.hint = tk.Label(self.bar, bg="#2d5d3a", fg="white", font=("Segoe UI", 12, "bold"), padx=12, pady=10)
+        self.done = tk.Label(self.bar, text="Done", bg="#f5a524", fg="#17120a", font=("Segoe UI", 12, "bold"), padx=16, pady=4, cursor="hand2")
+        self.done.pack(side="right", padx=10, pady=8)
+        self.hint.pack(side="left")
+        self.done.bind("<ButtonRelease-1>", lambda _: self.moving and self.toggle_move())
+        self.start = None
+        for event, do in (("<ButtonPress-1>", self._grab), ("<B1-Motion>", self._drag), ("<ButtonRelease-1>", self._drop)):
+            self.win.bind(event, do)  # anywhere on the box
         self.win.update_idletasks()
         self.hwnd = int(self.win.wm_frame(), 16)
         self.apply()
@@ -45,19 +67,28 @@ class Overlay:
         style = self.settings["style"]
         self.win.attributes("-alpha", max(30, style["opacity"]) / 100)
         self.win["bg"] = self.body["bg"] = style["back_color"]
+        moving = self.moving
+        if moving:
+            self.toggle_move()
         self.body.pack_configure(anchor=self._side())
         for item in self.items:
             item[1].destroy()
             item[1] = item[3]()
             item[1].pack(anchor=self._side(), pady=1)
         self._layout()
+        if moving:
+            self.toggle_move()  # again, in the new style
 
     def _side(self):
         return "e" if self.settings["style"]["align"] == "right" else "w"
 
     def add(self, msg, translation, language=None):
-        width = int(self.win.winfo_screenwidth() * 0.32)
-        self._show(lambda: draw(self.body, self.settings["style"], msg, translation, language, width), self.settings["seconds"], msg.name)
+        self._show(lambda: draw(self.body, self.settings["style"], msg, translation, language, self._width()), self.settings["seconds"], msg.name)
+
+    def _width(self):
+        """Longest line: about a third of the screen the overlay is on."""
+        left, _, right, _ = screen_at(self.settings["x"], self.settings["bottom"] - 1)
+        return int((right - left) * 0.32)
 
     def notice(self, text, detail="", seconds=6):
         """A message from the app itself."""
@@ -67,7 +98,7 @@ class Overlay:
             for t, color, size in ((text, "#8fe388", style["size"]), (detail, style["detail_color"], max(8, round(style["size"] * 0.72)))):
                 if t:
                     tk.Label(frame, text=t, bg=style["back_color"], fg=color, font=(style["font"], size), justify=style["align"],
-                             wraplength=int(self.win.winfo_screenwidth() * 0.4)).pack(anchor=self._side())
+                             wraplength=int(self._width() * 1.25)).pack(anchor=self._side())
             return frame
         self._show(make, seconds, None)
 
@@ -87,16 +118,21 @@ class Overlay:
         self._layout()
 
     def _layout(self):
-        """The bottom corner on the aligned side stays put; the box grows upwards."""
-        if not self.moving and not (self.visible and self.items):
+        """One corner stays put: the left or right one on the aligned side, at the bottom, or at the top when it is in the upper half of a screen."""
+        if self.start:
+            return  # being dragged right now
+        if not self.moving and not (self.items and (self.visible or time.monotonic() < self.flash)):
             self.win.withdraw()
             return
         self.win.update_idletasks()
-        w, h = self.win.winfo_reqwidth(), self.win.winfo_reqheight()
-        x, bottom = self.settings["x"], self.settings["bottom"]
-        if self._side() == "e":
-            x = (self.settings["right"] or x + int(self.win.winfo_screenwidth() * 0.34)) - w
-        self.win.geometry(f"{w}x{h}+{x}+{max(0, bottom - h)}")
+        s, bar = self.settings, self.bar.winfo_reqheight() if self.moving else 0
+        w, h = self.win.winfo_reqwidth(), self.win.winfo_reqheight() - bar
+        right = s["right"] or s["x"] + int(self.win.winfo_screenwidth() * 0.34)
+        x = right - w if self._side() == "e" else s["x"]
+        y = s["top"] if s["grow_down"] else s["bottom"] - h
+        left, top, end, floor = screen_at(right - 1 if self._side() == "e" else s["x"], s["top"] if s["grow_down"] else s["bottom"] - 1)
+        x, y = max(left, min(x, end - w)), max(top, min(y, floor - h))  # also when a monitor is gone or has another size
+        self.win.geometry(f"{w}x{h + bar}+{x}+{y - (0 if s['grow_down'] else bar)}")
         self.win.deiconify()
         self._click_through(not self.moving)  # Tk resets window styles, so set them on every show
         user32.SetWindowPos(self.hwnd, -1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)  # topmost; no size/move/activate
@@ -112,26 +148,63 @@ class Overlay:
         self.win.after(250, self._tick)
 
     def toggle(self):
+        """Always says what happened: with no chat on screen, on and off look the same."""
         self.visible = not self.visible
-        self._layout()
+        self.flash = time.monotonic() + 2.5
+        keys = self.settings["hotkeys"]["overlay"]
+        if self.visible:
+            self.notice("Overlay on", "Chat in other languages appears here", 3)
+        else:
+            self.notice("Overlay off", f"Press {keys} to show it again" if keys else "", 2.5)
 
     def toggle_move(self):
+        """While moving, example messages show where the chat will be."""
         self.moving = not self.moving
         if self.moving:
             keys = self.settings["hotkeys"]["move"]
-            self.hint["text"] = "Drag me where you want the chat, then press " + (keys or "Move overlay in the app") + " to lock"
-            self.hint.pack(fill="x")
+            self.hint["text"] = "Drag this box to where you want the chat" + (f", then click Done or press {keys}" if keys else "")
+            self.body.pack_forget()
+            self.example = tk.Frame(self.win, bg=self.settings["style"]["back_color"])
+            for sample in SAMPLES:
+                draw(self.example, self.settings["style"], *sample, self._width()).pack(anchor=self._side(), pady=1)
+            self._place_bar()
         else:
-            self.hint.pack_forget()
+            self.bar.pack_forget()
+            self.example.destroy()
+            self.body.pack(anchor=self._side())
         self._layout()
         if not self.moving:
             self.on_moved()
 
+    def reset(self):
+        if self.moving:
+            self.toggle_move()
+        self.settings.update(x=20, right=0, bottom=int(self.win.winfo_screenheight() * 0.6), top=0, grow_down=False)
+        self.on_moved()
+        self.toggle_move()  # shows where it is now
+
+    def _place_bar(self):
+        self.example.pack_forget()
+        self.bar.pack(fill="x", side="bottom" if self.settings["grow_down"] else "top")
+        self.example.pack(anchor=self._side())
+
     def _grab(self, e):
-        self.start = (e.x_root - self.win.winfo_x(), e.y_root - self.win.winfo_y())
+        self.start = (e.x_root - self.win.winfo_x(), e.y_root - self.win.winfo_y()) if self.moving and e.widget is not self.done else None
 
     def _drag(self, e):
+        if self.start and self.moving:
+            self.win.geometry(f"+{e.x_root - self.start[0]}+{e.y_root - self.start[1]}")
+
+    def _drop(self, e):
+        if not self.start or not self.moving:
+            return
         x, y = e.x_root - self.start[0], e.y_root - self.start[1]
-        self.win.geometry(f"+{x}+{y}")
-        self.settings["x"], self.settings["bottom"] = x, y + self.win.winfo_height()
-        self.settings["right"] = x + self.win.winfo_width()
+        self.start = None
+        s, bar = self.settings, self.bar.winfo_reqheight()
+        w, h = self.win.winfo_reqwidth(), self.win.winfo_reqheight() - bar
+        y += 0 if s["grow_down"] else bar  # where the messages are, without the bar
+        _, top, _, floor = screen_at(x + w // 2, y + h // 2)
+        s.update(x=x, right=x + w, top=y, bottom=y + h, grow_down=y + h / 2 < (top + floor) / 2)
+        self._place_bar()
+        self._layout()
+        self.on_moved()

@@ -9,8 +9,7 @@ Needs Windows and Python 3.14.
     py -3.14 -m venv .venv
     .venv\Scripts\python.exe -m pip install -r requirements.txt
 
-Put `config.json`, `shared_vocabulary.txt`, `sentencepiece.bpe.model` and `model.bin` from
-<https://huggingface.co/JustFrederik/nllb-200-distilled-600M-ct2-int8> in `models/nllb`. Then start `CS2 Chat Translator.bat`.
+Start `CS2 Chat Translator.bat` and click **Download** to get the translation model (in `models/nllb`).
 
 ## Slang lists
 
@@ -26,6 +25,9 @@ language are in `cs2trans/callouts.json`; each language can add its own under `p
 
 Messages the app probably did not understand are saved in `unknown_phrases.csv`, most repeated first, without player names. The app only knows when it is
 unsure, so a translation that is wrong but looks right is not in the list.
+
+Users can send that list as an issue. `tools\phrases.py issues` collects all open ones in `phrases_review.csv` (needs the GitHub CLI). Fill in the column
+`your_translation` in English, or `-` to ignore a phrase (`better_translation` is what the user suggested, not always in English), and run `tools\phrases.py apply`.
 
 ## Tests
 

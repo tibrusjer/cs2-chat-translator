@@ -1,4 +1,6 @@
-# Receiving phrases from users
+# Receiving phrases from users automatically
+
+Lets the app send unknown phrases by itself after each match, for users who switch that on. Without it, users can still send their list as a GitHub issue.
 
 Needs a free Cloudflare account and Node.js. Run these in this folder:
 

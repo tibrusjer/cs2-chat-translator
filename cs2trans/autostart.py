@@ -9,10 +9,11 @@ import time
 import winreg
 from ctypes import wintypes
 
-from .paths import START
+from .paths import NAME, START
 
-RUN_KEY, VALUE = r"Software\Microsoft\Windows\CurrentVersion\Run", "CS2ChatTranslator"
-STOP = "CS2ChatTranslatorStop"  # event that ends the watcher at once
+RUN_KEY, VALUE = r"Software\Microsoft\Windows\CurrentVersion\Run", NAME
+STOP = NAME + "Stop"  # event that ends the watcher at once
+WATCHER = NAME + "Watcher"  # held while the watcher runs
 k32 = ctypes.WinDLL("kernel32", use_last_error=True)
 
 
@@ -78,7 +79,7 @@ def launch(*args):
 
 def watch(start=lambda: launch("--with-game"), pause=3):
     """Starts the app each time CS2 starts, until the setting is turned off."""
-    mutex = k32.CreateMutexW(None, False, "CS2ChatTranslatorWatcher")
+    mutex = k32.CreateMutexW(None, False, WATCHER)
     if ctypes.get_last_error() == 183:
         return
     stop = k32.CreateEventW(None, True, False, STOP)
@@ -110,7 +111,7 @@ def stop_all(seconds=10):
         k32.CloseHandle(stop)
     end = time.monotonic() + seconds
     while time.monotonic() < end:
-        if not _exists("CS2ChatTranslator") and not _exists("CS2ChatTranslatorWatcher"):
+        if not _exists(NAME) and not _exists(WATCHER):
             return True
         quit_running_app()  # again each time: the app may still have been starting
         time.sleep(0.2)

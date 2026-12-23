@@ -3,6 +3,7 @@ import os
 import sys
 from pathlib import Path
 
+NAME = "CS2ChatTranslator" + os.environ.get("CS2T_TEST", "")  # what Windows knows the running app by; tests use another, to leave a real copy alone
 INSTALLED = bool(getattr(sys, "frozen", False))
 PORTABLE = INSTALLED and Path(sys.executable).with_name("portable.txt").is_file()
 if INSTALLED:
@@ -26,3 +27,5 @@ except OSError:
                                      "CS2 Chat Translator", 0x30)
     sys.exit(1)
 MODEL_DIR = PROGRAM / "models" / "nllb"
+if PORTABLE and not (MODEL_DIR / "model.bin").is_file():  # version 1.0 came with it there
+    MODEL_DIR = DATA / "models" / "nllb"  # moves along to a new version, together with the settings

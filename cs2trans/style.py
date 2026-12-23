@@ -1,11 +1,11 @@
-"""How chat looks: the style settings, drawing a message with them, and the Appearance window."""
+"""How chat looks: the style settings, drawing a message with them, and the controls for it."""
 import re
 import tkinter as tk
 from tkinter import font as tkfont, ttk
 
 from .chatlog import ChatMessage
 from .preview import ColorPicker, LiveView
-from .widgets import LINE, Card, Pick, Scroll
+from .widgets import LINE, Card, Fold, Pick, Scroll
 
 DEFAULT = {"font": "Segoe UI", "size": 14, "bold": False, "italic": False, "text_color": "#ffffff", "team_colors": True, "name_color": "#7ab8ff",
            "detail_color": "#93a1ad", "back_color": "#101418", "opacity": 85, "outline": 0, "align": "left",
@@ -56,40 +56,41 @@ SAMPLES = [(ChatMessage("", "CT", "Ivan", False, "сзади тебя, 20 хп")
 class Tab:
     """The controls for one style. changed() is called after each change."""
 
-    def __init__(self, parent, style, changed, for_obs):
+    def __init__(self, parent, style, changed, for_obs, extra=None):
+        """extra(card, more) adds rows to the visible and the folded part."""
         self.style, self.changed, self.quiet, self.vars = style, changed, True, {}
         self.frame, self.swatches, self.picker = ttk.Frame(parent), {}, None
         f, k = self.frame, parent._root().k
         lowest = 0 if for_obs else 30  # in the game the text fades too, so it must stay readable
         fonts = sorted({n for n in tkfont.families() if not n.startswith("@")}, key=str.lower)
-        c = Card(f, "Text")
+        c = Card(f)
+        self._slider(c, "size", "Text size", "Also changes the original text, which is a bit smaller.", *LIMITS["size"])
         v = self.vars["font"] = tk.StringVar(f)
         v.trace_add("write", lambda *_: v.get() in fonts and self._set("font", v.get()))
         Pick(c.row("Font", tip="All fonts on this PC. Type to search, or use the arrow keys to try them one by one in the live view."), v, fonts, live=True).pack()
-        self._slider(c, "size", "Size", "Also changes the original text, which is a bit smaller.", *LIMITS["size"])
-        looks = c.row("Style", tip="Player names are always bold.")
+        self._slider(c, "opacity", "Background", "0 is completely see-through: only the text shows." if for_obs else
+                     "Lower lets more of the game through. The text fades along with it, so it stops at 30.", lowest, 100)
+        m = self.more = Fold(f, "More options")
+        if extra:
+            extra(c, m)
+        if for_obs:
+            self._slider(m, "outline", "Outline", "A black edge around the letters. Keeps text readable without a background. 0 is none.", *LIMITS["outline"])
+        self._switch(m, "show_original", "Original text", "The message as it was written, below the translation.")
+        self._switch(m, "show_language", "Language", "The language the message was written in.")
+        self._switch(m, "show_tag", "Team tag", "[CT], [T] or [ALL] in front of the name.")
+        looks = m.row("Style", tip="Player names are always bold.")
         self._choice(looks, "bold", "Bold").pack(side="left", padx=(0, round(8 * k)))
         self._choice(looks, "italic", "Italic").pack(side="left")
-        if for_obs:
-            self._slider(c, "outline", "Outline", "A black edge around the letters. Keeps text readable without a background. 0 is none.", *LIMITS["outline"])
-        self._color(c, "text_color", "Text colour")
-        self._color(c, "detail_color", "Original text and language", "Used for the original message and the name of the language.")
-        c = Card(f, "Player names")
-        self._switch(c, "team_colors", "Colour by team", "Blue for CT, yellow for T, orange for messages to everyone.")
-        self._color(c, "name_color", "Own colour", "Used for all names. Choosing one switches off the team colours.")
-        c = Card(f, "Background")
-        self._color(c, "back_color", "Colour")
-        self._slider(c, "opacity", "Opacity", "0 is completely see-through: only the text shows." if for_obs else
-                     "Lower lets more of the game through. The text fades along with it, so it stops at 30.", lowest, 100)
-        c = Card(f, "What to show")
-        side = c.row("Align", tip="Right is handy when the chat sits at the right edge of the screen.")
+        side = m.row("Align", tip="Right is handy when the chat sits at the right edge of the screen.")
         v2 = self.vars["align"] = tk.StringVar(f)
         for text in ("left", "right"):
             ttk.Radiobutton(side, text=text.capitalize(), value=text, variable=v2, style="Choice.TRadiobutton", command=lambda: self._set("align", v2.get())).pack(side="left", padx=(round(8 * k) if text == "right" else 0, 0))
-        self._switch(c, "show_tag", "Team tag", "[CT], [T] or [ALL] in front of the name.")
-        self._switch(c, "show_language", "Language", "The language the message was written in.")
-        self._switch(c, "show_original", "Original text", "The message as it was written, below the translation.")
-        ttk.Button(f, text="Reset to default", style="Page.TButton", command=lambda: self.load(DEFAULT, True)).pack(anchor="w", pady=round(10 * k))
+        self._color(m, "text_color", "Text colour")
+        self._color(m, "detail_color", "Original text and language colour")
+        self._color(m, "back_color", "Background colour")
+        self._switch(m, "team_colors", "Names in team colours", "Blue for CT, yellow for T, orange for messages to everyone.")
+        self._color(m, "name_color", "Name colour", "Used for all names. Choosing one switches off the team colours.")
+        ttk.Button(m.row("Default look"), text="Reset", command=lambda: self.load(DEFAULT, True)).pack()
         self.load(style)
 
     def _switch(self, card, key, title, tip):
@@ -161,59 +162,14 @@ class Tab:
             self.changed()
 
 
-class AppearancePage:
-    """The live view stays in place; the settings below it scroll."""
+class Live:
+    """A live view with the controls for it. Many changes in a row, as when a slider is dragged, are drawn once."""
 
-    def __init__(self, page, settings, changed, test):
-        self.page, self.settings, self.on_change, self.waiting = page, settings, changed, None
-        k = page._root().k
+    def __init__(self, page, on_change):
+        self.page, self.on_change, self.waiting = page, on_change, None
         self.preview = LiveView(page)
-        self.preview.pack(anchor="w")
-        bar = ttk.Frame(page)
-        bar.pack(fill="x", pady=(round(8 * k), 0))
-        self.which = tk.StringVar(page, value="game")
-        for value, text, tip in (("game", "In the game", "How the overlay looks on your own screen."), ("stream", "On stream", "How the layer looks in OBS.")):
-            b = ttk.Radiobutton(bar, text=text, value=value, variable=self.which, style="PageChoice.TRadiobutton", command=lambda: self.choose(self.which.get()))
-            b.pack(side="left", padx=(0, round(8 * k)))
-            page._root().tip.add(tip, b)
-        self.note = ttk.Label(bar, style="Muted.TLabel")
-        self.note.pack(side="left", padx=round(6 * k))
-        b = ttk.Button(bar, text="Try on the overlay", style="Page.TButton", command=test)
-        b.pack(side="left", padx=round(6 * k))
-        page._root().tip.add("Shows two test messages on the real overlay, so you can see them on top of the game.", b)
-        self.scrolls, self.stream = {"game": Scroll(page)}, None
-        self.game = Tab(self.scrolls["game"].inside, settings["style"], self.changed, False)
-        self.game.frame.pack(fill="x")
-        self.same = tk.BooleanVar(page, value=settings["obs_same"])
-        self.choose("game")
-
-    def choose(self, which):
-        if which not in self.scrolls:
-            s = self.scrolls[which] = Scroll(self.page)
-            c = Card(s.inside)
-            ttk.Checkbutton(c.row("Same look as in the game", "Switch this off to give your stream its own style.", "Your own stream style is kept when you switch this on again."),
-                            variable=self.same, style="Switch.TCheckbutton", command=self.toggle_same).pack()
-            self.stream = Tab(s.inside, self.settings["obs_style"], self.changed, True)
-            self.follow_same()
-        self.which.set(which)
-        for name, s in self.scrolls.items():
-            s.pack(fill="both", expand=True, pady=(6, 0)) if name == which else s.pack_forget()
-        self.show_preview()
-
-    def follow_same(self):
-        """The stream's own settings only show while they are used."""
-        self.stream.frame.pack_forget() if self.same.get() else self.stream.frame.pack(fill="x")
-
-    def toggle_same(self):
-        self.settings["obs_same"] = self.same.get()
-        if not self.same.get() and not self.settings["obs_custom"]:  # first time: start from the look of the game
-            self.settings["obs_custom"] = True
-            self.stream.load(self.settings["style"])
-        self.follow_same()
-        self.changed()
 
     def changed(self):
-        """Many changes in a row, as when a slider is dragged, are drawn once."""
         if not self.waiting:
             self.waiting = self.page.after(10, self.draw_now)
 
@@ -224,8 +180,63 @@ class AppearancePage:
         self.show_preview()
         self.on_change()
 
+
+class OverlayPage(Live):
+    """The live view stays in place; the settings below it scroll."""
+
+    def __init__(self, page, settings, changed, test, overlay, extra):
+        super().__init__(page, changed)
+        self.settings, k, tip = settings, page._root().k, page._root().tip.add
+        self.preview.pack(anchor="w")
+        bar = ttk.Frame(page)
+        bar.pack(fill="x", pady=round(8 * k))
+        for text, do, style, about in (
+                ("Move", lambda: overlay.moving or overlay.toggle_move(), "PageAccent.TButton", "Drag the box with example messages to any place on any screen, and click Done. During a match, open the CS2 menu with Esc first, so that you have a mouse pointer."),
+                ("Reset position", overlay.reset, "Page.TButton", "Puts the overlay back at the left side of your main screen."),
+                ("Show test message", test, "Page.TButton", "Sends two Russian messages through the app, to check that translation and overlay work.")):
+            b = ttk.Button(bar, text=text, style=style, command=do)
+            b.pack(side="left", padx=(0, round(8 * k)))
+            tip(about, b)
+        scroll = Scroll(page)
+        scroll.pack(fill="both", expand=True)
+        self.game = Tab(scroll.inside, settings["style"], self.changed, False, extra)
+        self.game.frame.pack(fill="x")
+        self.show_preview()
+
     def show_preview(self):
-        stream = self.which.get() == "stream"
-        style = self.settings["obs_style" if stream and not self.same.get() else "style"]
-        self.preview.show(style, SAMPLES, TEAMS, stream)
-        self.note["text"] = "Live view" + ("" if self.preview.shown == 1 else f" at {self.preview.shown:.0%}, to fit")
+        self.preview.show(self.settings["style"], SAMPLES, TEAMS, False)
+
+
+class StreamLook(Live):
+    """The stream looks the same as the game, or has a style of its own. Its controls only show while they are used."""
+
+    def __init__(self, page, card, settings, changed):
+        super().__init__(page, changed)
+        self.settings = settings
+        self.same = tk.BooleanVar(page, value=settings["obs_same"])
+        ttk.Checkbutton(card.row("Same look as in the game", tip="Switch this off to give your stream its own style. That style is kept when you switch this on again."),
+                        variable=self.same, style="Switch.TCheckbutton", command=self.toggle_same).pack()
+        self.scroll = Scroll(page)
+        self.stream = Tab(self.scroll.inside, settings["obs_style"], self.changed, True)
+        self.stream.frame.pack(fill="x")
+        self.follow_same()
+
+    def follow_same(self):
+        if self.same.get():
+            self.preview.pack_forget()
+            self.scroll.pack_forget()
+        else:
+            self.preview.pack(anchor="w", pady=(0, round(8 * self.page._root().k)))
+            self.scroll.pack(fill="both", expand=True)
+            self.show_preview()
+
+    def toggle_same(self):
+        self.settings["obs_same"] = self.same.get()
+        if not self.same.get() and not self.settings["obs_custom"]:  # first time: start from the look of the game
+            self.settings["obs_custom"] = True
+            self.stream.load(self.settings["style"])
+        self.follow_same()
+        self.changed()
+
+    def show_preview(self):
+        self.preview.show(self.settings["obs_style"], SAMPLES, TEAMS, True)

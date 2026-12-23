@@ -44,11 +44,27 @@ class Update(unittest.TestCase):
             until(lambda: a.new_version and "1.10" in str(a.window.update_button["text"])); a.get_update(); until(lambda: install.called)
             self.assertEqual(install.call_args[0][0].read_bytes(), FILE); a.quit()
 
+class CheckNow(Update):
+    test_versions = test_damaged_file_is_refused = test_button = None
+    def test_check_now(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.multiple(A, SETTINGS_FILE=Path(d) / "s.json", UNKNOWN_FILE=Path(d) / "u.csv", SHARE_FILE=Path(d) / "w.json", INSTALLED=True,
+                Translator=mock.Mock(side_effect=RuntimeError("no"))), mock.patch.object(A.obs, "installed", lambda: False), mock.patch.object(A.App, "run_tray", lambda s: None), \
+             mock.patch.object(A.App, "look_for_update", lambda s: None), mock.patch.object(A.App, "get_update") as get:
+            a = A.App(Path(d) / "x.log"); a.settings["check_updates"] = False; a.window.go("Settings"); b = a.window.check_button
+            words = lambda w: ([str(w["text"])] if w.winfo_class() == "TLabel" and w.winfo_manager() else []) + [t for c in w.winfo_children() for t in words(c)]
+            def click(expect):
+                b.invoke(); self.assertEqual((b["text"], str(b["state"])), ("Checking…", "disabled")); b.invoke(); end = time.time() + 10
+                while b["text"] == "Checking…": self.assertLess(time.time(), end); a.root.update(); time.sleep(.01)
+                self.assertTrue(any(expect in t for t in words(a.window.pages["Settings"])), expect)
+            self.assertEqual(b["text"], "Check for updates")
+            with mock.patch.object(update, "API", "http://127.0.0.1:9"): click("Could not reach GitHub")
+            self.offer("v0.1"); click("newest version"); self.assertEqual(b["text"], "Check for updates")
+            self.offer("v99.0"); click("99.0 is available"); self.assertEqual(b["text"], "Update to 99.0"); b.invoke(); get.assert_called_once(); a.quit()
+
 class Quit(unittest.TestCase):
     def test_installer_can_close_the_watcher(self):
-        if autostart._exists("CS2ChatTranslatorWatcher") or autostart._exists("CS2ChatTranslator"): self.skipTest("the real app is running")
-        with mock.patch.multiple(autostart, enabled=lambda: True, game_running=lambda: False), mock.patch("cs2trans.tray.quit_running_app") as close:  # or it closes the app window of a test running alongside
-            t = threading.Thread(target=autostart.watch, daemon=True); t.start(); time.sleep(.3); self.assertTrue(autostart._exists("CS2ChatTranslatorWatcher"))
+        with mock.patch.multiple(autostart, NAME="CS2TestQuit", WATCHER="CS2TestQuitWatcher", STOP="CS2TestQuitStop", enabled=lambda: True, game_running=lambda: False), mock.patch("cs2trans.tray.quit_running_app") as close:  # or it closes the app window of a test running alongside
+            t = threading.Thread(target=autostart.watch, daemon=True); t.start(); time.sleep(.3); self.assertTrue(autostart._exists("CS2TestQuitWatcher"))
             self.assertTrue(autostart.stop_all(3)); t.join(1); self.assertFalse(t.is_alive()); close.assert_called()
 
 unittest.main()

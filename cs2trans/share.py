@@ -2,12 +2,14 @@
 
 Sent: the message, the guessed language, the app's own translation, why it was unsure, the target language and the app version.
 Never sent: who wrote it, who you are, when, or in which match. Messages that seem to contain personal details are left out.
+If the user corrected a translation, their version is sent too.
 """
 import hashlib
 import json
 import os
 import re
 import threading
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -35,10 +37,12 @@ def safe_to_share(text, names=()):
 
 
 class Sharer:
-    BATCH, WAIT = 50, 600
+    BATCH, WAIT = 50, 60  # phrases in one go; seconds between looks
+    QUIET = 1200  # seconds without new phrases that also count as the end of a match
 
     def __init__(self, path, url=None):
         self.path, self.url = Path(path), share_url() if url is None else url
+        self.last, self.due = 0, True  # what is left from last time goes out at once
         self.lock, self.wake = threading.Lock(), threading.Event()
         try:
             saved = json.loads(self.path.read_text("utf-8"))
@@ -58,7 +62,16 @@ class Sharer:
         with self.lock:
             if self._mark(item) not in self.sent and all(self._mark(w) != self._mark(item) for w in self.waiting):
                 self.waiting = self.waiting[-999:] + [item]
+                self.last, self.due = time.monotonic(), False
                 self._save()
+
+    def match_over(self, names=()):
+        """Now everyone who played is known, so messages with their names in it can be taken out before the rest is sent."""
+        with self.lock:
+            self.waiting = [w for w in self.waiting if safe_to_share(w["message"], names)]
+            self._save()
+            self.due = True
+        self.wake.set()
 
     def forget(self):
         """Sharing was turned off: nothing that is still waiting goes out."""
@@ -96,9 +109,9 @@ class Sharer:
             return bool(self.waiting)
 
     def run(self, allowed):
-        """Thread: sends now and then, while allowed()."""
+        """Thread: sends after each match, while allowed()."""
         while True:
-            while allowed() and self.send():
+            while allowed() and (self.due or time.monotonic() - self.last > self.QUIET) and self.send():
                 pass
             self.wake.wait(self.WAIT)
             self.wake.clear()

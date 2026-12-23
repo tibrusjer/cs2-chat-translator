@@ -30,8 +30,8 @@ class Style(unittest.TestCase):
             if a.restyle_timer: a.root.after_cancel(a.restyle_timer); a.restyle_done()
             return self.sent()
         a.shown(ChatMessage("", "CT", "Ivan", False, "привет"), "hi", "Russian")
-        a.window.go("Appearance"); w = a.window.appearance; a.root.update()
-        text = lambda: (w.draw_now(), next(l for l in labels(a.overlay.body) if l["text"] == "hi"))[1]
+        a.window.go("Overlay"); w = a.window.appearance; a.root.update()
+        text = lambda: (a.window.appearance.draw_now(), next(l for l in labels(a.overlay.body) if l["text"] == "hi"))[1]
         w.game.vars["font"].set("Arial"); w.game.vars["size"].set("22"); w.game.vars["italic"].set(True); w.game._set("italic", True)
         p = w.game._pick("text_color"); p.code.set("#00ff0"); p.code.set("#00ff00"); self.assertEqual(text()["fg"], "#00ff00")  # live, before OK
         p.cancel(); self.assertEqual(text()["fg"], "#ffffff")
@@ -47,10 +47,10 @@ class Style(unittest.TestCase):
         a.shown(ChatMessage("", "T", "Jan", False, "x"), "a much longer message than before", None); a.root.update()
         self.assertEqual(a.overlay.win.winfo_x() + a.overlay.win.winfo_width(), edge)
         # separate look for OBS
-        w.choose("stream"); w.same.set(False); w.toggle_same(); w.stream.vars["font"].set("Verdana"); w.stream.vars["opacity"].set("0")
+        a.window.go("Stream"); g, w = w, a.window.look; self.assertFalse(w.scroll.winfo_manager()); w.same.set(False); w.toggle_same(); self.assertTrue(w.scroll.winfo_manager()); w.stream.vars["font"].set("Verdana"); w.stream.vars["opacity"].set("0")
         self.assertEqual((sent()["font"], sent()["opacity"]), ("Verdana", 0)); self.assertIn("Arial", str(text()["font"]))
         sent(); saved = A.load_settings(); self.assertEqual((saved["style"]["font"], saved["obs_style"]["font"], saved["obs_same"]), ("Arial", "Verdana", False))
-        w.game.load(style.DEFAULT, True); self.assertEqual(text()["fg"], "#ffffff"); self.assertEqual(sent()["font"], "Verdana")
+        g.game.load(style.DEFAULT, True); g.draw_now(); self.assertEqual(text()["fg"], "#ffffff"); self.assertEqual(sent()["font"], "Verdana")
         w.same.set(True); w.toggle_same(); self.assertEqual(sent()["font"], "Segoe UI")
         w.same.set(False); w.toggle_same(); self.assertEqual(sent()["font"], "Verdana")  # the OBS look was kept
         a.quit()

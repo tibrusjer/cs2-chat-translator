@@ -33,7 +33,7 @@ class InApp(unittest.TestCase):
         for n, f in (("mute", "mute_last"),):
             p = mock.patch.object(A.App, f, lambda s: self.hits.append("mute")); p.start(); self.addCleanup(p.stop)
         self.a = A.App(d / "l"); self.errors = []; self.a.root.report_callback_exception = lambda *e: self.errors.append(e)
-        self.b = self.a.window.keys["mute"]; self.run_for(lambda: self.a.tray and self.a.tray.active)
+        self.a.window.go("Settings"); self.a.window.shortcuts.toggle(); self.b = self.a.window.keys["mute"]; self.run_for(lambda: self.a.tray and self.a.tray.active)
     def tearDown(self):
         self.a.quit(); end = time.time() + 3
         while self.a.tray.active and time.time() < end: time.sleep(.01)

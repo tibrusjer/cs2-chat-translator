@@ -22,12 +22,13 @@ class WindowTest(unittest.TestCase):
         for name, _ in PAGES: w.go(name); a.root.update()
         for page in w.pages.values():
             for label in all_of(page, "TLabel"): self.assertNotIn("\n\n\n", str(label["text"]))
-        self.assertGreater(sum(hasattr(l, "tip_text") for p in w.pages.values() for l in all_of(p, "TLabel")), 40)
-        w.go("Messages"); b = next(b for b in all_of(w.pages["Messages"], "TCheckbutton")); b.invoke(); self.assertFalse(a.settings["only_translated"]); b.invoke(); self.assertTrue(a.settings["only_translated"])
-        s = all_of(w.pages["Messages"], "TScale"); s[0].set(30); self.assertEqual(a.settings["seconds"], 30); s[1].set(3); self.assertEqual(a.settings["max_lines"], 3)
-        all_of(w.pages["Messages"], "TEntry")[0].insert(0, "Me"); self.assertEqual(a.settings["ignore_name"], "Me")
+        self.assertGreater(sum(hasattr(l, "tip_text") for p in w.pages.values() for l in all_of(p, "TLabel")), 30)
+        w.go("Overlay"); b = next(b for b in all_of(w.pages["Overlay"], "TCheckbutton") if hasattr(b, "variable")); b.invoke(); self.assertFalse(a.settings["only_translated"]); b.invoke(); self.assertTrue(a.settings["only_translated"])
+        s = all_of(w.pages["Overlay"], "TScale"); s[2].set(30); self.assertEqual(a.settings["seconds"], 30); s[3].set(3); self.assertEqual(a.settings["max_lines"], 3)
+        all_of(w.pages["Settings"], "TEntry")[0].insert(0, "Me"); self.assertEqual(a.settings["ignore_name"], "Me")
         # set-up help goes away once the log is there
-        w.go("Home"); self.assertTrue(w.help_card.winfo_manager()); self.log.write_text(""); a.look_for_log(a.follower.path); self.assertFalse(w.help_card.winfo_manager())
+        w.go("Settings"); f = w.shortcuts; self.assertFalse(f.box.winfo_manager()); f.head.invoke(); self.assertTrue(f.box.winfo_manager()); f.head.invoke(); self.assertFalse(f.box.winfo_manager())
+        w.go("Chat"); self.assertTrue(w.help_card.winfo_manager()); self.log.write_text(""); a.look_for_log(a.follower.path); self.assertFalse(w.help_card.winfo_manager())
         # drop-down: search, arrows, Esc
         p = w.language; p.open(); a.root.update(); p.search.set("germ"); self.assertEqual(p.found[0], "German"); p._take(); self.assertEqual((a.settings["language"], p.win), ("German", None))
         p.open(); p.search.set("qqq"); p._take(); self.assertEqual(a.settings["language"], "German"); p.close(True)
@@ -36,12 +37,12 @@ class WindowTest(unittest.TestCase):
         with mock.patch.object(A.autostart, "game_running", lambda: True):
             a = A.App(self.log, True); a.root.update(); self.assertEqual((a.window.current, a.root.state()), (None, "withdrawn"))
             a.shown(A.ChatMessage("", "T", "X", False, "x"), "y", "Polish"); a.heard(A.ChatMessage("", "T", "X", False, "x"), "Polish"); a.set_muted("X", True)
-            a.show(); self.assertEqual((a.window.current, a.root.state()), ("Home", "normal")); a.quit()
+            a.show(); self.assertEqual((a.window.current, a.root.state()), ("Chat", "normal")); a.quit()
     def test_tooltip(self):
         a = A.App(self.log); t = a.root.tip; t._soon("More information"); end = time.time() + 2
         while time.time() < end and not (t.win and t.win.state() == "normal"): a.root.update(); time.sleep(.01)
         self.assertEqual((t.label["text"], t.win.state()), ("More information", "normal")); t.hide(); self.assertEqual(t.win.state(), "withdrawn")
-        a.root.update(); label = next(l for l in all_of(a.window.pages["Home"], "TLabel") if l["text"] == "My language"); label.event_generate("<Enter>"); end = time.time() + 2
+        a.root.update(); label = next(l for l in all_of(a.window.pages["Chat"], "TLabel") if l["text"] == "Translate to"); label.event_generate("<Enter>"); end = time.time() + 2
         while time.time() < end and t.win.state() != "normal": a.root.update(); time.sleep(.01)
         self.assertEqual((t.label["text"], t.win.state()), (label.tip_text, "normal")); label.event_generate("<Leave>"); self.assertEqual(t.win.state(), "withdrawn"); a.quit()
 

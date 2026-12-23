@@ -19,7 +19,7 @@ class Obs(unittest.TestCase):
         a = A.App(); a.root.update()
         a.shown(ChatMessage("", "CT", "Ivan", False, "привет"), "hi", "Russian"); self.assertFalse(obs.PLUGIN.exists())  # not installed: writes nothing
         with mock.patch.object(A.messagebox, "askyesno", return_value=True), mock.patch.object(A.messagebox, "showinfo"):
-            a.window.go("OBS"); a.obs_plugin(); self.assertTrue(obs.installed()); self.assertIn("Remove", a.window.obs_button["text"])
+            a.window.go("Stream"); a.obs_plugin(); self.assertTrue(obs.installed()); self.assertIn("Remove", a.window.obs_button["text"])
             a.shown(ChatMessage("", "T", "Jan", False, "</script>dzięki"), "thanks", "Polish")
             self.assertEqual([m["text"] for m in self.feed()["messages"]], ["hi", "thanks"])
             a.replied("hi", "привет", "Russian"); self.assertEqual(len(self.feed()["messages"]), 2)  # own notices stay off stream

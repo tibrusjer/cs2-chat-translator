@@ -3,17 +3,18 @@ import os
 import tkinter as tk
 from tkinter import ttk
 
-from . import __version__, autostart, hotkeys, obs, update
+from . import __version__, autostart, hotkeys, model, obs, update
+from .history import HistoryPage
 from .languages import LANGUAGES
 from .paths import PORTABLE
-from .style import AppearancePage
-from .widgets import ACCENT, BAD, CARD, FONT, GOOD, ICONS, MUTED, SIDE, TEXT, Card, Pick, Scroll, apply_theme, dark_title
+from .style import OverlayPage, StreamLook
+from .widgets import ACCENT, BAD, CARD, FONT, GOOD, ICONS, MUTED, SIDE, TEXT, Card, Fold, Pick, Scroll, apply_theme, dark_title
 
-PAGES = (("Home", "\ue80f"), ("Appearance", "\ue790"), ("Messages", "\ue8bd"), ("Players", "\ue716"), ("OBS", "\ue714"), ("Settings", "\ue713"))
-KEYS = (("mute", "Mute the last player", "Hides everyone's messages from whoever wrote the last message on screen. Undo it on the Players page."),
+PAGES = (("Chat", "\ue8bd"), ("Overlay", "\ue7f4"), ("Stream", "\ue714"), ("Settings", "\ue713"))  # the last one sits at the bottom
+KEYS = (("mute", "Mute the last player", "Hides everyone's messages from whoever wrote the last message on screen. Undo it on the Chat page, under Players."),
         ("reply", "Write a reply", "Type in your language and get it translated and copied, ready to paste in the game chat."),
         ("overlay", "Show or hide the overlay", "Messages are still translated while the overlay is hidden."),
-        ("move", "Move the overlay", "Drag it where you want it, then press the keys again to lock it. While locked, clicks go straight through to the game."))
+        ("move", "Move the overlay", "Drag the box to any place on any screen, then click Done or press the keys again. During a match, open the CS2 menu with Esc first to get a mouse pointer. Afterwards, clicks go straight through to the game."))
 
 
 class KeyButton(ttk.Button):
@@ -106,20 +107,19 @@ class Window:
         self.icons = {}
         for name, icon in PAGES:
             b = ttk.Radiobutton(side, text=name, value=name, variable=self.chosen, style="Nav.TRadiobutton", command=lambda n=name: self.go(n))
-            b.pack(fill="x", pady=round(2 * k))
+            b.pack(fill="x", pady=round(2 * k), side="bottom" if name == "Settings" else "top")
             i = self.icons[name] = tk.Label(b, text=icon, font=(ICONS, 12), bg=SIDE)
             i.place(x=round(18 * k), rely=0.5, anchor="w")
             i.bind("<Button-1>", lambda _, n=name: self.go(n))
             for event in ("<Enter>", "<Leave>"):
                 b.bind(event, lambda _: root.after_idle(self._color_icons))
-        tk.Label(side, text=f"Version {__version__}", bg=SIDE, fg="#5d6573", font=(FONT, 9)).pack(side="bottom", anchor="w", padx=round(10 * k))
         self.area = ttk.Frame(root, padding=(round(26 * k), round(20 * k), round(14 * k), round(14 * k)))
         self.area.pack(side="left", fill="both", expand=True)
         w, h = round(920 * k), min(round(700 * k), root.winfo_screenheight() - 90)
         root.geometry(f"{w}x{h}+{(root.winfo_screenwidth() - w) // 2}+{max(0, (root.winfo_screenheight() - h) // 2 - 20)}")
-        root.minsize(round(860 * k), round(480 * k))
+        root.minsize(round(860 * k), round(520 * k))
         root.bind_all("<MouseWheel>", self._wheel)
-        self.go("Home")
+        self.go("Chat")
         dark_title(root)
 
     def _color_icons(self):
@@ -131,7 +131,8 @@ class Window:
         self.root.tip.hide()
         if name not in self.pages:
             page = ttk.Frame(self.area)
-            ttk.Label(page, text=name, style="Title.TLabel").pack(anchor="w", pady=(0, round(8 * self.k)))
+            if name != "Chat":  # has its status there
+                ttk.Label(page, text=name, style="Title.TLabel").pack(anchor="w", pady=(0, round(8 * self.k)))
             getattr(self, "_" + name.lower())(page)
             self.pages[name] = page
         if self.current:
@@ -162,15 +163,15 @@ class Window:
         return s.inside
 
     # ---- rows that belong to a setting ----
-    def _switch(self, card, key, title, about, tip):
+    def _switch(self, card, key, title, tip, about=""):
         v = tk.BooleanVar(self.root, value=self.app.settings[key])
         b = ttk.Checkbutton(card.row(title, about, tip), variable=v, style="Switch.TCheckbutton", command=lambda: self.app.set(key, v.get()))
         b.variable = v
         b.pack()
         return b
 
-    def _number(self, card, key, title, about, tip, low, high, unit):
-        side = card.row(title, about, tip, wide=True)
+    def _number(self, card, key, title, tip, low, high, unit):
+        side = card.row(title, tip=tip, wide=True)
         shown = ttk.Label(side, style="Card.TLabel", width=9, anchor="e")
 
         def slid(x):
@@ -185,74 +186,66 @@ class Window:
         return slider
 
     # ---- pages ----
-    def _home(self, page):
-        app, k, page = self.app, self.k, self._scroll(page)
-        c = Card(page)
-        self.update_box = c.box
-        side = c.row("A new version is ready", "Opens the download page." if PORTABLE else "Your settings and the translation model are kept.",
-                     "Unpack the new portable version next to this one, and move the \"data\" folder over to keep your settings." if PORTABLE else "The new version is downloaded from GitHub and checked. Then the app closes, updates itself and starts again.")
-        self.update_button = ttk.Button(side, style="Accent.TButton", command=app.get_update)
-        self.update_button.pack()
-
-        c = Card(page)
-        status_box = c.box
-        top = ttk.Frame(c.box, style="In.TFrame", padding=(0, round(10 * k)))
-        top.pack(fill="x")
-        dot = tk.Label(top, text="\u25cf", bg=CARD, font=(FONT, 15))
+    def _chat(self, page):
+        app, k = self.app, self.k
+        top = ttk.Frame(page)
+        top.pack(fill="x", pady=(0, round(12 * k)), padx=(0, round(10 * k)))
+        dot = ttk.Label(top, text="\u25cf", font=(FONT, 15))
         dot.pack(side="left", padx=(0, round(10 * k)))
-        ttk.Label(top, textvariable=app.status, style="Big.Card.TLabel", wraplength=round(560 * k), justify="left").pack(side="left")
-        ttk.Label(c.box, textvariable=app.log_status, style="Card.Muted.TLabel", wraplength=round(600 * k), justify="left").pack(anchor="w", pady=(0, round(10 * k)))
-        buttons = ttk.Frame(c.box, style="In.TFrame", padding=(0, 0, 0, round(10 * k)))
-        buttons.pack(fill="x")
-        for text, do, tip in (("Show test message", app.test, "Sends two Russian messages through the app, to check that translation and overlay work."),
-                              ("Move overlay", app.overlay.toggle_move, "Shows a green bar on the overlay. Drag it where you want the chat, then press this button again."),
-                              ("Write a reply", app.reply.open, "Type in your own language. The translation is copied, so you can paste it in the game chat with Ctrl+V.")):
-            b = ttk.Button(buttons, text=text, command=do)
-            b.pack(side="left", padx=(0, round(8 * k)))
-            self.root.tip.add(tip, b)
+        v = tk.StringVar(self.root, value=app.settings["language"])
+        self.language = Pick(top, v, list(LANGUAGES), lambda x: app.set("language", x))
+        self.language.configure(style="Page.TButton")
+        self.language.pack(side="right")
+        to = ttk.Label(top, text="Translate to", style="Muted.TLabel")
+        to.pack(side="right", padx=round(10 * k))
+        self.root.tip.add("Choose from 202 languages. Type to search. English gives the best results, because the lists of gamer slang are in English.", to, self.language)
+        ttk.Label(top, textvariable=app.status, font=(FONT, 13, "bold"), wraplength=round(330 * k), justify="left").pack(side="left")
 
-        self.help_card = ttk.Frame(page)
-        self.help_card.pack(fill="x")
-        h = Card(self.help_card, "One step left")
+        # only there when there is something to do
+        notes = ttk.Frame(page)
+        notes.pack(fill="x", padx=(0, round(10 * k)))
+        ttk.Frame(notes, height=1).pack()  # an empty frame would keep its last height
+        self.update_box = ttk.Frame(notes)
+        self.update_button = ttk.Button(Card(self.update_box).row("A new version is ready", "", "Unpack the new portable version next to this one, and move the \"data\" folder over to keep your settings." if PORTABLE else
+                                        "Downloaded from GitHub and checked. Then the app closes, updates itself and starts again. Your settings are kept."), style="Accent.TButton", command=app.get_update)
+        self.update_button.pack()
+        self.model_box = ttk.Frame(notes)
+        m = Card(self.model_box)
+        self.model_button = ttk.Button(m.row("Translation model", "Needed once. After that, translating works without internet.",
+                                             "NLLB-200 by Meta, for non-commercial use. Downloaded from huggingface.co and checked. You can stop and go on later."), command=app.get_model)
+        self.model_button.pack()
+        model_note = ttk.Label(m.box, style="Card.Muted.TLabel", wraplength=round(600 * k), justify="left")
+        self.help_card = ttk.Frame(notes)
+        h = Card(self.help_card)
         side = h.row("Turn on the chat log in CS2", "In Steam: right-click Counter-Strike 2, Properties, and paste this under Launch options. Then start the game.",
                      "With -condebug, CS2 writes its console, including the chat, to a text file. The app only reads that file. It does not touch the game.")
         self.copy_button = ttk.Button(side, text="Copy  -condebug", style="Accent.TButton", command=self._copy_option)
         self.copy_button.pack()
+        ttk.Label(h.box, textvariable=app.log_status, style="Card.Muted.TLabel", wraplength=round(600 * k), justify="left").pack(anchor="w", pady=(0, round(8 * k)))
+        self.lost_box = ttk.Frame(notes)
+        ttk.Button(Card(self.lost_box).row("Counter-Strike 2 was not found", "Choose the folder it is installed in."), text="Choose", style="Accent.TButton", command=app.choose_game).pack()
+        self.hidden_box = ttk.Frame(notes)
+        ttk.Button(Card(self.hidden_box).row("The overlay is switched off"), text="Show it", command=app.toggle_overlay).pack()
 
-        c = Card(page, "Translate")
-        v = tk.StringVar(self.root, value=app.settings["language"])
-        self.language = Pick(c.row("My language", "Chat in other languages is translated to this one.",
-                                   "Choose from 202 languages. Type to search. English gives the best results, because the lists of gamer slang are in English."),
-                             v, list(LANGUAGES), lambda x: app.set("language", x))
-        self.language.pack()
-
-        c = Card(page, "Shortcuts that work in the game")
-        self.keys = {action: KeyButton(c.row(text, tip=tip + "\n\nTo change the keys, click them and press the new ones. Choose keys you do not use in the game."), app, action, text)
-                     for action, text, tip in KEYS}
-        self.reset_keys = ttk.Button(page, text="Reset shortcuts", style="Page.TButton", command=lambda: app.set_hotkeys(dict(hotkeys.DEFAULT)))
+        self.history = HistoryPage(page, app)
 
         def refresh():
             text = app.status.get()
-            dot["fg"] = GOOD if text.startswith("Ready") else ACCENT if text.startswith("Loading") else BAD
-            self._visible(self.update_box, app.new_version, before=status_box)
+            dot["foreground"] = GOOD if text.startswith("Ready") else ACCENT if text.startswith(("Loading", "Downloading")) else BAD
             if app.new_version:
                 self.update_button.configure(text=app.update_text or f"{'Get' if PORTABLE else 'Update to'} {app.new_version['version']}", state="disabled" if app.update_text else "normal")
-            for b in self.keys.values():
-                b.refresh()
-            changed = app.settings["hotkeys"] != hotkeys.DEFAULT
-            if changed != bool(self.reset_keys.winfo_manager()):
-                self.reset_keys.pack(anchor="w", pady=round(6 * k)) if changed else self.reset_keys.pack_forget()
-            self._visible(self.help_card, app.log_missing, after=status_box)
-        self.watch.append(("Home", refresh))
-
-    def _visible(self, box, on, **where):
-        if on and not box.winfo_manager():
-            box.pack(fill="x", pady=(0, round(6 * self.k)), **where)
-        elif not on and box.winfo_manager():
-            box.pack_forget()
+            busy = app.model_state == "downloading"
+            self.model_button.configure(text="Stop" if busy else "Download again" if app.model_state == "failed" else f"Download ({model.size() // 1_000_000} MB)", style="TButton" if busy else "Accent.TButton")
+            model_note["text"] = app.model_text
+            model_note.pack(anchor="w", pady=(0, round(8 * k))) if app.model_text else model_note.pack_forget()
+            for box, on in ((self.update_box, app.new_version), (self.model_box, app.model_state), (self.help_card, app.log_missing), (self.lost_box, not app.game_found), (self.hidden_box, not app.overlay.visible)):
+                if bool(on) != bool(box.winfo_manager()):
+                    box.pack(fill="x") if on else box.pack_forget()
+            self.history.count()
+        self.watch.append(("Chat", refresh))
 
     def key_refused(self, action, text):
-        if "Home" in self.pages:
+        if "Settings" in self.pages:
             self.keys[action].say(f"{hotkeys.pretty(text)} is used by another program", BAD)
 
     def _copy_option(self):
@@ -261,92 +254,109 @@ class Window:
         self.copy_button["text"] = "Copied"
         self.root.after(1500, lambda: self.copy_button.configure(text="Copy  -condebug"))
 
-    def _appearance(self, page):
-        self.appearance = AppearancePage(page, self.app.settings, self.app.restyled, self.app.test)
+    def _overlay(self, page):
+        def extra(card, more):
+            self._number(card, "seconds", "Time on screen", "How long a message stays. Also used on your stream.", 3, 60, "sec")
+            self._switch(card, "only_translated", "Only show translated messages", "Turn this off to see the whole chat in the overlay, also messages that are already in your language.")
+            self._number(more, "max_lines", "Messages at once", "The oldest one goes when a new one comes in. Also used on your stream.", 1, 20, "")
+        self.appearance = OverlayPage(page, self.app.settings, self.app.restyled, self.app.test, self.app.overlay, extra)
 
-    def _messages(self, page):
-        app, page = self.app, self._scroll(page)
-        c = Card(page, "On screen")
-        self._number(c, "seconds", "Show each message for", "After this it disappears by itself.", "Counts from the moment the translation appears. Also used on your stream.", 3, 60, "sec")
-        self._number(c, "max_lines", "Messages at once", "The oldest one goes when a new one comes in.", "Fewer messages cover less of the game. Also used on your stream.", 1, 20, "")
-        self._switch(c, "only_translated", "Only show translated messages", "Hides messages that are already in your language.",
-                     "Turn this off to see the whole chat in the overlay, for example when you have hidden the chat in the game.")
-        v = tk.StringVar(self.root, value=app.settings["ignore_name"])
-        ttk.Entry(c.row("My name in the game", "Your own messages are left out.", "Write it exactly as it is in the game. If you change your Steam name, change it here too. Leave it empty to see your own "
-                        "messages as well."), textvariable=v, width=24).pack()
-        v.trace_add("write", lambda *_: app.set("ignore_name", v.get()))
-        c = Card(page, "Phrases the app does not know")
-        self._switch(c, "log_unknown", "Keep a list", "Saves messages it may have misunderstood.", "Saved on this PC with the app's own translation and how often it was seen. Player names are never saved.")
-        side = c.row("Open the list", "Opens in Excel or another spreadsheet program.", "The most common phrases are at the top. Close the file again when you are done: while it is open, new phrases wait in memory.")
-        self.unknown_button = ttk.Button(side, command=app.open_unknown)
-        self.unknown_button.pack()
-        self.watch.append(("Messages", lambda: self.unknown_button.configure(text=f"Open ({len(app.unknown.rows)})")))
-        if app.sharer.url:
-            self.share = self._switch(c, "share", "Help improve translations", "Sends these phrases to the developers.", app.ABOUT_SHARE)
-            self.share.configure(command=lambda: app.set_share(self.share.variable.get()))
-            self.watch.append(("Messages", lambda: self.share.variable.set(app.settings["share"])))
-            ttk.Button(c.row("What is sent?", "Shows what is waiting to go out."), text="Show", command=app.show_share).pack()
-
-    def _players(self, page):
-        app = self.app
-        ttk.Label(page, text="Switch a player off to hide everything they write, on screen and on your stream.", style="Muted.TLabel").pack(anchor="w", pady=(0, round(10 * self.k)))
-        self.player_area, self.player_names = self._scroll(page), None
-
-        def refresh():
-            muted = app.settings["muted"]
-            names = list(dict.fromkeys(muted[::-1] + [n for n in reversed(app.players) if n not in muted]))[:max(40, len(muted))]
-            state = [(n, n in muted) for n in names]
-            if state == self.player_names:
-                return
-            self.player_names = state
-            for w in self.player_area.winfo_children():
-                w.destroy()
-            c = Card(self.player_area)
-            if not names:
-                c.row("Nobody has written anything yet", "Players show up here when they write in the chat.")
-            for name, off in state:
-                v = tk.BooleanVar(self.root, value=not off)
-                b = ttk.Checkbutton(c.row(name[:50], "Muted" if off else ""), variable=v, style="Switch.TCheckbutton", command=lambda n=name, v=v: app.set_muted(n, not v.get()))
-                b.variable = v
-                b.pack()
-        self.watch.append(("Players", refresh))
-
-    def _obs(self, page):
-        app, page = self.app, self._scroll(page)
+    def _stream(self, page):
+        app, k = self.app, self.k
         c = Card(page)
-        self.obs_button = ttk.Button(c.row("OBS plugin", "Shows the translated chat to your viewers, also when you only capture the game.",
+        self.obs_button = ttk.Button(c.row("OBS plugin", "Shows the translated chat to your viewers.",
                                            "OBS game capture does not record the overlay. The plugin adds the chat as its own layer called \"CS2 Chat Translation\" to every scene with a game or "
-                                           "window capture. You can move, resize, hide or delete it like any source. Works with OBS 28 and newer."), command=app.obs_plugin)
+                                           "window capture. You can move, resize, hide or delete it like any source. Works with OBS 28 and newer. With display capture you do not need it: the "
+                                           "overlay is already on stream."), command=app.obs_plugin)
         self.obs_button.pack()
-        ttk.Button(c.row("Look on stream", "Font, size, colours and outline.", "The stream can look the same as in the game, or have its own style."), text="Change",
-                   command=lambda: (self.go("Appearance"), self.appearance.choose("stream"))).pack()
-        c = Card(page, "Good to know")
-        for title, about in (("Keep this app running while you stream", "The layer is empty when the app is closed."), ("Muted players stay off your stream", "So do your own replies."),
-                             ("Rude messages are translated too", "Viewers see them as they are. Mute players who cross the line on the Players page or with the mute shortcut."),
-                             ("Using display capture?", "Then the normal overlay is already on stream, and you do not need the plugin.")):
-            c.row(title, about)
-        self.watch.append(("OBS", lambda: self.obs_button.configure(text="Remove" if obs.installed() else "Add to OBS", style="TButton" if obs.installed() else "Accent.TButton")))
+        note = ttk.Label(page, text="Keep this app open while you stream. Rude messages are translated too: mute a player to keep them off your stream.", style="Muted.TLabel",
+                         wraplength=round(640 * k), justify="left")
+        self.look = StreamLook(page, c, app.settings, app.restyled)
+        note.pack(anchor="w", padx=round(4 * k), pady=(round(2 * k), round(8 * k)), after=c.box)
+        self.watch.append(("Stream", lambda: self.obs_button.configure(text="Remove" if obs.installed() else "Add to OBS", style="TButton" if obs.installed() else "Accent.TButton")))
 
     def _settings(self, page):
-        app, page = self.app, self._scroll(page)
-        c = Card(page, "Game")
-        side = c.row("Counter-Strike 2 folder", "", "Found through Steam by itself. Choose the folder yourself if you have more than one installation. The app only reads the chat log in it.")
-        self.auto_button = ttk.Button(side, text="Find it for me", command=app.auto_game)
-        self.auto_button.pack(side="left", padx=(0, round(8 * self.k)))
-        ttk.Button(side, text="Change", command=app.choose_game).pack(side="left")
-        ttk.Label(c.box, textvariable=app.log_status, style="Card.Muted.TLabel", wraplength=round(600 * self.k), justify="left").pack(anchor="w", pady=(0, round(10 * self.k)))
-        c = Card(page, "Start and close")
-        v = tk.BooleanVar(self.root, value=autostart.enabled())
-        ttk.Checkbutton(c.row("Start with CS2", "Opens in the tray when the game starts, and closes with it.",
-                              "A small helper starts with Windows and looks every few seconds whether CS2 is running. Switching this off removes it. Steam and the game are not changed."),
-                        variable=v, style="Switch.TCheckbutton", command=lambda: v.set(app.set_autostart(v.get()))).pack()
-        self.autostart = v
-        self._switch(c, "to_tray", "Keep running when I close the window", "The icon stays next to the clock.",
-                     "Translation goes on in the background. Click the icon to open the window again, or right-click it to quit.")
+        app, k, page = self.app, self.k, self._scroll(page)
+        c = Card(page)
+        v = tk.StringVar(self.root, value=app.settings["ignore_name"])
+        ttk.Entry(c.row("My name in the game", tip="Your own messages are left out. Write it exactly as it is in the game. Leave it empty to see your own messages as well."), textvariable=v, width=24).pack()
+        v.trace_add("write", lambda *_: app.set("ignore_name", v.get()))
+        on = self.autostart = tk.BooleanVar(self.root, value=autostart.enabled())
+        ttk.Checkbutton(c.row("Start with CS2", tip="Opens in the tray when the game starts, and closes with it. A small helper starts with Windows and looks every few seconds whether CS2 is running. "
+                              "Switching this off removes it. Steam and the game are not changed."),
+                        variable=on, style="Switch.TCheckbutton", command=lambda: on.set(app.set_autostart(on.get()))).pack()
+        self._switch(c, "to_tray", "Keep running when I close the window", "Translation goes on in the background. Click the icon next to the clock to open the window again, or right-click it to quit.")
         if update.repo():
-            self._switch(c, "check_updates", "Tell me about new versions", "Checks once a day.", "Asks GitHub for the newest version number. Nothing is installed until you click update.")
-        c = Card(page, "About")
-        c.row("Private by design", "Translation happens on this PC. No Google, no AI service.",
-              "The app reads CS2's own chat log and draws a normal window on top. It does not read the game's memory or change any game files.")
-        c.row("Translation model", "NLLB-200 by Meta, for non-commercial use.", "Licence: CC BY-NC 4.0. The model knows 202 languages. Lists of gamer slang for 17 languages are added on top.")
-        self.watch.append(("Settings", lambda: self.auto_button.configure(state="normal" if app.settings["game_folder"] or not app.game_found else "disabled")))
+            self._updates(c)
+
+        self.shortcuts = f = Fold(page, "Shortcuts")
+        self.keys = {action: KeyButton(f.row(text, tip=tip + "\n\nTo change the keys, click them and press the new ones. Choose keys you do not use in the game."), app, action, text)
+                     for action, text, tip in KEYS}
+        self.reset_keys = ttk.Button(f.box, text="Reset shortcuts", command=lambda: app.set_hotkeys(dict(hotkeys.DEFAULT)))
+        self._phrases(Fold(page, "Improve the translations"))
+
+        f = Fold(page, "Advanced")
+        side = f.row("Counter-Strike 2 folder", tip="Found through Steam by itself. Choose the folder yourself if you have more than one installation. The app only reads the chat log in it.")
+        self.auto_button = ttk.Button(side, text="Find it for me", command=app.auto_game)
+        self.auto_button.pack(side="left", padx=(0, round(8 * k)))
+        ttk.Button(side, text="Change", command=app.choose_game).pack(side="left")
+        ttk.Label(f.box, textvariable=app.log_status, style="Card.Muted.TLabel", wraplength=round(600 * k), justify="left").pack(anchor="w", pady=(0, round(10 * k)))
+        if update.repo():
+            self._switch(f, "check_updates", "Look for new versions every day", "Asks GitHub for the newest version number. Nothing is installed until you click update.")
+        if not app.game_found:
+            f.toggle()
+        f = Fold(page, "About")
+        f.row("Private by design", "Translation happens on this PC. No Google, no AI service. The app reads CS2's own chat log and draws a normal window on top. It does not read the game's memory or change any game files.")
+        f.row("Translation model", "NLLB-200 by Meta, 202 languages, for non-commercial use (CC BY-NC 4.0).")
+
+        def refresh():
+            self.auto_button.configure(state="normal" if app.settings["game_folder"] or not app.game_found else "disabled")
+            for b in self.keys.values():
+                b.refresh()
+            taken = [a for a in app.taken if app.settings["hotkeys"].get(a)]
+            self.shortcuts.note["text"] = "Used by another program" if taken else ""
+            changed = app.settings["hotkeys"] != hotkeys.DEFAULT
+            if changed != bool(self.reset_keys.winfo_manager()):
+                self.reset_keys.pack(anchor="w", pady=round(8 * k)) if changed else self.reset_keys.pack_forget()
+        self.watch.append(("Settings", refresh))
+
+    def _updates(self, c):
+        app = self.app
+        self.check_button = ttk.Button(c.row(f"Version {__version__}"))
+        self.check_button.pack()
+        note = ttk.Label(c.box, style="Card.Muted.TLabel")
+
+        def refresh():
+            new, state = app.new_version, app.update_check
+            if new:
+                self.check_button.configure(text=app.update_text or f"{'Get' if PORTABLE else 'Update to'} {new['version']}", command=app.get_update,
+                                            style="Accent.TButton", state="disabled" if app.update_text else "normal")
+            else:
+                self.check_button.configure(text="Checking…" if state == "checking" else "Check for updates", command=app.check_now, state="disabled" if state == "checking" else "normal")
+            text = f"Version {new['version']} is available." if new else {"newest": "This is the newest version.", "failed": "Could not reach GitHub. Check your internet connection and try again."}.get(state, "")
+            note.configure(text=text, foreground=BAD if state == "failed" and not new else MUTED)
+            note.pack(anchor="w", pady=(0, round(10 * self.k))) if text else note.pack_forget()
+        self.watch.append(("Settings", refresh))
+
+    def _phrases(self, c):
+        app = self.app
+        self._switch(c, "log_unknown", "List messages the app may have misunderstood", "Saved on this PC with the app's own translation and how often it was seen. Player names are never saved.")
+        side = c.row("The list", tip="Opens in Excel or another spreadsheet program, with the most common phrases at the top. Close it again when you are done: while it is open, new phrases wait in memory.")
+        self.unknown_button = ttk.Button(side, command=app.open_unknown)
+        self.unknown_button.pack(side="right")
+        self.watch.append(("Settings", lambda: self.unknown_button.configure(text=f"Open ({len(app.unknown.rows)})")))
+        if update.repo():
+            side = c.row("Send it to the developers", "Opens GitHub with your phrases filled in. What you send there is public.",
+                         "You need a free GitHub account. Messages that seem to contain links, addresses, long numbers or the name of someone you just played with are left out, "
+                         "but look through the list yourself too.")
+            self.send_button = ttk.Button(side, text="Send", command=self._send_list)
+            self.send_button.pack()
+        if app.sharer.url:
+            self.share = self._switch(c, "share", "Send automatically after each match", app.ABOUT_SHARE)
+            self.share.configure(command=lambda: app.set_share(self.share.variable.get()))
+            self.watch.append(("Settings", lambda: self.share.variable.set(app.settings["share"])))
+            ttk.Button(c.row("What is sent?"), text="Show", command=app.show_share).pack()
+
+    def _send_list(self):
+        self.send_button["text"] = "Opening…" if self.app.send_list() else "Nothing to send"
+        self.root.after(2500, lambda: self.send_button.configure(text="Send"))

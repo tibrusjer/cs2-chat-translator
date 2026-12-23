@@ -4,7 +4,7 @@
 Runs entirely on your own PC: no Google, no AI service, no account.</p>
 <p align="center"><a href="https://github.com/tibrusjer/cs2-chat-translator/releases/latest"><b>Download for Windows</b></a></p>
 
-![The Appearance page with its live view](docs/appearance.png)
+![The Chat page](docs/chat.png)
 
 ## Features
 
@@ -14,11 +14,13 @@ Runs entirely on your own PC: no Google, no AI service, no account.</p>
 - **Reply in their language.** Type in yours, and the translation is copied, ready to paste in the chat.
 - **Mute players**, on your screen and on your stream, with one shortcut.
 - **OBS plugin.** Shows the translated chat to your viewers, also when you only capture the game window.
+- **Put it anywhere**, on any of your screens.
+- **Read back the chat** and correct wrong translations. The app remembers yours.
 - **Make it yours.** Font, size, colours, background and layout, with a live view. Your stream can have its own look.
 - **Shortcuts you can change**, which work while you play.
 - **Starts with CS2** if you want, and closes with it.
 - **Finds the game by itself** through Steam, or lets you choose the folder.
-- **Collects phrases it does not know** in a list on your PC, so they can be added later.
+- **Collects phrases it does not know** in a list on your PC. One click opens GitHub with the list filled in, so you can help improve the app.
 
 ## Download
 
@@ -28,8 +30,8 @@ You need 64-bit Windows 10 (version 1809) or 11, and about 1.2 GB of disk space.
 |---|---|---|
 | File | `CS2-Chat-Translator-Setup-….exe` | `CS2-Chat-Translator-Portable-….zip` |
 | Set-up | Run it. No administrator rights needed | Unpack it anywhere and start `CS2 Chat Translator.exe` |
-| Translation model | Downloaded once during installation (630 MB) | Included, so the file is large |
-| Settings are kept in | `%LOCALAPPDATA%\CS2ChatTranslator` | The `data` folder next to the program |
+| Translation model | Downloaded once during installation (630 MB) | Downloaded once with a button in the app (630 MB) |
+| Settings are kept in | `%LOCALAPPDATA%\CS2ChatTranslator` | The `data` folder next to the program, together with the model |
 | New versions | Installed from inside the app | Unpack the new one and move your `data` folder over |
 
 Get either one from the [releases page](https://github.com/tibrusjer/cs2-chat-translator/releases/latest).
@@ -41,10 +43,8 @@ Get either one from the [releases page](https://github.com/tibrusjer/cs2-chat-tr
 1. **Turn on the chat log.** In Steam, right-click Counter-Strike 2, choose **Properties**, and type `-condebug` under **Launch options**. This makes the game write its
    console, including the chat, to a text file that the app reads.
 2. **Use Fullscreen Windowed** in the CS2 video settings. Nothing can be shown on top of exclusive fullscreen.
-3. **Start CS2 Chat Translator** and choose your language on the **Home** page.
-4. Wait for **Ready**, click **Show test message** to see how it looks, and play.
-
-![The Home page](docs/home.png)
+3. **Start CS2 Chat Translator** and choose your language at the top of the **Chat** page. The portable version first asks you to download the translation model.
+4. Wait for **Ready**, click **Show test message** on the **Overlay** page to see how it looks, and play.
 
 Closing the window keeps the app running next to the clock. Right-click its icon to quit. Point at any setting with an ⓘ to read more about it.
 
@@ -57,32 +57,47 @@ Closing the window keeps the app running next to the clock. Right-click its icon
 | Ctrl + Alt + F7 | Mute whoever wrote the last message on screen |
 | Ctrl + Alt + F8 | Write a reply |
 | Ctrl + Alt + F9 | Show or hide the overlay |
-| Ctrl + Alt + F10 | Move the overlay: drag it, then press again to lock it |
+| Ctrl + Alt + F10 | Move the overlay |
 
-To change one, click it on the **Home** page and press the new keys. Backspace switches it off, Esc cancels.
+To change one, open **Settings > Shortcuts**, click it and press the new keys. Backspace switches it off, Esc cancels.
+
+### Moving the overlay
+
+Press Ctrl + Alt + F10, or click **Move** on the **Overlay** page. Drag the box with example messages to any place on any screen, and click **Done**.
+During a match, open the CS2 menu with Esc first, so that you have a mouse pointer.
+
+### Changing the look
+
+The **Overlay** page shows every change right away. Colours, layout and what to show are under **More options**.
+
+![The Overlay page with its live view](docs/overlay.png)
+
+### Correcting a translation
+
+The **Chat** page shows the last 200 messages since you started the app. If a translation is wrong, click **Edit** next to it and type a better one. The app uses yours
+from then on. **My translations** lists them, and lets you remove them. The chat itself is not saved: it is gone when you close the app.
 
 ### Replying
 
 Press Ctrl + Alt + F8, type in your own language and press Enter. The translation is copied. Open the game chat, press Ctrl + V and Enter.
 It uses the language of the last foreign message; press Tab to choose another. The app never types or sends anything in the game for you.
 
-### Changing the look
-
-The **Appearance** page shows every change right away. Choose **On stream** there to give your stream a different look, for example with an outline and no background.
-
 ### Muting
 
-Everyone who has written is on the **Players** page. Switch a player off to hide what they write.
-
-![The Players page](docs/players.png)
+Everyone who has written is on the **Chat** page, under **Players**. Switch a player off to hide what they write.
 
 ### Streaming with OBS
 
-1. Close OBS, open the **OBS** page and click **Add to OBS**. You need OBS 28 or newer.
+1. Close OBS, open the **Stream** page and click **Add to OBS**. You need OBS 28 or newer.
 2. Start OBS. Every scene with a game or window capture gets a layer called **CS2 Chat Translation**.
 3. Move, resize, hide or delete it like any other source. To add it yourself: **Tools > Add CS2 chat translation to this scene**.
 
+Switch off **Same look as in the game** to give your stream its own style, for example with an outline and no background.
 Keep the app running while you stream. If you use display capture, the normal overlay is already visible and you do not need the plugin.
+
+### Updating
+
+The app tells you when there is a new version. To look yourself, open **Settings** and click **Check for updates**.
 
 ## Good to know
 
@@ -90,22 +105,25 @@ Keep the app running while you stream. If you use display capture, the normal ov
 - **Quality:** it is a small model made to run on your PC. Large languages are good, small ones can be rough. Slang lists translate to English best.
 - **Is it safe to use?** The app reads a text file that the game writes, and draws a normal window. It does not read the game's memory, change game files or put anything into the game.
   It is not made or approved by Valve, so nobody can promise you how they see it.
-- **Internet:** used to download the model during installation, and to look for a new version once a day. You can turn the last one off under **Settings**.
+- **Internet:** used to download the model once, and to look for a new version once a day. You can turn the last one off under **Settings > Advanced**.
 
 ## When something does not work
 
 | Problem | Try |
 |---|---|
-| "One step left" on the Home page | Add `-condebug` to the launch options and start CS2 once |
-| No messages in the game | Use Fullscreen Windowed. Press Ctrl + Alt + F9 in case the overlay is hidden |
-| The test message works, but the chat does not | Check the game folder under **Settings** |
+| "Turn on the chat log in CS2" | Add `-condebug` to the launch options and start CS2 once |
+| No messages in the game | The **Chat** page shows every message, and why it is not on screen. By default only messages in other languages are shown; change that on the **Overlay** page. Also use Fullscreen Windowed |
+| The test message works, but the chat does not | Check the game folder under **Settings > Advanced** |
 | A shortcut says "Used by another program" | Click it and press other keys |
 | The OBS layer is empty | Start this app, and wait for a chat message |
-| Some messages are not translated | Look on the **Messages** page: they may be in the list of unknown phrases |
+| Some messages are not translated | Click **Edit** next to them on the **Chat** page and add a translation |
 
 ## Improving the translations
 
 Slang lists are plain text files in [`cs2trans/slang`](cs2trans/slang), one for each language. Corrections from native speakers are very welcome: open an issue or a pull request.
+
+You can also send the phrases the app did not understand: **Settings > Improve the translations > Send**. It opens a filled-in issue here on GitHub. You need a free
+account, and what you send is public, so look through it first. Nothing is sent until you submit it.
 How the lists work, and how to run or build the app yourself, is described in [docs/DEVELOPING.md](docs/DEVELOPING.md).
 
 ## Credits and licences

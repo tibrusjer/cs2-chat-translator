@@ -1,0 +1,199 @@
+"""The chat of this session, its players, and the user's own translations. The chat is one text field, so that hundreds of messages stay fast."""
+import tkinter as tk
+from tkinter import ttk
+
+from .style import TEAMS
+from .widgets import ACCENT, BACK, FONT, LINE, MUTED, TEXT, Card, Scroll
+
+
+class HistoryPage:
+    def __init__(self, page, app):
+        self.app, self.root, self.editing, self.shown = app, page._root(), None, {}
+        k = self.root.k
+        bar = ttk.Frame(page)
+        bar.pack(fill="x", pady=(0, round(8 * k)))
+        self.which = tk.StringVar(page, value="chat")
+        self.tabs = {}
+        for value, tip in (("chat", "The last 200 messages since the app was started, newest first. They are not saved, and are gone when you close the app. Click Edit to correct a translation."),
+                           ("players", "Mute players: everything they write is hidden, on screen and on your stream."),
+                           ("mine", "Translations you corrected. The app uses them instead of its own.")):
+            b = self.tabs[value] = ttk.Radiobutton(bar, value=value, variable=self.which, style="PageChoice.TRadiobutton", command=self.refresh)
+            b.pack(side="left", padx=(0, round(8 * k)))
+            self.root.tip.add(tip, b)
+        self.tabs["chat"]["text"], self.tabs["players"]["text"] = "Messages", "Players"
+        for text, do, tip in (("Write a reply", app.reply.open, "Type in your own language. The translation is copied, so you can paste it in the game chat with Ctrl+V."),):
+            b = ttk.Button(bar, text=text, style="Page.TButton", command=do)
+            b.pack(side="right", padx=(round(8 * k), round(10 * k)))
+            self.root.tip.add(tip, b)
+        # shown while a translation is being corrected
+        self.editor = ttk.Frame(page)
+        c = Card(self.editor)
+        self.original = ttk.Label(c.box, style="Card.TLabel", wraplength=round(620 * k), justify="left")
+        self.original.pack(anchor="w", pady=(round(8 * k), round(6 * k)))
+        row = ttk.Frame(c.box, style="In.TFrame")
+        row.pack(fill="x", pady=(0, round(6 * k)))
+        self.text = tk.StringVar(page)
+        ttk.Button(row, text="Cancel", command=self.close).pack(side="right")
+        ttk.Button(row, text="Save", style="Accent.TButton", command=self.save).pack(side="right", padx=round(8 * k))
+        self.entry = ttk.Entry(row, textvariable=self.text)
+        self.entry.pack(side="left", fill="x", expand=True)
+        self.entry.bind("<Return>", lambda _: self.save())
+        self.entry.bind("<Escape>", lambda _: self.close())
+        self.hint = ttk.Label(c.box, style="Card.Muted.TLabel")
+        self.hint.pack(anchor="w", pady=(0, round(8 * k)))
+
+        self.players, self.names = ttk.Frame(page), None
+        self.player_area = Scroll(self.players)
+        self.player_area.pack(fill="both", expand=True)
+        self.player_area = self.player_area.inside
+        self.body = ttk.Frame(page)
+        self.body.pack(fill="both", expand=True)
+        t = self.view = tk.Text(self.body, bg=BACK, fg=TEXT, font=(FONT, 11), wrap="word", borderwidth=0, highlightthickness=0, padx=round(4 * k), pady=round(4 * k), cursor="arrow",
+                                selectbackground=LINE, selectforeground=TEXT, insertwidth=0, state="disabled", width=10, height=5)
+        bar = ttk.Scrollbar(self.body, command=t.yview)
+        t.configure(yscrollcommand=bar.set)
+        bar.pack(side="right", fill="y")
+        t.pack(side="left", fill="both", expand=True, padx=(0, round(10 * k)))
+        t.bind("<Configure>", lambda e: t.configure(tabs=(e.width - round(12 * k), "right")))
+        t.tag_configure("head", font=(FONT, 9), foreground=MUTED, spacing1=round(10 * k))
+        t.tag_configure("name", font=(FONT, 9, "bold"))
+        for channel, color in TEAMS.items():
+            t.tag_configure("team" + channel, foreground=color)
+        t.tag_configure("small", font=(FONT, 9), foreground=MUTED)
+        t.tag_configure("link", foreground=MUTED)
+        t.tag_configure("hot", foreground=ACCENT)
+        t.tag_bind("link", "<Enter>", self._over)
+        t.tag_bind("link", "<Leave>", self._over)
+        t.tag_bind("link", "<ButtonRelease-1>", self._click)
+        self.refresh()
+
+    def _write(self, at, name, parts):
+        """parts: (text, tags). name marks the whole entry, so that a click and the clean-up can find it."""
+        t = self.view
+        t["state"] = "normal"
+        t.insert(at, *[x for text, *tags in parts for x in (text, (*tags, name))])
+        t["state"] = "disabled"
+
+    def _message(self, entry):
+        msg, result = entry["msg"], entry["result"]
+        details = ", ".join(x for x in (entry["language"], "your translation" if entry["fixed"] else "" if result else entry["why"]) if x)
+        parts = [(f"{entry['time']}  ", "head"), (msg.name, "head", "name", "team" + msg.channel), (f"   {details}", "head"), ("\t", "head"),
+                 ("Edit", "head", "link"), ("\n", "head"), ((result or msg.text) + "\n",)]
+        return parts + ([(msg.text + "\n", "small")] if result else [])
+
+    def _over(self, event):
+        """The word under the mouse lights up. Quiet otherwise, as there is one for every message."""
+        t = self.view
+        t.tag_remove("hot", "1.0", "end")
+        t["cursor"] = "arrow"
+        if "Enter" in str(event.type) and (word := t.tag_prevrange("link", "current +1c")):
+            t.tag_add("hot", *word)
+            t["cursor"] = "hand2"
+
+    def refresh(self):
+        players = self.which.get() == "players"
+        if players:
+            self.close()
+            self.body.pack_forget()
+            self.players.pack(fill="both", expand=True)
+            self.show_players()
+            return
+        self.players.pack_forget()
+        self.body.pack(fill="both", expand=True)
+        self.view["state"] = "normal"
+        self.view.delete("1.0", "end")
+        for name in self.view.tag_names():
+            if name.startswith("entry"):
+                self.view.tag_delete(name)
+        self.view["state"] = "disabled"
+        self.shown = {}
+        if self.which.get() == "chat":
+            for entry in self.app.history:
+                self.shown[f"entry{entry['id']}"] = entry
+                self._write("1.0", f"entry{entry['id']}", self._message(entry))
+            if not self.shown:
+                self._write("1.0", "entry", [("No chat yet. Messages show up here as soon as someone writes in the game.", "small")])
+        else:
+            for i, row in enumerate(self.app.corrections.rows.values()):
+                self.shown[f"entry{i}"] = row
+                self._write("1.0", f"entry{i}", [(f"{row['language'] or 'Unknown language'} to {row['target']}", "head"), ("\t", "head"), ("Remove", "head", "link"), ("\n", "head"),
+                                                 (row["translation"] + "\n",), (row["message"] + "\n", "small")])
+            if not self.shown:
+                self._write("1.0", "entry", [("Nothing here yet. If a translation is wrong, click Edit next to it and type a better one.", "small")])
+        self.count()
+        self.view.yview_moveto(0)
+
+    def count(self):
+        n = len(self.app.corrections.rows)
+        self.tabs["mine"]["text"] = "My translations" + (f" ({n})" if n else "")
+        if self.which.get() == "players":
+            self.show_players()
+
+    def show_players(self):
+        app, muted = self.app, self.app.settings["muted"]
+        names = list(dict.fromkeys(muted[::-1] + [n for n in reversed(app.players) if n not in muted]))[:max(40, len(muted))]
+        state = [(n, n in muted) for n in names]
+        if state == self.names:
+            return
+        self.names = state
+        for w in self.player_area.winfo_children():
+            w.destroy()
+        c = Card(self.player_area)
+        if not names:
+            c.row("Nobody has written anything yet", "Players show up here when they write in the chat.")
+        for name, off in state:
+            v = tk.BooleanVar(self.root, value=not off)
+            b = ttk.Checkbutton(c.row(name[:50], "Muted" if off else ""), variable=v, style="Switch.TCheckbutton", command=lambda n=name, v=v: app.set_muted(n, not v.get()))
+            b.variable = v
+            b.pack()
+
+    def added(self, entry, gone):
+        """A new chat message. Someone who is reading further down is not moved."""
+        if self.which.get() != "chat":
+            return
+        if not self.shown:
+            self.refresh()
+            return
+        at_top = self.view.yview()[0] <= 0
+        name = f"entry{entry['id']}"
+        self.shown[name] = entry
+        self._write("1.0", name, self._message(entry))
+        if gone and (old := f"entry{gone['id']}") in self.shown:
+            self.view["state"] = "normal"
+            self.view.delete(*self.view.tag_ranges(old)[::len(self.view.tag_ranges(old)) - 1])
+            self.view["state"] = "disabled"
+            self.view.tag_delete(old)
+            del self.shown[old]
+        if at_top:
+            self.view.yview_moveto(0)
+
+    def _click(self, event):
+        name = next((n for n in self.view.tag_names(f"@{event.x},{event.y}") if n in self.shown), None)
+        if not name:
+            return
+        if self.which.get() == "mine":
+            row = self.shown[name]
+            self.app.uncorrect(row["message"], row["target"])
+            self.refresh()
+        else:
+            self.edit(self.shown[name])
+
+    def edit(self, entry):
+        self.editing = entry
+        self.original["text"] = entry["msg"].text
+        self.hint["text"] = f"What does this mean in {entry['target']}? The app will use your translation from now on."
+        self.text.set(entry["result"] or "")
+        self.editor.pack(fill="x", before=self.body)
+        self.entry.focus_set()
+        self.entry.select_range(0, "end")
+
+    def save(self):
+        text = " ".join(self.text.get().split())[:300]
+        if self.editing and text and text != self.editing["result"]:
+            self.app.correct(self.editing, text)
+        self.close()
+        self.refresh()
+
+    def close(self):
+        self.editing = None
+        self.editor.pack_forget()

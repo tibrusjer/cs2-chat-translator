@@ -12,3 +12,6 @@ forum_data/
 /settings.json
 /unknown_phrases*
 /share_waiting.json
+
+# waiting for translation, made by tools/phrases.py
+/phrases_review.csv

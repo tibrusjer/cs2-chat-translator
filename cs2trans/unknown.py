@@ -4,7 +4,7 @@ import os
 from datetime import datetime
 from pathlib import Path
 
-FIELDS = ["times_seen", "language", "message", "app_translation", "why", "last_seen"]
+FIELDS = ["times_seen", "language", "message", "app_translation", "why", "better_translation", "last_seen"]
 
 
 def _cell(text):
@@ -36,6 +36,19 @@ class UnknownLog:
             del self.rows[min(self.rows, key=lambda k: (self.rows[k]["times_seen"], self.rows[k]["last_seen"]))]
         self.unsaved = True
         self.save()
+
+    def suggest(self, message, language, translation, better):
+        """The user corrected a translation. An empty better takes the suggestion back."""
+        row = self.rows.get(_cell(message).lower())
+        if better and not row:
+            self.add(message, language, translation, "wrong translation")
+            row = self.rows[_cell(message).lower()]
+        if row:
+            row["better_translation"] = _cell(better)
+            if not better and row["why"] == "wrong translation":  # it was only there for the suggestion
+                del self.rows[_cell(message).lower()]
+            self.unsaved = True
+            self.save()
 
     def save(self):
         """If the file is open in Excel it is locked; the rows stay in memory and go out with the next save."""

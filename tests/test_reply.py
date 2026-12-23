@@ -45,7 +45,7 @@ class AppTest(unittest.TestCase):
             a.mute_last(); self.assertNotIn("Jan (", shown().replace("[ALL] ", "")); self.assertIn("Muted Jan", shown())
             say("Jan", "nie wiem co robić"); say("Ivan", "спасибо большое"); until(lambda: "спасибо большое" in shown())
             self.assertNotIn("robić", shown()); self.assertEqual(A.load_settings()["muted"], ["Jan"])
-            a.window.go("Players"); self.assertIn("Jan", texts(a.window.player_area)); self.assertIn("Muted", texts(a.window.player_area)); a.set_muted("Jan", False); self.assertNotIn("Muted", texts(a.window.player_area))
+            a.window.go("Chat"); h = a.window.history; h.which.set("players"); h.refresh(); self.assertIn("Jan", texts(h.player_area)); self.assertIn("Muted", texts(h.player_area)); a.set_muted("Jan", False); self.assertNotIn("Muted", texts(h.player_area))
             say("Jan", "nie wiem co robić"); until(lambda: "robić" in shown())
             # closing keeps it in the tray; a second start brings it back
             a.settings["tray_explained"] = True; a.close(); self.assertEqual(a.root.state(), "withdrawn")
@@ -59,11 +59,11 @@ class Autostart(unittest.TestCase):
         self.assertTrue(autostart.game_running(Path(sys._base_executable).name.lower())); self.assertFalse(autostart.game_running("no-such.exe"))
     def test_watcher_starts_app_once_per_game(self):
         game, on, starts = iter([False, True, True, False, True]), iter([True] * 5 + [False]), []
-        with mock.patch.multiple(autostart, game_running=lambda: next(game), enabled=lambda: next(on)):
+        with mock.patch.multiple(autostart, WATCHER="CS2ChatTranslatorTestWatcher", STOP="CS2ChatTranslatorTestStop", game_running=lambda: next(game), enabled=lambda: next(on)):
             autostart.watch(lambda: starts.append(1), pause=0)
         self.assertEqual(len(starts), 2)
     def test_switch_on_and_off(self):
-        with mock.patch.object(autostart, "VALUE", "CS2ChatTranslatorTest"), mock.patch.object(autostart, "launch") as go:
+        with mock.patch.multiple(autostart, VALUE="CS2ChatTranslatorTest", WATCHER="CS2ChatTranslatorTestWatcher", STOP="CS2ChatTranslatorTestStop"), mock.patch.object(autostart, "launch") as go:
             try:
                 autostart.set_enabled(True); self.assertTrue(autostart.enabled()); go.assert_called_once_with("--wait")
             finally: autostart.set_enabled(False)

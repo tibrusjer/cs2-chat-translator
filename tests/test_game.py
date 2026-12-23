@@ -41,6 +41,6 @@ class Game(unittest.TestCase):
             self.assertIn("folder is gone", a.log_status.get()); self.assertEqual(a.follower.path.parents[2], auto)
             a.auto_game(); self.assertEqual(a.settings["game_folder"], "")
             with mock.patch.object(A, "find_game", lambda: None): a.follow()
-            self.assertIn("Could not find", a.log_status.get()); a.root.update(); a.quit()
+            self.assertIn("Could not find", a.log_status.get()); a.window.go("Chat"); self.assertTrue(a.window.lost_box.winfo_manager()); a.follow(); a.window.sync(); a.root.update(); a.quit()
 
 unittest.main()

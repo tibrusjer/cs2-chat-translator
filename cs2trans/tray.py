@@ -2,11 +2,13 @@
 import ctypes
 from ctypes import wintypes
 
+from .paths import NAME
+
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 shell32 = ctypes.WinDLL("shell32")
 LRESULT = ctypes.c_ssize_t
 WNDPROC = ctypes.WINFUNCTYPE(LRESULT, wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
-WINDOW = "CS2ChatTranslatorTray"
+WINDOW = NAME + "Tray"
 ICON_EVENT, SHOW_EVENT, QUIT_EVENT, KEYS_EVENT, WM_HOTKEY = 0x8001, 0x8002, 0x8003, 0x8004, 0x0312
 
 

@@ -12,6 +12,8 @@ CHAT = re.compile(
     r"(?:\ufe6b(?P<place>.*?))?(?P<dead> \[[^\]]+\])?: (?P<text>.*)$"
 )
 
+STATE = re.compile(rb"ChangeGameUIState: CSGO_GAME_UI_STATE_(\w+) -> CSGO_GAME_UI_STATE_(\w+)")  # MAINMENU, LOADINGSCREEN, INGAME, PAUSEMENU
+
 
 @dataclass
 class ChatMessage:
@@ -87,9 +89,9 @@ def find_console_log():
 class LogFollower(threading.Thread):
     """Calls on_message for each chat line appended after start."""
 
-    def __init__(self, path, on_message, interval=0.15):
+    def __init__(self, path, on_message, interval=0.15, on_state=None):
         super().__init__(daemon=True)
-        self.path, self.on_message, self.interval = Path(path), on_message, interval
+        self.path, self.on_message, self.interval, self.on_state = Path(path), on_message, interval, on_state
         self.stopped = threading.Event()
         self.rest = b""
         self.pos = self._size()  # skip old chat
@@ -120,6 +122,8 @@ class LogFollower(threading.Thread):
             msg = parse_line(raw.decode("utf-8", "replace"))
             if msg:
                 self.on_message(msg)
+            elif self.on_state and (state := STATE.search(raw)):
+                self.on_state(state[1].decode(), state[2].decode())
 
     def run(self):
         while not self.stopped.wait(self.interval):

@@ -1,7 +1,8 @@
 CS2 Chat Translator, portable version
 
 Unpack the whole folder anywhere you can write files, for example Documents or a USB stick, and start "CS2 Chat Translator.exe".
-Nothing is installed and no internet is needed. Settings and the list of unknown phrases are kept in the "data" folder here.
+Nothing is installed. The first time, click "Download" in the app to get the translation model (630 MB). After that, translating works without internet.
+Settings, the list of unknown phrases and the model are kept in the "data" folder here.
 
 New version: unpack it next to this one, and move the "data" folder over.
 Removing it: turn off "Start with CS2" and the OBS plugin if you used them (these are the only two things that put something outside

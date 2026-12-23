@@ -78,11 +78,14 @@ def apply_theme(root):
     # buttons
     text = lambda element: [(element, {"sticky": "nsew", "children": [("Button.padding", {"sticky": "nsew", "children": [("Button.label", {"sticky": "nsew"})]})]})]
     for name, back, fill, line, over, ink in (("TButton", CARD, FIELD, LINE, HOVER, TEXT), ("Accent.TButton", CARD, ACCENT, None, ACCENT_HOVER, "#17120a"),
-                                              ("Page.TButton", BACK, FIELD, LINE, HOVER, TEXT)):
+                                              ("Page.TButton", BACK, FIELD, LINE, HOVER, TEXT), ("PageAccent.TButton", BACK, ACCENT, None, ACCENT_HOVER, "#17120a")):
         box(name + ".box", back, fill, line, [("disabled", CARD, LINE), ("pressed", LINE, line), ("focus", over, ACCENT), ("active", over, line)])
         s.layout(name, text(name + ".box"))
         s.configure(name, foreground=ink, background=back, anchor="center", padding=(round(16 * k), round(7 * k)))
         s.map(name, foreground=[("disabled", "#5d6573")], background=[])
+    s.layout("Fold.TButton", [("Button.padding", {"sticky": "nsew", "children": [("Button.label", {"sticky": "w"})]})])
+    s.configure("Fold.TButton", background=CARD, foreground=TEXT, anchor="w", padding=(0, round(9 * k)))
+    s.map("Fold.TButton", foreground=[("focus", ACCENT), ("active", ACCENT)], background=[])
     box("Nav.box", SIDE, SIDE, None, [("selected", "#2b2110", None), ("focus", CARD, ACCENT), ("active", CARD, None)])
     s.layout("Nav.TRadiobutton", [("Nav.box", {"sticky": "nsew", "children": [("Radiobutton.padding", {"sticky": "nsew", "children": [("Radiobutton.label", {"sticky": "nsew"})]})]})])
     s.configure("Nav.TRadiobutton", foreground=MUTED, background=SIDE, font=(FONT, 11), padding=(round(52 * k), round(12 * k), round(10 * k), round(12 * k)))
@@ -225,6 +228,29 @@ class Card:
             side.configure(width=round(280 * k))
             side.columnconfigure(0, weight=1, minsize=round(280 * k))
         return side
+
+
+class Fold(Card):
+    """A card for things few people need: only its title shows until it is clicked."""
+
+    def __init__(self, parent, title):
+        k = self.k = parent._root().k
+        outer = ttk.Frame(parent, style="Card.TFrame", padding=(round(18 * k), round(6 * k)))
+        outer.pack(fill="x", pady=(0, round(6 * k)))
+        self.head = ttk.Button(outer, text=title, style="Fold.TButton", command=self.toggle)
+        self.head.pack(fill="x")
+        self.arrow = tk.Label(self.head, text="\ue70d", bg=CARD, fg=MUTED, font=(ICONS, 9))
+        self.arrow.place(relx=1, rely=0.5, anchor="e")
+        self.note = tk.Label(self.head, bg=CARD, fg=BAD, font=(FONT, 9))
+        self.note.place(relx=1, x=-round(24 * k), rely=0.5, anchor="e")
+        for part in (self.arrow, self.note):
+            part.bind("<Button-1>", lambda _: self.toggle())
+        self.box, self.rows, self.open = ttk.Frame(outer, style="In.TFrame"), 1, False
+
+    def toggle(self):
+        self.open = not self.open
+        self.box.pack(fill="x") if self.open else self.box.pack_forget()
+        self.arrow["text"] = "\ue70e" if self.open else "\ue70d"
 
 
 class Pick(ttk.Button):
