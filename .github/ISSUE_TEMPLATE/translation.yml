@@ -1,0 +1,27 @@
+name: Wrong or missing translation
+description: Slang, a phrase or a text in the app that should be different
+labels: [translation]
+body:
+  - type: input
+    id: message
+    attributes:
+      label: The message or text
+      placeholder: го в каточку
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: What the app makes of it
+  - type: input
+    id: better
+    attributes:
+      label: What it should be
+      description: What would a player say?
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: From which language to which?
+      placeholder: Russian to English

@@ -24,6 +24,8 @@ class Follow(unittest.TestCase):
             with open(p, "ab") as h: h.write(line[cut:])
             f.poll(); self.assertEqual(got, ["привет"])
             p.write_bytes(line); f.poll(); self.assertEqual(len(got), 2)
+            with open(p, "ab") as h: h.write(b"[Net] tick\n" * 300_000 + line)  # huge console burst skips ahead cleanly
+            f.poll(); self.assertEqual(got[-1], "привет")
             os.remove(p); f.poll()
 
 class Translate(unittest.TestCase):

@@ -18,6 +18,7 @@ The files in `cs2trans/slang` have these parts:
 - `phrases` match a whole message.
 - `words` replace slang inside a sentence before the model sees it.
 - `markers` are words that give the language away.
+- `words` with a space in them, like `вак лайф`, match a whole expression.
 - `latin` (Russian only) lists Russian words typed in Latin letters.
 
 Phrases can be patterns: `"{n} на {p}": "{n} at {p}"` covers every number and place. `{n}` is a number, `{p}` a place and `{w}` a weapon. Names used in every
@@ -29,11 +30,15 @@ unsure, so a translation that is wrong but looks right is not in the list.
 Users can send that list as an issue. `tools\phrases.py issues` collects all open ones in `phrases_review.csv` (needs the GitHub CLI). Fill in the column
 `your_translation` in English, or `-` to ignore a phrase (`better_translation` is what the user suggested, not always in English), and run `tools\phrases.py apply`.
 
+`cs2trans/usual_words.json` has everyday words that give a language away in messages too short for the detector. Words that are also English are ignored.
+
 ## Tests
 
 Run each file in `tests`, for example:
 
     .venv\Scripts\python.exe tests\test_basics.py
+
+`tools\run_tests.py` runs all of them in the background, on a hidden desktop, without touching your keyboard or clipboard. It takes about half a minute.
 
 `test_hotkeys.py` presses keys, so leave the keyboard alone for a few seconds. `tests\try_log.py` shows how your whole `console.log` would be translated.
 
@@ -44,5 +49,5 @@ Run each file in `tests`, for example:
 | `cs2trans` | The app |
 | `obs-plugin` | The OBS plugin, with its build script |
 | `installer` | Builds the installer and the portable version, see [RELEASING.md](../RELEASING.md) |
-| `server` | Optional: receives unknown phrases from users who agree to send them. Not in use; the option is hidden until it is |
+| `server` | Receives unknown phrases from users who agree to send them, see [its README](../server/README.md) |
 | `tools` | Used for making the slang lists |

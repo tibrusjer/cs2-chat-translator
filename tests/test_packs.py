@@ -3,7 +3,7 @@ import json, re, sys, unittest
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from cs2trans.translator import LOOKALIKES, SLANG_DIR, WORD, Slang, Translator, fold
+from cs2trans.translator import LOOKALIKES, SLANG_DIR, WORD, Slang, Translator, fold, readable
 
 EXPECT = {"siktir git lan": "fuck off", "knk": "bro", "vlw": "thanks", "xiter": "cheater", "spierdalaj": "fuck off", "chitero": "cheater",
           "hurensohn": "son of a bitch", "ta gueule": "shut the fuck up", "ajde idemo na b": "let's go B", "jdeme na b kluci": "let's go B",
@@ -36,6 +36,22 @@ class Packs(unittest.TestCase):
                      "нет кита": "no defuse kit", "идем б через мид": "let's go B through mid", "dois no b": "2 at B", "bana ak at": "drop me an AK please",
                      "dos en larga": "2 at long", "zwei auf b": "2 at B", "ostatni na longu": "last one is at long", "b点两个": "2 at B"}.items():
             with self.subTest(a): self.assertEqual(self.t.translate(a), b)
+    def test_short_messages_in_other_languages(self):
+        for a, b in {"banimento por nada": "Portuguese", "Facas mais baratas": "Portuguese", "Suche festes Team": "German", "viel spaß und peace": "German", "ESTE JUEGO ES UNA M13RDA": "Spanish", "VAC BAN INJUSTO": "Spanish",
+                     "zbieram na kosę": "Polish", "Yeter Artik": "Turkish"}.items():
+            with self.subTest(a): self.assertTrue(self.t.translate(a)); self.assertEqual(self.t.source, b)
+        for s in ("ok les go", "por favor drop awp", "mein bro is cracked", "team ban server game", "gg wp 5/7 b0t", "n1ce sh0t", "das it man", "por que no los dos bro nice one"):
+            with self.subTest(s): self.assertIn(self.t.detect(s)[0], (None, "eng_Latn", "spa_Latn") if "por" in s else (None, "eng_Latn"))
+    def test_hidden_letters(self):
+        for a, b in {"бл*ть": "блять", "иди на х*й": "иди на хуй", "п****ц": "пиздец", "с*ка": "сука", "поxyu": "похуй", "заеб+++": "надоело", "кс:го": "ксго", "кс го": "ксго", "«го» — б 😀": '"го" - б',
+                     "дай 5000$ бро": "дай 5000$ бро", "с 10 хп": "с 10 хп", "AWP на б": "AWP на б", "CS2 говно": "CS2 говно", "nice *drop*": "nice *drop*", "с + а": "с + а", "2+2": "2+2"}.items():
+            with self.subTest(a): self.assertEqual(readable(a).strip(), b)
+    def test_expressions_of_more_than_one_word(self):
+        ru, tr = self.t.packs["rus_Cyrl"], self.t.packs["tur_Latn"]
+        for pack, a, b in ((ru, "баны от вак лайф, да", "bans от VAC Live, да"), (ru, "вак, лайф", "VAC, лайф"), (tr, "2 kez BAN YEDİM lan", "2 kez ban aldım lan"), (ru, "вак", "VAC"), (ru, "", "")):
+            with self.subTest(a): self.assertEqual(pack.plain(a), b)
+        for a, b in {"все верно, это развод": "divorce", "вот почитайте админы как вы всех подряд баните": "bath", "galiba ikinci kez ban yiyince 7 gün veriyor": " eat"}.items():
+            with self.subTest(a): self.assertNotIn(b, self.t.translate(a).lower())
     def test_no_conflicts(self):
         seen = {}
         for f in SLANG_DIR.glob("*.json"):

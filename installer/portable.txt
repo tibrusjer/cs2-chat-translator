@@ -4,7 +4,7 @@ Unpack the whole folder anywhere you can write files, for example Documents or a
 Nothing is installed. The first time, click "Download" in the app to get the translation model (800 MB). After that, translating works without internet.
 Settings, the list of unknown phrases and the model are kept in the "data" folder here.
 
-New version: unpack it next to this one, and move the "data" folder over.
+New version: the app tells you, and updates itself when you click "Update". Your "data" folder stays as it is.
 Removing it: turn off "Start with CS2" and the OBS plugin if you used them (these are the only two things that put something outside
 this folder), quit the app, and delete the folder.
 

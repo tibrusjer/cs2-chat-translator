@@ -12,9 +12,14 @@ forum_data/
 /settings.json
 /unknown_phrases*
 /share_waiting.json
+/problems.json
 
 # waiting for translation, made by tools/phrases.py
 /phrases_review.csv
 
 # made by wrangler, the Cloudflare tool
 server/.wrangler/
+
+# drafts and lists for the owner, and where the work was left; not part of the app
+/outreach/
+/HANDOFF.md

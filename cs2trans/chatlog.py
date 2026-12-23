@@ -89,7 +89,7 @@ def find_console_log():
 class LogFollower(threading.Thread):
     """Calls on_message for each chat line appended after start."""
 
-    def __init__(self, path, on_message, interval=0.15, on_state=None):
+    def __init__(self, path, on_message, interval=0.25, on_state=None):
         super().__init__(daemon=True)
         self.path, self.on_message, self.interval, self.on_state = Path(path), on_message, interval, on_state
         self.stopped = threading.Event()
@@ -103,6 +103,8 @@ class LogFollower(threading.Thread):
         except OSError:
             return 0
 
+    MAX_READ = 2_000_000  # skip ahead if the game dumps megabytes of console spew at once
+
     def poll(self):
         # Reopened every time so we never hold a handle that could block CS2 from replacing the file.
         try:
@@ -112,17 +114,26 @@ class LogFollower(threading.Thread):
                     self.pos, self.rest = 0, b""
                 if size == self.pos:
                     return
+                jumped = size - self.pos > self.MAX_READ
+                if jumped:
+                    self.pos, self.rest = size - 262_144, b""
                 f.seek(self.pos)
                 data = f.read(size - self.pos)
         except OSError:
             return
         self.pos += len(data)
+        if jumped and b"\n" in data:
+            data = data.split(b"\n", 1)[1]
         *lines, self.rest = (self.rest + data).split(b"\n")
+        if len(self.rest) > 65_536:
+            self.rest = b""
         for raw in lines:
-            msg = parse_line(raw.decode("utf-8", "replace"))
-            if msg:
-                self.on_message(msg)
-            elif self.on_state and (state := STATE.search(raw)):
+            if b"\xe2\x80\x8e" in raw:
+                msg = parse_line(raw.decode("utf-8", "replace"))
+                if msg:
+                    self.on_message(msg)
+                    continue
+            if self.on_state and b"ChangeGameUIState:" in raw and (state := STATE.search(raw)):
                 self.on_state(state[1].decode(), state[2].decode())
 
     def run(self):

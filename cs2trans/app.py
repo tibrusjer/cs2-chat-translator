@@ -11,13 +11,13 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox
 
-from . import __version__, autostart, hotkeys, lang, model, obs, report, said, update
+from . import __version__, autostart, hotkeys, lang, model, obs, problems, report, said, update
 from .chatlog import ChatMessage, LogFollower, console_log, find_game, game_from_choice
 from .corrections import Corrections, key
 from .lang import mark, name as language_name, t
 from .languages import LANGUAGES
 from .overlay import Overlay
-from .paths import DATA, INSTALLED, NAME, PORTABLE, ROOT
+from .paths import DATA, INSTALLED, NAME, ROOT
 from .reply import QUICK, ReplyWindow
 from .share import Sharer, safe_to_share
 from .style import clean
@@ -71,7 +71,7 @@ class App:
     def __init__(self, log_path=None, with_game=False):
         self.settings = load_settings()
         lang.use(self.settings["app_language"])
-        self.incoming, self.ui = queue.Queue(), queue.Queue()
+        self.incoming, self.replies, self.ui = queue.Queue(), queue.Queue(), queue.Queue()
         self.fixed_log = log_path
         self.follower = None
         self.tray = self.new_version = None
@@ -83,7 +83,7 @@ class App:
         self.quick_for = None
         self.taken, self.before = set(), None  # shortcuts another program has; what to go back to if a new one is taken
         self.restyle_timer = None
-        self.players = {}  # everyone who has written, newest last
+        self.players, self.players_lock = {}, threading.Lock()  # everyone who has written, newest last
         self.last_shown = self.last_language = None
         self.unknown = UnknownLog(UNKNOWN_FILE)
         self.sharer = Sharer(SHARE_FILE)
@@ -99,7 +99,7 @@ class App:
         if not self.settings["bottom"]:
             self.settings["bottom"] = int(self.root.winfo_screenheight() * 0.6)
         self.overlay = Overlay(self.root, self.settings, self.save)
-        self.reply = ReplyWindow(self.root, lambda text, language: self.incoming.put((text, language)), lambda: self.last_language, self.settings, self.quick)
+        self.reply = ReplyWindow(self.root, lambda text, language: (self.replies.put((text, language)), self.incoming.put(None)), lambda: self.last_language, self.settings, self.quick)
         self.feed = obs.Feed(self.settings, self.root.winfo_screenheight())
         try:
             obs.refresh()
@@ -115,8 +115,9 @@ class App:
         threading.Thread(target=self.work, daemon=True).start()
         threading.Thread(target=self.run_tray, daemon=True).start()
         threading.Thread(target=self.sharer.run, args=(lambda: self.settings["share"],), daemon=True).start()
-        self.root.after(50, self.pump)
+        self.root.after(100, self.pump)
         self.root.after(3000, self.look_for_update)
+        threading.Thread(target=update.clean_up, daemon=True).start()
         if self.settings["guide_done"] and not with_game:  # otherwise after the guide
             self.root.after(ASK_AFTER, self.ask_share_once)
         if with_game:
@@ -177,7 +178,13 @@ class App:
         self.save()
 
     def save(self):
-        SETTINGS_FILE.write_text(json.dumps(self.settings, indent=2, ensure_ascii=False), "utf-8")
+        temp = SETTINGS_FILE.with_suffix(".tmp")
+        try:
+            temp.write_text(json.dumps(self.settings, indent=2, ensure_ascii=False), "utf-8")
+            os.replace(temp, SETTINGS_FILE)
+        except OSError as e:
+            problems.note(e)
+            temp.unlink(missing_ok=True)
 
     def choose_game(self):
         start = self.settings["game_folder"] or find_game() or "/"
@@ -244,10 +251,15 @@ class App:
             self.model_changed.clear()
             self.ui.put(lambda: self.model_is("", ""))
         if waited:  # chat from minutes ago is of no use now
-            old = [self.incoming.get() for _ in range(self.incoming.qsize())]
-            for item in old:
+            while True:
+                try:
+                    item = self.incoming.get_nowait()
+                except queue.Empty:
+                    break
                 if isinstance(item, tuple):
-                    self.incoming.put(item)
+                    self.replies.put(item)
+            if not self.replies.empty():
+                self.incoming.put(None)
         return translator
 
     def model_is(self, state, text=""):
@@ -275,7 +287,7 @@ class App:
             try:
                 model.download(progress, self.model_stop.is_set, again)
             except model.Stopped:
-                self.ui.put(lambda: self.model_is("missing", "Stopped. The next time it goes on from there."))
+                self.ui.put(lambda: self.model_is("missing", t("Stopped. The next time it goes on from there.")))
             except Exception as e:
                 self.ui.put(lambda e=e: self.model_is("missing", model.explain(e)))
             else:
@@ -306,8 +318,9 @@ class App:
 
     def get_update(self):
         new = self.new_version
-        if not INSTALLED or PORTABLE:  # nothing the installer could replace: show the download page
-            os.startfile(new["page"])
+        if not INSTALLED:  # nothing to replace: show the download page
+            if str(new.get("page", "")).startswith("https://"):
+                os.startfile(new["page"])
             return
         if autostart.game_running() and not messagebox.askyesno(t("Update now?"), t("CS2 is running. The translator closes for a moment during the update. Continue?")):
             return
@@ -352,7 +365,8 @@ class App:
         self.sharer.wake.set() if on else self.sharer.forget()
 
     def show_share(self):
-        waiting = [w["message"] for w in self.sharer.waiting]
+        with self.sharer.lock:
+            waiting = [w["message"] for w in self.sharer.waiting]
         messagebox.showinfo(t("What is sent"), t(self.ABOUT_SHARE) + "\n\n" + t("Waiting to be sent: {count}", count=len(waiting)) + "".join(f"\n  {m[:80]}" for m in waiting[-10:]))
 
     # ---- starting with the game, tray ----
@@ -404,7 +418,7 @@ class App:
             messagebox.showerror(title, t("That did not work. Close OBS and try again.") + f"\n\n{e}")
         else:
             self.feed.write()
-            messagebox.showinfo(title, "Removed." if there else "Installed. Restart OBS if it is open.")
+            messagebox.showinfo(title, t("Removed.") if there else t("Installed. Restart OBS if it is open."))
         self.window.sync()
 
     # ---- muting ----
@@ -422,12 +436,17 @@ class App:
             self.set_muted(self.last_shown, True)
             self.overlay.notice(t("Muted {player}", player=self.last_shown), t("Undo this on the Chat page, under Players"))
 
+    def known_players(self):
+        with self.players_lock:
+            return list(self.players)
+
     def heard(self, msg, language):
-        new = msg.name not in self.players
-        self.players.pop(msg.name, None)
-        self.players[msg.name] = True
-        if len(self.players) > 200:
-            del self.players[next(iter(self.players))]
+        with self.players_lock:
+            new = msg.name not in self.players
+            self.players.pop(msg.name, None)
+            self.players[msg.name] = True
+            if len(self.players) > 200:
+                del self.players[next(iter(self.players))]
         self.last_language = language or self.last_language
         if new:
             self.window.sync()
@@ -448,16 +467,22 @@ class App:
 
     def send_list(self):
         """Opens a filled-in issue on GitHub. The user reads it and submits it there."""
-        count, text, link = report.make(list(self.unknown.rows.values()), self.settings["language"], list(self.players))
+        count, text, link = report.make(self.unknown.snapshot(), self.settings["language"], self.known_players())
         if count:
             self.root.clipboard_clear()
             self.root.clipboard_append(text)
             os.startfile(link)
         return count
 
+    def report_problem(self):
+        """Shows what would be on GitHub, and opens the filled-in form there if the user agrees. They submit it themselves."""
+        text = problems.details(self.settings, " / ".join(x for x in (self.model_state or "model ready", "CS2 found" if self.game_found else "CS2 not found", "no chat log" if self.log_missing else "") if x))
+        if messagebox.askokcancel(t("Report a problem"), t("This opens a form on GitHub, where you describe the problem. You need a GitHub account, and everyone can read it.\n\nThese details are filled in for you, without chat messages or names:") + "\n\n" + text):
+            os.startfile(problems.link(text))
+
     def game_state(self, old, new):
         if new == "MAINMENU":  # a match is over
-            self.sharer.match_over(list(self.players))
+            self.sharer.match_over(self.known_players())
         elif new == "INGAME" and old == "LOADINGSCREEN" and self.overlay.visible:  # shows that the overlay works before anyone writes
             self.overlay.notice(t("CS2 Chat Translator is on"), t("Chat in other languages appears here") if self.settings["only_translated"] else t("The chat appears here"), 8)
 
@@ -475,8 +500,8 @@ class App:
                 e.update(result=better, fixed=True)
         if self.settings["log_unknown"]:
             self.unknown.suggest(text, language or "?", was, better)
-        if self.settings["share"] and safe_to_share(better, list(self.players)):
-            self.sharer.add(text, language or "?", was, f"better: {better}", target, list(self.players))
+        if self.settings["share"] and safe_to_share(better, self.known_players()):
+            self.sharer.add(text, language or "?", was, f"better: {better}", target, self.known_players())
 
     def uncorrect(self, message, target):
         try:
@@ -496,7 +521,7 @@ class App:
         if not on:
             self.sharer.drop(text, MARKED)
         elif self.settings["share"]:
-            self.sharer.add(text, language, entry["result"], MARKED, entry["target"], list(self.players))
+            self.sharer.add(text, language, entry["result"], MARKED, entry["target"], self.known_players())
         self.window.sync()
 
     def toggle_overlay(self):
@@ -556,16 +581,26 @@ class App:
         translator = self.load_model()
         spoken = {}  # player: the last three languages they were seen to write, while the app runs
         self.ui.put(lambda: self.say(mark("Ready - waiting for chat")))
+        def answer(text, language):
+            translator.target = self.settings["language"]
+            try:
+                result = translator.reply(text, language)
+            except Exception as e:
+                problems.note(e)
+                result = None
+            self.ui.put(lambda t=text, r=result, l=language: self.replied(t, r, l))
+
         while True:
-            msg = self.incoming.get()
-            if isinstance(msg, tuple):  # a reply to translate
-                text, language = msg
-                translator.target = self.settings["language"]
+            while True:
                 try:
-                    result = translator.reply(text, language)
-                except Exception:
-                    result = None
-                self.ui.put(lambda t=text, r=result, l=language: self.replied(t, r, l))
+                    answer(*self.replies.get_nowait())
+                except queue.Empty:
+                    break
+            msg = self.incoming.get()
+            if msg is None:
+                continue
+            if isinstance(msg, tuple):  # a reply to translate
+                answer(*msg)
                 continue
             real = not isinstance(msg, TestMessage)
             me = self.settings["ignore_name"].strip()
@@ -593,8 +628,9 @@ class App:
                         self.unknown.add(msg.text, language, result, why)
                         self.ui.put(self.window.sync)
                     if self.settings["share"]:
-                        self.sharer.add(msg.text, language, result, why, translator.target, [msg.name, me, *list(self.players)])
+                        self.sharer.add(msg.text, language, result, why, translator.target, [msg.name, me, *self.known_players()])
             except Exception as e:
+                problems.note(e)
                 self.ui.put(lambda e=e: self.say(mark("Translation error: {error}"), error=e))
                 result = None
             if real:
@@ -625,7 +661,7 @@ class App:
             pass
         if self.closing:
             return
-        self.root.after(50, self.pump)
+        self.root.after(100, self.pump)
 
     def wanted_keys(self):
         do = {"mute": self.mute_last, "reply": self.reply.open, "overlay": self.toggle_overlay, "move": self.overlay.toggle_move}
@@ -677,12 +713,15 @@ def main():
     ap.add_argument("--with-game", action="store_true", help="start in the tray and stop when CS2 stops")
     args = ap.parse_args()
     k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.CreateMutexW.restype = wintypes.HANDLE
+    k32.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
     mutex = k32.CreateMutexW(None, False, NAME)
     if ctypes.get_last_error() == 183:
         if not args.with_game and not show_running_app():
             lang.use(load_settings()["app_language"])
             ctypes.windll.user32.MessageBoxW(None, t("CS2 Chat Translator is already running."), "CS2 Chat Translator", 0x40)
         return
+    problems.watch(DATA / "problems.json")
     ctypes.windll.shcore.SetProcessDpiAwareness(1)
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("CS2ChatTranslator")  # own taskbar icon, not Python's
     k32.GetCurrentProcess.restype = wintypes.HANDLE

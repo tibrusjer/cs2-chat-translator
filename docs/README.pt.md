@@ -5,6 +5,8 @@
 Roda inteiramente no seu PC: sem Google, sem serviço de IA, sem conta.</p>
 <p align="center"><a href="https://github.com/tibrusjer/cs2-chat-translator/releases/latest"><b>Baixar para Windows</b></a></p>
 
+![Mensagens do chat em russo, turco e polonês, e ao lado as traduções no overlay](demo.gif)
+
 ![A página Chat](chat.png)
 
 ## Recursos
@@ -35,7 +37,7 @@ Você precisa do Windows 10 (versão 1809) ou 11 de 64 bits e de cerca de 1,2 GB
 | Instalação | Execute. Não precisa de direitos de administrador | Extraia onde quiser e abra `CS2 Chat Translator.exe` |
 | Modelo de tradução | Baixado uma vez durante a instalação (800 MB) | Baixado uma vez com um botão no app (800 MB) |
 | As configurações ficam em | `%LOCALAPPDATA%\CS2ChatTranslator` | Pasta `data` ao lado do programa, junto com o modelo |
-| Novas versões | Instaladas de dentro do app | Extraia a nova e mova sua pasta `data` para lá |
+| Novas versões | Instaladas de dentro do app | Instaladas de dentro do app (a partir da 1.4) |
 
 Baixe qualquer uma na [página de versões](https://github.com/tibrusjer/cs2-chat-translator/releases/latest).
 
@@ -130,6 +132,7 @@ O app avisa quando há uma nova versão. Para verificar você mesmo, abra **Conf
 | Um atalho diz "Usado por outro programa" | Clique nele e pressione outras teclas |
 | A camada no OBS está vazia | Abra este app e espere uma mensagem no chat |
 | Algumas mensagens não são traduzidas | Clique em **Editar** ao lado delas na página **Chat** e adicione uma tradução |
+| Outra coisa | Clique em **Relatar** em **Configurações > Sobre**. Abre um formulário no GitHub já com a versão do app e os erros recentes, sem mensagens do chat nem nomes |
 
 ## Melhorar as traduções
 
@@ -149,3 +152,4 @@ Como as listas funcionam, e como rodar ou compilar o app você mesmo, está em [
   [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): **apenas para uso não comercial**.
 - Feito com [CTranslate2](https://github.com/OpenNMT/CTranslate2), [SentencePiece](https://github.com/google/sentencepiece) e [Lingua](https://github.com/pemistahl/lingua-py).
 - Não é feito pela Valve nem ligado a ela. Counter-Strike é uma marca registrada da Valve Corporation. O logotipo é original e não usa nenhuma arte da Valve.
+- [Política de privacidade](PRIVACY.md) · [Política de assinatura de código](CODE_SIGNING.md) (em inglês)

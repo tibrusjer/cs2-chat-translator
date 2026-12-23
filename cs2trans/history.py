@@ -133,7 +133,7 @@ class HistoryPage:
             if not self.shown:
                 self._write("1.0", "entry", [(t("No chat yet. Messages show up here as soon as someone writes in the game."), "small")])
         else:
-            for i, row in enumerate(self.app.corrections.rows.values()):
+            for i, row in enumerate(self.app.corrections.snapshot()):
                 self.shown[f"entry{i}"] = row
                 self._write("1.0", f"entry{i}", [(f"{language_name(row['language']) if row['language'] else t('Unknown language')} → {language_name(row['target'])}", "head"), ("\t", "head"), (t("Remove"), "head", "link"), ("\n", "head"),
                                                  (row["translation"] + "\n",), (row["message"] + "\n", "small")])
@@ -143,14 +143,14 @@ class HistoryPage:
         self.view.yview_moveto(0)
 
     def count(self):
-        n = len(self.app.corrections.rows)
+        n = len(self.app.corrections)
         self.tabs["mine"]["text"] = t("My translations") + (f" ({n})" if n else "")
         if self.which.get() == "players":
             self.show_players()
 
     def show_players(self):
         app, muted = self.app, self.app.settings["muted"]
-        names = list(dict.fromkeys(muted[::-1] + [n for n in reversed(app.players) if n not in muted]))[:max(40, len(muted))]
+        names = list(dict.fromkeys(muted[::-1] + [n for n in reversed(app.known_players()) if n not in muted]))[:max(40, len(muted))]
         state = [(n, n in muted) for n in names]
         if state == self.names:
             return

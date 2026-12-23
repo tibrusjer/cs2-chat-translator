@@ -301,7 +301,12 @@
   "eles tao tudo {p}": "they're at {p}",
   "eles tao {p}": "they're at {p}",
   "o cara da {w} ta no {p}": "the {w} is at {p}",
-  "{w} no {p}": "{w} at {p}"
+  "{w} no {p}": "{w} at {p}",
+  "jogo de merda": "shit game",
+  "cada vez pior": "it keeps getting worse",
+  "voltou": "it's back",
+  "fica bem mano": "take care bro",
+  "ola tudo bem": "hi, how are you?"
  },
  "words": {
   "vc": "você",
@@ -354,7 +359,23 @@
   "eco": "eco",
   "bomba": "bomb",
   "faca": "knife",
-  "arma": "weapon"
+  "arma": "weapon",
+  "partida": "match",
+  "partidas": "matches",
+  "facas": "knives",
+  "xitando": "usando cheats",
+  "chitando": "usando cheats",
+  "chitaria": "cheating",
+  "xiteiro": "cheater",
+  "fdps": "filhos da puta",
+  "tou": "estou",
+  "aq": "aqui",
+  "tomei vac": "levei VAC ban",
+  "tomei ban": "levei ban",
+  "tomou ban": "levou ban",
+  "tomou vac": "levou VAC ban",
+  "tomar ban": "levar ban",
+  "banimentos": "bans"
  },
  "markers": [
   "ajuda",

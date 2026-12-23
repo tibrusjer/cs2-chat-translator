@@ -1,5 +1,6 @@
 """Offline chat translation: language guess -> slang dictionary -> local NLLB model."""
 import json
+import os
 import re
 import unicodedata
 from collections import OrderedDict
@@ -66,6 +67,32 @@ TOKEN = re.compile(WORD.pattern + r"|\d+")
 CALLOUTS = json.loads(Path(__file__).with_name("callouts.json").read_text("utf-8"))  # place and weapon names used in every language
 
 
+
+def load_usual(english):
+    """{language code: everyday words that give it away in a message too short for the detector}. Words that are also English do not count."""
+    return {code: {fold(w) for w in words} - english - LOOKALIKES for code, words in json.loads(Path(__file__).with_name("usual_words.json").read_text("utf-8")).items()}
+
+
+LETTERS = str.maketrans("aeopcxykmhtbuAEOPCXYKMHTB", "аеорсхукмнтвйАЕОРСХУКМНТВ")  # Latin letters that stand in for Cyrillic ones
+HIDE = r"[*+@#$%_]+"  # letters of a swear word made unreadable
+CENSORED = [(re.compile(rf"(?<!\w){p}(?!\w)", re.I), plain) for p, plain in (
+    (rf"[зe]а[её]б{HIDE}", "надоело"), (rf"[ао]?х?у?[её]б{HIDE}", "ебать"), (rf"бл{HIDE}(?:т?ь|д?ь)?|б{HIDE}т?ь", "блять"), (rf"на?{HIDE}х{HIDE}й?|нах{HIDE}й?", "нахуй"),
+    (rf"ху?{HIDE}й?", "хуй"), (rf"пи?з?{HIDE}(?:ец|ц)", "пиздец"), (rf"с{HIDE}к?а|су{HIDE}а?", "сука"))]
+NEUTRAL = {"ban", "bans", "team", "game", "cheat", "cheats", "anti", "server", "skins", "premier", "rank"}  # English words every player uses
+
+
+def readable(text):
+    """Undoes the tricks people use against word filters, and signs the model cannot read."""
+    if re.search(r"[а-яё]", text, re.I):
+        text = re.sub(r"[^\W\d_]+", lambda m: m[0].translate(LETTERS) if re.search(r"[а-яё]", m[0], re.I) and re.search(r"[a-z]", m[0], re.I) else m[0], text)
+        text = re.sub(r"\bкс\s?:?\s?го\b", "ксго", text, flags=re.I)
+        for pattern, plain in CENSORED:
+            text = pattern.sub(plain, text)
+    text = re.sub(r"\bm[1i]?[3e]rda\b", lambda m: "mierda" if len(m[0]) > 5 else "merda", text, flags=re.I)
+    text = "".join(" " if unicodedata.category(c) in ("So", "Cs", "Co") else c for c in text)  # emoji
+    return re.sub(r"[«»„“”]", '"', re.sub(r"[–—]", "-", text))
+
+
 def in_english(meaning, slots):
     for slot, name in slots.items():
         meaning = meaning.replace("{" + slot + "}", name)
@@ -91,6 +118,7 @@ class Slang:
             else:
                 self.phrases[self._key(k)] = v
         self.words = {fold(k): v for k, v in data["words"].items() if not k.endswith("*")}
+        self.groups = {} if self.substring else {tuple(fold(k).split()): v for k, v in data["words"].items() if " " in k}  # expressions of more than one word
         self.prefixes = [(fold(k[:-1]), v) for k, v in data["words"].items() if k.endswith("*")]
         self.markers = {fold(w) for w in data.get("markers", [])}
 
@@ -167,7 +195,17 @@ class Slang:
             if w in self.words:
                 return self.words[w]
             return next((v for p, v in self.prefixes if w.startswith(p)), m[0])
-        return WORD.sub(swap, text)
+        if not self.groups:
+            return WORD.sub(swap, text)
+        found, out, at, i = list(WORD.finditer(text)), [], 0, 0
+        folded = [fold(m[0]) for m in found]
+        while i < len(found):
+            n = next((n for n in (4, 3, 2) if tuple(folded[i:i + n]) in self.groups and len(folded[i:i + n]) == n
+                      and not re.search(r"[^\s]", "".join(text[found[j].end():found[j + 1].start()] for j in range(i, i + n - 1)))), 1)
+            out += [text[at:found[i].start()], self.groups[tuple(folded[i:i + n])] if n > 1 else swap(found[i])]
+            at = found[i + n - 1].end()
+            i += n
+        return "".join(out) + text[at:]
 
     def marked(self, words):
         """Share of words that give this language away."""
@@ -241,7 +279,10 @@ def tidy(text):
 
 
 class Translator:
-    def __init__(self, target="English", threads=2, model_dir=MODEL_DIR):
+    def __init__(self, target="English", threads=None, model_dir=MODEL_DIR):
+        # The game comes first. Intel's library is a bit faster, but makes the app reserve 2.5 GB instead of 0.7.
+        os.environ.setdefault("CT2_USE_MKL", "0")
+        os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")  # numpy, which only comes along
         import ctranslate2
         import sentencepiece
         self.target = target
@@ -251,7 +292,7 @@ class Translator:
         self.said = said.load()
         self.detect_latin = LatinDetector()
         self.sp = sentencepiece.SentencePieceProcessor(model_file=str(Path(model_dir) / "sentencepiece.bpe.model"))
-        self.model = ctranslate2.Translator(str(model_dir), device="cpu", compute_type="int8", intra_threads=threads, inter_threads=1)
+        self.model = ctranslate2.Translator(str(model_dir), device="cpu", compute_type="int8", intra_threads=threads or (2 if (os.cpu_count() or 4) >= 8 else 1), inter_threads=1)
         self.cache = OrderedDict()
         self.source = None  # after translate(): name of the language the message was in, if it was foreign
         self.phrasebooks = {}
@@ -260,10 +301,11 @@ class Translator:
         self.score = 0.0
         words = lambda name: set(Path(__file__).with_name(name).read_text("utf-8").split())
         self.english, self.common = words("english_words.txt") | {w for names in CALLOUTS["places"].values() for w in re.split("[ /]", names)}, words("russian_words.txt")
+        self.usual = load_usual(self.english)
 
     def _model(self, text, src, dst):
         tokens = [src] + self.sp.encode(text, out_type=str)[:200] + ["</s>"]
-        res = self.model.translate_batch([tokens], target_prefix=[[dst]], beam_size=4, no_repeat_ngram_size=3,
+        res = self.model.translate_batch([tokens], target_prefix=[[dst]], beam_size=2, no_repeat_ngram_size=3,
                                          max_decoding_length=min(200, 20 + 2 * len(tokens)),
                                          return_scores=True)[0]
         self.score = res.scores[0]
@@ -296,7 +338,19 @@ class Translator:
             words = [w for w in WORD.findall(fold(text)) if len(w) > 2]
             if sum(not self._is_english(w) for w in words) < 2 and any(w in self.english for w in words):
                 code = None
-        return code, text
+        return code or self._by_usual_words(text), text
+
+    def _by_usual_words(self, text):
+        """For "banimento por nada" and "Suche festes Team": too short for the detector, but full of everyday words of one language."""
+        words = WORD.findall(fold(text).replace("’", "'"))
+        hits = {code: {w for w in words if w in usual} for code, usual in self.usual.items()}
+        order = sorted(hits, key=lambda c: -len(hits[c]))
+        best, second = order[:2]
+        close = {"por_Latn", "spa_Latn"}  # the model copes with either
+        rival = next((c for c in order[1:] if {c, best} != close), second)
+        english = sum(w in self.english and w not in LOOKALIKES | NEUTRAL | hits[best] for w in words)
+        enough = len(hits[best]) > 1 or any(len(w) > 3 for w in hits[best]) or len(words) < 4 and any(len(w) > 2 for w in hits[best])
+        return best if enough and len(hits[best]) > len(hits[rival]) and len(hits[best]) > english else None
 
     def translate(self, text, spoken=()):
         """Translation, or None when the message needs none. spoken: names of the languages its writer has used before. They only count when
@@ -317,7 +371,7 @@ class Translator:
     def _translate(self, text, spoken=()):
         dst = LANGUAGES[self.target]
         text = re.sub(r"([^\W\d_])\1{2,}", r"\1", text)      # "нууууб" -> "нуб"
-        text = re.sub(r"[()]{2,}|(?<=\w)\s*[()]+\s*$", " ", text).strip()  # Russian smileys: ))) (((
+        text = readable(re.sub(r"[()]{2,}|(?<=\w)\s*[()]+\s*$", " ", text)).strip()  # Russian smileys: ))) (((
         if not WORD.search(text):
             return None
         src, text = self.detect(text)
@@ -402,7 +456,7 @@ class Translator:
         """The model's own confidence is a weak signal, so it is combined with words it has to spell out in pieces."""
         name = next((n for n, c in LANGUAGES.items() if c == src), src)
         pack = self.packs.get(src)
-        known = lambda w: w in self.common or (pack and (w in pack.words or w in pack.phrases or any(w.startswith(p) for p, _ in pack.prefixes)))
+        known = lambda w: w in self.common or (pack and (w in pack.words or w in pack.phrases or any(w in g for g in pack.groups) or any(w.startswith(p) for p, _ in pack.prefixes)))
         rare = [w for w in WORD.findall(fold(text)) if len(w) > 3 and not known(w) and len(self.sp.encode(w)) >= 3]
         if rare and self.score < -0.5:
             return name, "unfamiliar: " + ", ".join(rare[:4])

@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import threading
 from pathlib import Path
 
 
@@ -13,7 +14,7 @@ def key(text):
 
 class Corrections:
     def __init__(self, path):
-        self.path, self.rows = Path(path), {}  # (target language, key) -> row
+        self.path, self.rows, self.lock = Path(path), {}, threading.Lock()  # (target language, key) -> row
         try:
             for r in json.loads(self.path.read_text("utf-8")):
                 if all(isinstance(r[k], str) for k in ("target", "message", "translation")):
@@ -26,19 +27,34 @@ class Corrections:
             except OSError:
                 pass
 
+    def __len__(self):
+        with self.lock:
+            return len(self.rows)
+
+    def snapshot(self):
+        with self.lock:
+            return list(self.rows.values())
+
     def find(self, message, target):
-        return self.rows.get((target, key(message)))
+        with self.lock:
+            return self.rows.get((target, key(message)))
 
     def set(self, message, language, translation, target):
-        self.rows.pop((target, key(message)), None)  # newest last
-        self.rows[target, key(message)] = {"target": target, "language": language or "", "message": message, "translation": translation}
-        self._save()
+        with self.lock:
+            self.rows.pop((target, key(message)), None)  # newest last
+            self.rows[target, key(message)] = {"target": target, "language": language or "", "message": message, "translation": translation}
+            self._save()
 
     def remove(self, message, target):
-        self.rows.pop((target, key(message)), None)
-        self._save()
+        with self.lock:
+            self.rows.pop((target, key(message)), None)
+            self._save()
 
     def _save(self):
         temp = self.path.with_suffix(".tmp")
-        temp.write_text(json.dumps(list(self.rows.values()), ensure_ascii=False, indent=1), "utf-8")
-        os.replace(temp, self.path)
+        try:
+            temp.write_text(json.dumps(list(self.rows.values()), ensure_ascii=False, indent=1), "utf-8")
+            os.replace(temp, self.path)
+        except OSError:
+            temp.unlink(missing_ok=True)
+            raise

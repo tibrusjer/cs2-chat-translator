@@ -38,7 +38,7 @@ export default {
       const data = await body(request);
       if (!Array.isArray(data?.items) || data.items.length > MAX_ITEMS) return reply(400, { error: "bad report" });
       const items = data.items.map(cleaned).filter(Boolean), day = new Date().toISOString().slice(0, 10);
-      const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM phrases").first();
+      const { n } = await env.DB.prepare("SELECT COALESCE(MAX(rowid), 0) AS n FROM phrases").first();
       if (n >= MAX_ROWS) return reply(503, { error: "full" });
       if (items.length) {
         const add = env.DB.prepare(`INSERT INTO phrases (id, message, target, language, translation, why, version, seen, last_day) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)

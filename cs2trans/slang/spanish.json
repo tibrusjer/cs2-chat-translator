@@ -318,7 +318,10 @@
   "uno en {p} con {w}": "{w} at {p}",
   "hay uno en {p} con {w}": "{w} at {p}",
   "{w} en {p}": "{w} at {p}",
-  "cuidado": "be careful"
+  "cuidado": "be careful",
+  "juego de mierda": "shit game",
+  "un asco": "disgusting",
+  "cada vez peor": "it keeps getting worse"
  },
  "words": {
   "xq": "porque",
@@ -369,7 +372,14 @@
   "weon": "amigo",
   "wey": "amigo",
   "tio": "amigo",
-  "parce": "amigo"
+  "parce": "amigo",
+  "permaban": "permanent ban",
+  "partida": "match",
+  "partidas": "matches",
+  "sv": "servidor",
+  "anticheat": "anti-cheat",
+  "un asco": "asqueroso",
+  "cayeron los servidores": "servers están caídos"
  },
  "markers": [
   "amigo",

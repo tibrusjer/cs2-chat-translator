@@ -17,6 +17,7 @@
   function feed(d) { data = d; }
   function part(parent, cls, text) { const e = document.createElement(cls === "o" ? "div" : "span"); e.className = cls; e.textContent = text; parent.append(e); }
   function draw() {
+    if (!data.seconds) return;
     const now = Date.now() / 1000, live = data.messages.filter(m => now - m.time < data.seconds).slice(-data.max_lines);
     const s = data.style, key = JSON.stringify([live, s, innerHeight]);
     if (key === drawn) return;

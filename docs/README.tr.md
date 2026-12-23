@@ -5,6 +5,8 @@
 Tamamen kendi bilgisayarında çalışır: Google yok, yapay zekâ servisi yok, hesap yok.</p>
 <p align="center"><a href="https://github.com/tibrusjer/cs2-chat-translator/releases/latest"><b>Windows için indir</b></a></p>
 
+![Rusça, Türkçe ve Lehçe sohbet mesajları, yanında katmandaki çevirileri](demo.gif)
+
 ![Sohbet sayfası](chat.png)
 
 ## Özellikler
@@ -35,7 +37,7 @@ Tamamen kendi bilgisayarında çalışır: Google yok, yapay zekâ servisi yok, 
 | Kurulum | Çalıştır. Yönetici hakları gerekmez | İstediğin yere çıkar ve `CS2 Chat Translator.exe` dosyasını başlat |
 | Çeviri modeli | Kurulum sırasında bir kez indirilir (800 MB) | Uygulamadaki düğmeyle bir kez indirilir (800 MB) |
 | Ayarların yeri | `%LOCALAPPDATA%\CS2ChatTranslator` | Programın yanındaki `data` klasörü, modelle birlikte |
-| Yeni sürümler | Uygulamanın içinden yüklenir | Yenisini çıkar ve `data` klasörünü oraya taşı |
+| Yeni sürümler | Uygulamanın içinden yüklenir | Uygulamanın içinden yüklenir (1.4'ten itibaren) |
 
 İkisi de [sürümler sayfasında](https://github.com/tibrusjer/cs2-chat-translator/releases/latest).
 
@@ -130,6 +132,7 @@ Yeni bir sürüm çıkınca uygulama haber verir. Kendin bakmak için **Ayarlar*
 | Bir kısayolda "Başka program kullanıyor" yazıyor | Üzerine tıkla ve başka tuşlara bas |
 | OBS katmanı boş | Bu uygulamayı başlat ve bir sohbet mesajı bekle |
 | Bazı mesajlar çevrilmiyor | **Sohbet** sayfasında yanlarındaki **Düzenle** bağlantısına tıkla ve bir çeviri ekle |
+| Başka bir şey | **Ayarlar > Hakkında** altında **Bildir** düğmesine tıklayın. GitHub'da uygulama sürümü ve son hatalarla doldurulmuş bir form açılır; sohbet mesajı ve isim içermez |
 
 ## Çevirileri geliştirmek
 
@@ -149,3 +152,4 @@ Listelerin nasıl çalıştığı ve uygulamayı kendin nasıl çalıştırıp d
   [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): **yalnızca ticari olmayan kullanım için**.
 - [CTranslate2](https://github.com/OpenNMT/CTranslate2), [SentencePiece](https://github.com/google/sentencepiece) ve [Lingua](https://github.com/pemistahl/lingua-py) ile yapıldı.
 - Valve tarafından yapılmadı ve Valve ile bağlantısı yok. Counter-Strike, Valve Corporation'ın ticari markasıdır. Logo özgündür ve Valve'ın hiçbir görselini kullanmaz.
+- [Gizlilik politikası](PRIVACY.md) · [Kod imzalama politikası](CODE_SIGNING.md) (İngilizce)

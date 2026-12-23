@@ -290,7 +290,9 @@
   "wszyscy idą na {p}": "they're all going {p}",
   "{w} na {p}": "{w} at {p}",
   "chodźcie": "come here",
-  "uważaj": "be careful"
+  "uważaj": "be careful",
+  "zbieram na kosę": "I'm saving for a knife",
+  "gówniana gra": "shit game"
  },
  "words": {
   "siema": "cześć",
@@ -356,7 +358,21 @@
   "banicja": "ban",
   "zbanowali": "banned",
   "podbić": "boost",
-  "rurki": "tunnels"
+  "rurki": "tunnels",
+  "bana": "ban",
+  "banem": "ban",
+  "bany": "bans",
+  "banów": "bans",
+  "vacbana": "VAC ban",
+  "vaca": "VAC ban",
+  "csa": "CS",
+  "csie": "CS",
+  "kara czasowa": "temporary ban",
+  "kary czasowej": "temporary ban",
+  "karę czasową": "temporary ban",
+  "na głównym": "na głównym koncie",
+  "ruska": "Rosjanin",
+  "ruscy": "Rosjanie"
  },
  "markers": [
   "bracie",

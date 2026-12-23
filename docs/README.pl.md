@@ -5,6 +5,8 @@
 Działa w całości na twoim komputerze: bez Google, bez usług AI, bez konta.</p>
 <p align="center"><a href="https://github.com/tibrusjer/cs2-chat-translator/releases/latest"><b>Pobierz na Windows</b></a></p>
 
+![Wiadomości na czacie po rosyjsku, turecku i polsku, a obok ich tłumaczenia w nakładce](demo.gif)
+
 ![Strona Czat](chat.png)
 
 ## Funkcje
@@ -35,7 +37,7 @@ Potrzebujesz 64-bitowego Windows 10 (wersja 1809) lub 11 i około 1,2 GB miejsca
 | Instalacja | Uruchom. Bez uprawnień administratora | Rozpakuj gdziekolwiek i uruchom `CS2 Chat Translator.exe` |
 | Model tłumaczący | Pobierany raz podczas instalacji (800 MB) | Pobierany raz przyciskiem w aplikacji (800 MB) |
 | Ustawienia są w | `%LOCALAPPDATA%\CS2ChatTranslator` | Folderze `data` obok programu, razem z modelem |
-| Nowe wersje | Instalowane z poziomu aplikacji | Rozpakuj nową i przenieś folder `data` |
+| Nowe wersje | Instalowane z poziomu aplikacji | Instalowane z poziomu aplikacji (od 1.4) |
 
 Obie znajdziesz na [stronie wydań](https://github.com/tibrusjer/cs2-chat-translator/releases/latest).
 
@@ -130,6 +132,7 @@ Aplikacja powie, gdy pojawi się nowa wersja. Aby sprawdzić samodzielnie, otwó
 | Przy skrócie widać „Używany przez inny program” | Kliknij go i naciśnij inne klawisze |
 | Warstwa w OBS jest pusta | Uruchom tę aplikację i poczekaj na wiadomość na czacie |
 | Niektóre wiadomości nie są tłumaczone | Kliknij obok nich **Edytuj** na stronie **Czat** i dodaj tłumaczenie |
+| Coś innego | Kliknij **Zgłoś** w **Ustawienia > O aplikacji**. Otworzy się formularz na GitHubie z wersją aplikacji i ostatnimi błędami, bez wiadomości z czatu i nicków |
 
 ## Ulepszanie tłumaczeń
 
@@ -149,3 +152,4 @@ Jak działają listy oraz jak samodzielnie uruchomić lub zbudować aplikację, 
   [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): **tylko do użytku niekomercyjnego**.
 - Zbudowano z użyciem [CTranslate2](https://github.com/OpenNMT/CTranslate2), [SentencePiece](https://github.com/google/sentencepiece) i [Lingua](https://github.com/pemistahl/lingua-py).
 - Aplikacja nie jest dziełem Valve ani nie jest z nim powiązana. Counter-Strike jest znakiem towarowym Valve Corporation. Logo jest oryginalne i nie wykorzystuje grafik Valve.
+- [Polityka prywatności](PRIVACY.md) · [Zasady podpisywania kodu](CODE_SIGNING.md) (po angielsku)

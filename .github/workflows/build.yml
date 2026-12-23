@@ -1,0 +1,90 @@
+name: Build
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Ensure Inno Setup 6 is installed
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --no-progress -y
+          }
+
+      - name: Read version
+        id: meta
+        run: |
+          $v = python -c "import cs2trans; print(cs2trans.__version__)"
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Build unpacked application from source
+        run: cmd /c installer\build.cmd app
+
+      - name: Upload unpacked binaries for SignPath
+        id: upload-app
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-app-${{ steps.meta.outputs.version }}
+          path: dist/CS2 Chat Translator
+
+      - name: Sign unpacked binaries with SignPath
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'cs2-chat-translator' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_APP_POLICY_SLUG || (startsWith(github.ref, 'refs/tags/v') && 'release-signing' || 'test-signing') }}
+          github-artifact-id: ${{ steps.upload-app.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist/CS2 Chat Translator
+
+      - name: Pack installer and portable archive
+        run: cmd /c installer\build.cmd pack
+
+      - name: Upload unsigned installer for SignPath
+        id: upload-installer
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-installer-${{ steps.meta.outputs.version }}
+          path: dist/CS2-Chat-Translator-Setup-${{ steps.meta.outputs.version }}.exe
+          archive: false
+
+      - name: Sign installer with SignPath
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'cs2-chat-translator' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_INSTALLER_POLICY_SLUG || (startsWith(github.ref, 'refs/tags/v') && 'release-signing-installer' || 'test-signing-installer') }}
+          github-artifact-id: ${{ steps.upload-installer.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist
+
+      - name: Upload release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: CS2-Chat-Translator-${{ steps.meta.outputs.version }}
+          path: |
+            dist/CS2-Chat-Translator-Setup-${{ steps.meta.outputs.version }}.exe
+            dist/CS2-Chat-Translator-Portable-${{ steps.meta.outputs.version }}.zip

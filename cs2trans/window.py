@@ -6,7 +6,6 @@ from tkinter import ttk
 from . import __version__, autostart, hotkeys, model, obs, update
 from .history import HistoryPage
 from .lang import APP_LANGUAGES, mark, name as language_name, names as language_names, t
-from .paths import PORTABLE
 from .style import OverlayPage, StreamLook
 from .widgets import ACCENT, BAD, CARD, FONT, GOOD, ICONS, MUTED, SIDE, TEXT, Card, Fold, Pick, Scroll, apply_theme, dark_title
 
@@ -222,8 +221,7 @@ class Window:
         notes.pack(fill="x", padx=(0, round(10 * k)))
         ttk.Frame(notes, height=1).pack()  # an empty frame would keep its last height
         self.update_box = ttk.Frame(notes)
-        self.update_button = ttk.Button(Card(self.update_box).row(t("A new version is ready"), "", t("Unpack the new portable version next to this one, and move the \"data\" folder over to keep your settings.") if PORTABLE else
-                                        t("Downloaded from GitHub and checked. Then the app closes, updates itself and starts again. Your settings are kept.")), style="Accent.TButton", command=app.get_update)
+        self.update_button = ttk.Button(Card(self.update_box).row(t("A new version is ready"), "", t("Downloaded from GitHub and checked. Then the app closes, updates itself and starts again. Your settings are kept.")), style="Accent.TButton", command=app.get_update)
         self.update_button.pack()
         self.model_box = ttk.Frame(notes)
         m = Card(self.model_box)
@@ -266,7 +264,7 @@ class Window:
             self.keys[action].say(t("{keys} is used by another program", keys=hotkeys.pretty(text)), BAD)
 
     def _get(self, new):
-        return t("Get {version}" if PORTABLE else "Update to {version}", version=new["version"])
+        return t("Update to {version}", version=new["version"])
 
     def _copy_option(self, button):
         self.root.clipboard_clear()
@@ -398,6 +396,8 @@ class Window:
             f.toggle()
         f = Fold(page, t("About"))
         ttk.Button(f.row(t("Getting started")), text=t("Show"), command=lambda: self.go("Guide")).pack()
+        if update.repo():
+            ttk.Button(f.row(t("Something not working?"), t("Opens a form on GitHub with the app version and recent errors filled in. You see it first. No chat messages, no names.")), text=t("Report"), command=app.report_problem).pack()
         f.row(t("Private by design"), t("Translation happens on this PC. No Google, no AI service. The app reads CS2's own chat log and draws a normal window on top. It does not read the game's memory or change any game files."))
         f.row(t("Translation model"), t("NLLB-200 by Meta, 202 languages, for non-commercial use (CC BY-NC 4.0)."))
 
@@ -448,7 +448,7 @@ class Window:
         side = c.row(t("The list"), tip=t("Opens in Excel or another spreadsheet program, with the most common phrases at the top. Close it again when you are done: while it is open, new phrases wait in memory."))
         self.unknown_button = ttk.Button(side, command=app.open_unknown)
         self.unknown_button.pack(side="right")
-        self.watch.append(("Settings", lambda: self.unknown_button.configure(text=t("Open ({count})", count=len(app.unknown.rows)))))
+        self.watch.append(("Settings", lambda: self.unknown_button.configure(text=t("Open ({count})", count=len(app.unknown)))))
         if update.repo():
             side = c.row(t("Send it to the developers"), t("Opens GitHub with your phrases filled in. What you send there is public."),
                          t("You need a free GitHub account. Messages that seem to contain links, addresses, long numbers or the name of someone you just played with are left out, "

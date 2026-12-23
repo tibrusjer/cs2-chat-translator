@@ -1,0 +1,27 @@
+name: Report a problem
+description: Something does not work, or works differently than you expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Write in any language. Everything here is public, so please leave out names, e-mail addresses and passwords.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? A screenshot helps.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: What is it about?
+      options: [Overlay in the game, Translation, Installing or updating, Download of the translation model, Stream / OBS, Replies and shortcuts, Something else]
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details from the app
+      description: Filled in when you come from Settings > About > Report a problem. Otherwise, write the app version and your Windows version.
+      render: text

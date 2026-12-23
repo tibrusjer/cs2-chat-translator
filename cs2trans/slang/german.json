@@ -287,7 +287,12 @@
   "{w} auf {p}": "{w} at {p}",
   "{w} ist {p}": "{w} is at {p}",
   "die kommen alle {p}": "they're all coming {p}",
-  "vorsicht": "be careful"
+  "vorsicht": "be careful",
+  "was soll das": "what's that supposed to be?",
+  "kein problem": "no problem",
+  "viel spaß": "have fun",
+  "scheiß spiel": "shit game",
+  "scheiss spiel": "shit game"
  },
  "words": {
   "digga": "Mann",
@@ -312,7 +317,16 @@
   "bombe": "bomb",
   "rang": "rank",
   "runde": "round",
-  "mates": "teammates"
+  "mates": "teammates",
+  "chilligen": "entspannten",
+  "chillig": "entspannt",
+  "chillen": "entspannen",
+  "verdammt noch mal": "damn it",
+  "grinden": "grind",
+  "cheater": "cheater",
+  "gebannt": "banned",
+  "sperre": "ban",
+  "strats": "tactics"
  },
  "markers": [
   "alter",

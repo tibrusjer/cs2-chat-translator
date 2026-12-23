@@ -12,6 +12,6 @@ Each time:
 
 Keep the installer's file name as it is: the app looks for it, and checks the download against the SHA-256 that GitHub lists. Users see the new version
 within a day, or the next time they start the app. Settings and the translation model are kept.
-The portable version opens the release page instead of updating itself.
+The portable version downloads the zip and replaces itself (from 1.4 on; see `cs2trans/update.py`). Keep the zip's file name and its one folder inside as they are.
 
-Building needs Python 3.14, Inno Setup 6.5 or newer, and the model in `models/nllb` for the tests. `build/` and `dist/` can be deleted at any time.
+Building needs Python 3.14, Inno Setup 6.5 or newer, Git, CMake, Ninja, either MinGW-w64 (`gcc`/`g++`) or Visual Studio C++ (`cl`), and the model in `models/nllb` for the tests. `installer\build.cmd` builds the OBS plugin and an MKL-free `ctranslate2` (using open-source `oneDNN` instead of Intel MKL) automatically. On GitHub, `.github/workflows/build.yml` runs the same build on `windows-latest` and submits the binaries to SignPath when `SIGNPATH_ORGANIZATION_ID` and `SIGNPATH_API_TOKEN` are set. `build/` and `dist/` can be deleted at any time.

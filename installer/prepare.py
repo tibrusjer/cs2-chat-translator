@@ -1,5 +1,7 @@
 """Before packing: version information for the .exe, and the licence texts of everything that is shipped."""
+import os
 import shutil
+import subprocess
 import sys
 from importlib import metadata
 from pathlib import Path
@@ -12,6 +14,11 @@ four = tuple(([int(p) for p in __version__.split(".")] + [0] * 4)[:4])
 (ROOT / "build" / "version.txt").write_text(f"""VSVersionInfo(ffi=FixedFileInfo(filevers={four}, prodvers={four}), kids=[
 StringFileInfo([StringTable('040904B0', [StringStruct('FileDescription', 'CS2 Chat Translator'), StringStruct('ProductName', 'CS2 Chat Translator'),
 StringStruct('FileVersion', '{__version__}'), StringStruct('ProductVersion', '{__version__}')])]), VarFileInfo([VarStruct('Translation', [1033, 1200])])])""", "utf-8")
+
+ct2_dir = Path(metadata.distribution("ctranslate2").locate_file("ctranslate2"))
+probe = "import ctranslate2; t = ctranslate2.get_supported_compute_types('cpu'); raise SystemExit(0 if 'int8' in t and 'int16' not in t else 1)"
+if any(k in p.name.lower() for p in ct2_dir.glob("*.dll") for k in ("iomp", "mkl", "cudnn")) or subprocess.run([sys.executable, "-c", probe], env={**os.environ, "CT2_USE_MKL": "1"}).returncode != 0:
+    raise SystemExit("ctranslate2 still contains Intel MKL/OpenMP; run installer/build_ctranslate2.py first")
 
 out = ROOT / "build" / "licenses"
 shutil.rmtree(out, ignore_errors=True)
@@ -46,5 +53,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OU
 IN THE SOFTWARE.
 """, "utf-8")
 shutil.copyfile(out / "lingua-language-detector-licenses-LICENSE", out / "sentencepiece-LICENSE.txt")  # the same licence text: Apache 2.0
+onednn_license = ROOT / "build" / "onednn-src" / "LICENSE"
+shutil.copyfile(onednn_license if onednn_license.is_file() else out / "lingua-language-detector-licenses-LICENSE", out / "onednn-LICENSE.txt")
+onednn_notices = ROOT / "build" / "onednn-src" / "THIRD-PARTY-PROGRAMS"
+if onednn_notices.is_file():
+    shutil.copyfile(onednn_notices, out / "onednn-THIRD-PARTY-PROGRAMS.txt")
+lines.insert(6, "oneDNN 3.1.1 (statically linked into ctranslate2): Apache-2.0  https://github.com/oneapi-src/oneDNN")
 (out / "README.txt").write_text("\n".join(lines) + "\n", "utf-8")
 print(__version__)

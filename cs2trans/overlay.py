@@ -36,6 +36,7 @@ class Overlay:
     def __init__(self, root, settings, on_moved):
         self.settings, self.on_moved = settings, on_moved
         self.items = []  # [expires, frame, player, how to draw it]
+        self.timer = None
         self.visible, self.moving = True, False
         self.flash = 0  # until then it shows even when switched off, to say so
         self.win = tk.Toplevel(root, padx=10, pady=6)
@@ -56,7 +57,6 @@ class Overlay:
         self.win.update_idletasks()
         self.hwnd = int(self.win.wm_frame(), 16)
         self.apply()
-        self._tick()
 
     def _click_through(self, on):
         style = user32.GetWindowLongPtrW(self.hwnd, GWL_EXSTYLE) | LAYERED | TOOLWINDOW | NOACTIVATE
@@ -117,6 +117,8 @@ class Overlay:
         while len(self.items) > self.settings["max_lines"]:
             self.items.pop(0)[1].destroy()
         self._layout()
+        if not self.timer:
+            self.timer = self.win.after(250, self._tick)
 
     def _layout(self):
         """One corner stays put: the left or right one on the aligned side, at the bottom, or at the top when it is in the upper half of a screen."""
@@ -139,6 +141,7 @@ class Overlay:
         user32.SetWindowPos(self.hwnd, -1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)  # topmost; no size/move/activate
 
     def _tick(self):
+        self.timer = None
         now = time.monotonic()
         expired = [i for i in self.items if i[0] <= now]
         if expired:
@@ -146,7 +149,8 @@ class Overlay:
             for _, frame, *_ in expired:
                 frame.destroy()
             self._layout()
-        self.win.after(250, self._tick)
+        if self.items:
+            self.timer = self.win.after(250, self._tick)
 
     def toggle(self):
         """Always says what happened: with no chat on screen, on and off look the same."""

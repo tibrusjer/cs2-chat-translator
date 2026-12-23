@@ -288,7 +288,11 @@
   "{p} ya gel": "come to {p}",
   "{p} ye gel": "come to {p}",
   "{p} gelin": "come to {p}",
-  "alo": "hello"
+  "alo": "hello",
+  "boktan oyun": "shit game",
+  "görüşürüz": "see you",
+  "yeter artık": "enough already",
+  "kanser oldum": "this is driving me crazy"
  },
  "words": {
   "knk": "dostum",
@@ -330,7 +334,26 @@
   "değişelim": "değiştirelim",
   "temukau": "Temukau",
   "temuaku": "Temukau",
-  "ak": "AK-47"
+  "ak": "AK-47",
+  "ban yedim": "ban aldım",
+  "ban yedi": "ban aldı",
+  "ban yedik": "ban aldık",
+  "ban yiyince": "ban alınca",
+  "ban yiyen": "ban alan",
+  "ban yiyorum": "ban alıyorum",
+  "ban yemek": "ban almak",
+  "ban yedin": "ban aldın",
+  "ban yersin": "ban alırsın",
+  "vac yedim": "VAC ban aldım",
+  "vacnet yedim": "VAC Net ban aldım",
+  "vac yedi": "VAC ban aldı",
+  "vacnet": "VAC Net",
+  "banladı": "ban verdi",
+  "banladığı": "ban verdiği",
+  "banlanır": "ban alır",
+  "kolsuz": "bad player",
+  "kolsuzlar": "bad players",
+  "aga": "dostum"
  },
  "markers": [
   "abi",

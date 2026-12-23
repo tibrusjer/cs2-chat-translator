@@ -23,6 +23,11 @@ class _Process(ctypes.Structure):
 
 
 k32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+k32.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+k32.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
+k32.OpenMutexW.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR]
+k32.CreateEventW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.BOOL, wintypes.LPCWSTR]
+k32.OpenEventW.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR]
 for _f in (k32.CreateMutexW, k32.OpenMutexW, k32.CreateEventW, k32.OpenEventW):
     _f.restype = wintypes.HANDLE
 k32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
@@ -32,9 +37,14 @@ for _f in (k32.Process32FirstW, k32.Process32NextW):
     _f.argtypes = [wintypes.HANDLE, ctypes.POINTER(_Process)]
 
 
+INVALID_HANDLE = wintypes.HANDLE(-1).value
+
+
 def game_running(name="cs2.exe"):
     """Looks at the list of running programs only; the game itself is never opened."""
     snapshot = k32.CreateToolhelp32Snapshot(2, 0)
+    if not snapshot or snapshot == INVALID_HANDLE:
+        return False
     entry = _Process(size=ctypes.sizeof(_Process))
     try:
         more = k32.Process32FirstW(snapshot, ctypes.byref(entry))
