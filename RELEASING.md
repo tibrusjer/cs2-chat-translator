@@ -10,6 +10,10 @@ Each time:
 3. Install it yourself and try it. Unpack the portable one and try that too.
 4. Publish it: `gh release create v1.1 dist\CS2-Chat-Translator-Setup-1.1.exe dist\CS2-Chat-Translator-Portable-1.1.zip --title "1.1" --notes "What is new"`
 
+Slang without a new version: add it with `tools\phrases.py apply` or by hand, run `tools\news.py`, and push `lists/news.json` together with the slang lists. Every app from 1.5.2 on fetches that file
+from the main branch once a day. `BASE` in `tools/news.py` must be the tag of the first published version that reads it. Run `tools\news.py` after raising the version number as well:
+the app ignores a file made for an older version than itself.
+
 Keep the installer's file name as it is: the app looks for it, and checks the download against the SHA-256 that GitHub lists. Users see the new version
 within a day, or the next time they start the app. Settings and the translation model are kept.
 The portable version downloads the zip and replaces itself (from 1.4 on; see `cs2trans/update.py`). Keep the zip's file name and its one folder inside as they are.

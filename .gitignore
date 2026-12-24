@@ -12,7 +12,11 @@ forum_data/
 /settings.json
 /unknown_phrases*
 /share_waiting.json
+/training_waiting.json
 /problems.json
+/slang_news.json
+/my_translations.json
+/my_voice_corrections.json
 
 # waiting for translation, made by tools/phrases.py
 /phrases_review.csv
@@ -23,3 +27,6 @@ server/.wrangler/
 # drafts and lists for the owner, and where the work was left; not part of the app
 /outreach/
 /HANDOFF.md
+
+# our own translation model: not part of the app until it is good enough
+/trainer/

@@ -1,4 +1,5 @@
-"""Phrases sent in by users: "issues" (from GitHub) or "get" (from the server) makes phrases_review.csv, "apply" adds your translations to the slang lists."""
+"""Phrases sent in by users: "issues" (from GitHub) or "get" (from the server) makes phrases_review.csv, "apply" adds your translations to the slang lists,
+"samples" fetches the chat that users sent for training."""
 import csv
 import getpass
 import json
@@ -14,6 +15,8 @@ from cs2trans.languages import LANGUAGES
 from cs2trans import report, update
 from cs2trans.share import share_url
 from cs2trans.unknown import _cell
+sys.path.insert(0, str(ROOT / "tools"))
+import news
 
 REVIEW, SLANG = ROOT / "phrases_review.csv", ROOT / "cs2trans" / "slang"
 FIELDS = ["times_seen", "language", "message", "app_translation", "why", "better_translation", "your_translation", "id"]
@@ -67,12 +70,29 @@ def issues():
     print(f"{len(read())} phrases in {REVIEW}, from issues {', '.join(str(i['number']) for i in found) or '-'}. Close those when you have applied them.")
 
 
+def better(why):
+    """What a user typed as the right translation. The server keeps 120 characters of it, so one of that length may be cut off."""
+    return _cell(why.removeprefix("better:").strip()) if why.startswith("better:") and len(why) < 120 else ""
+
+
 def get():
     check_review()
     rows = [{"times_seen": p["seen"], "language": _cell(p["language"]), "message": _cell(p["message"]), "app_translation": _cell(p["translation"]),
-             "why": _cell(p["why"]), "your_translation": "", "id": json.dumps(p["id"])} for p in call("/phrases")]
+             "why": _cell(p["why"]), "better_translation": better(p["why"]), "your_translation": "", "id": json.dumps(p["id"])} for p in call("/phrases")]
     write(rows)
     print(f"{len(rows)} phrases in {REVIEW}")
+
+
+def samples():
+    """The chat that users sent for training, all of it, into trainer/data. Written by strangers: look through it before it is used."""
+    file, after, count = ROOT / "trainer" / "data" / "samples.jsonl", 0, 0
+    file.parent.mkdir(parents=True, exist_ok=True)
+    with open(file, "w", encoding="utf-8", newline="\n") as f:
+        while part := call(f"/samples?after={after}"):
+            after = part[-1]["n"]
+            count += len(part)
+            f.writelines(json.dumps({k: v for k, v in p.items() if k != "n"}, ensure_ascii=False) + "\n" for p in part)
+    print(f"{count} messages in {file}")
 
 
 def apply():
@@ -107,10 +127,13 @@ def apply():
     for i in range(0, len(ids), 500):
         call("/done", {"ids": ids[i:i + 500]})
     write(left)
+    if added:
+        news.make()
+        print("Push lists/news.json and the slang lists, and every user has them within a day.")
     print(f"Added {added}, ignored {len(done) - added}, still open {len(left)}.")
 
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["get"] and not share_url():
         sys.exit("cs2trans/share_url.txt is empty. See server/README.md.")
-    {"issues": issues, "get": get, "apply": apply}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: sys.exit("Use: phrases.py issues | get | apply"))()
+    {"issues": issues, "get": get, "apply": apply, "samples": samples}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: sys.exit("Use: phrases.py issues | get | apply | samples"))()

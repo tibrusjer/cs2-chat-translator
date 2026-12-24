@@ -3,17 +3,18 @@ import os
 import tkinter as tk
 from tkinter import ttk
 
-from . import __version__, autostart, hotkeys, model, obs, update, voice
+from . import __version__, autostart, hotkeys, model, obs, rude, update, voice
 from .history import EDGE, HistoryPage, VoiceList
 from .lang import APP_LANGUAGES, mark, name as language_name, names as language_names, t
-from .style import OverlayPage, StreamLook
+from .style import OverlayPage, StreamLook, filter_row
 from .widgets import ACCENT, BAD, CARD, FONT, GOOD, ICONS, MUTED, SIDE, TEXT, Card, Fold, Pick, PickMany, Scroll, apply_theme, dark_title
 
 PAGES = ((mark("Text"), "\ue8bd"), (mark("Voice"), "\ue720"), (mark("Overlay"), "\ue7f4"), (mark("Stream"), "\ue714"), (mark("Settings"), "\ue713"))  # the last one sits at the bottom
 KEYS = (("mute", mark("Mute the last player"), mark("Hides everyone's messages from whoever wrote the last message on screen. Undo it on the Text page, under Players.")),
         ("reply", mark("Write a reply"), mark("Type in your language and get it translated and copied, ready to paste in the game chat.")),
         ("overlay", mark("Show or hide the overlay"), mark("Messages are still translated while the overlay is hidden.")),
-        ("move", mark("Move the overlay"), mark("Drag the box to any place on any screen, then click Done or press the keys again. During a match, open the CS2 menu with Esc first to get a mouse pointer. Afterwards, clicks go straight through to the game.")))
+        ("move", mark("Move the overlay"), mark("Drag the box to any place on any screen, then click Done or press the keys again. During a match, open the CS2 menu with Esc first to get a mouse pointer. Afterwards, clicks go straight through to the game.")),
+        ("panic", mark("Hide the chat from your stream"), mark("Clears text and voice chat from your stream at once. Press it again to go on. Only works while the OBS plugin is installed.")))
 
 
 class KeyButton(ttk.Button):
@@ -330,6 +331,11 @@ class Window:
     def _overlay(self, page):
         def extra(card):
             self._switch(card, "only_translated", t("Only show translated messages"), t("Turn this off to see the whole chat in the overlay, also messages that are already in your language."))
+            self.filter = filter_row(card, self.app.settings, "filter", self.app.set_filter)
+            v = tk.IntVar(self.root, value=self.app.settings["auto_mute"])
+            self.auto_mute = Pick(card.row(t("Mute automatically"), t("Also on your stream."), t("Hides everything from a player who writes this many slurs in one match. Undo it on the Text page, under Players. Only for text chat: with voice chat, nobody can tell who is speaking.")),
+                                  v, list(rude.AUTO_MUTE), lambda n: self.app.set("auto_mute", n), width=26, label=lambda n: t("Off") if not n else t("After the first slur") if n == 1 else t("After {count} slurs", count=n))
+            self.auto_mute.pack()
             self._number(card, "seconds", t("Time on screen"), t("How long a message stays. Also used on your stream."), 3, 60, t("sec"))
             self._number(card, "max_lines", t("Messages at once"), t("The oldest one goes when a new one comes in. Also used on your stream."), 1, 20, "")
         self.appearance = OverlayPage(page, self.app.settings, self.app.restyled, lambda: self.app.test(voice=True), self.app.overlay, extra, self.app.set_voice_apart)
@@ -345,7 +351,17 @@ class Window:
         self.obs_button.pack()
         note = ttk.Label(page, text=t("Keep this app open while you stream. Rude messages are translated too: mute a player to keep them off your stream."), style="Muted.TLabel",
                          wraplength=round(600 * k), justify="left")
-        self.look = StreamLook(page, c, app.settings, app.restyled, obs.refresh)
+        side = c.row(t("Hide the chat now"), " ", t("Clears text and voice chat from your stream at once, also while you are live. Nothing that was there comes back. After a restart of this app the chat is shown again."))
+        about_panic = side.master.winfo_children()[0].winfo_children()[1]
+        self.panic = ttk.Button(side, command=app.hide_stream)
+        self.panic.pack()
+
+        def panic():
+            keys, off = app.settings["hotkeys"]["panic"], app.feed.hidden
+            about_panic["text"] = t("Your viewers see no chat.") if off else t("Or press {keys}.", keys=hotkeys.pretty(keys)) if keys else t("You can set a shortcut for this in Settings.")
+            self.panic.configure(text=t("Show it again") if off else t("Hide"), style="Accent.TButton" if off else "TButton", state="normal" if obs.installed() or off else "disabled")
+        self.watch.append(("Stream", panic))
+        self.look = StreamLook(page, c, app.settings, app.restyled, obs.refresh, app.set_filter)
         note.pack(anchor="w", padx=round(4 * k), pady=(round(2 * k), round(8 * k)), after=c.box)
         self.watch.append(("Stream", lambda: self.obs_button.configure(text=t("Remove") if obs.installed() else t("Add to OBS"), style="TButton" if obs.installed() else "Accent.TButton")))
 
@@ -566,7 +582,7 @@ class Window:
         app = self.app
         self.check_button = ttk.Button(c.row(t("Version {version}", version=__version__)))
         self.check_button.pack()
-        note = ttk.Label(c.box, style="Card.Muted.TLabel")
+        note = ttk.Label(c.box, style="Card.Muted.TLabel", wraplength=round(600 * self.k), justify="left")
 
         def refresh():
             new, state = app.new_version, app.update_check
@@ -575,13 +591,16 @@ class Window:
                                             style="Accent.TButton", state="disabled" if app.update_text else "normal")
             else:
                 self.check_button.configure(text=t("Checking…") if state == "checking" else t("Check for updates"), command=app.check_now, state="disabled" if state == "checking" else "normal")
-            text = t("Version {version} is available.", version=new['version']) if new else {"newest": t("This is the newest version."), "failed": t("Could not reach GitHub. Check your internet connection and try again.")}.get(state, "")
-            note.configure(text=text, foreground=BAD if state == "failed" and not new else MUTED)
+            text = t("Version {version} is available.", version=new['version']) if new else {"newest": t("This is the newest version."), "failed": t("Could not reach GitHub. Check your internet connection and try again."),
+                "limit": t("GitHub allows only a few checks an hour from one internet connection. Try again after {time}.", time=app.update_again), "error": t("GitHub has a problem right now. Try again later.")}.get(state, "")
+            note.configure(text=text, foreground=BAD if state in ("failed", "error") and not new else MUTED)
             note.pack(anchor="w", pady=(0, round(10 * self.k))) if text else note.pack_forget()
         self.watch.append(("Settings", refresh))
 
     def _phrases(self, c):
         app = self.app
+        if update.repo():
+            self._switch(c, "update_lists", t("Get new slang every day"), t("Downloads new and corrected slang from this project's page on GitHub once a day, so you do not have to wait for a new version. Nothing about you or your chat is sent."))
         self._switch(c, "log_unknown", t("List messages the app may have misunderstood"), t("Saved on this PC with the app's own translation and how often it was seen. Player names are never saved."))
         side = c.row(t("The list"), tip=t("Opens in Excel or another spreadsheet program, with the most common phrases at the top. Close it again when you are done: while it is open, new phrases wait in memory."))
         self.unknown_button = ttk.Button(side, command=app.open_unknown)
@@ -598,6 +617,10 @@ class Window:
             self.share.configure(command=lambda: app.set_share(self.share.variable.get()))
             self.watch.append(("Settings", lambda: self.share.variable.set(app.settings["share"])))
             ttk.Button(c.row(t("What is sent?")), text=t("Show"), command=app.show_share).pack()
+            self.train = self._switch(c, "train", t("Send chat and voice transcripts to train the model"), t(app.ABOUT_TRAIN), t("Used to train a custom model for translation and localization. Off until you agree."))
+            self.train.configure(command=lambda: self.train.variable.set(app.set_train(self.train.variable.get())))
+            self.watch.append(("Settings", lambda: self.train.variable.set(app.settings["train"])))
+            ttk.Button(c.row(t("What is sent?")), text=t("Show"), command=lambda: app.show_share(True)).pack()
 
     def _send_list(self):
         self.send_button["text"] = t("Opening…") if self.app.send_list() else t("Nothing to send")

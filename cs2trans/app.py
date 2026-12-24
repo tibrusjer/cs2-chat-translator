@@ -1,5 +1,6 @@
 import argparse
 import ctypes
+import dataclasses
 import json
 import os
 import queue
@@ -11,9 +12,10 @@ from collections import deque
 from ctypes import wintypes
 from datetime import datetime
 from pathlib import Path
+from urllib.error import HTTPError
 from tkinter import filedialog, messagebox
 
-from . import __version__, autostart, heard, hotkeys, lang, model, obs, problems, report, said, update, voice
+from . import __version__, autostart, heard, hotkeys, lang, lists, model, obs, problems, report, rude, said, update, voice
 from .chatwindow import ChatWindow
 from .chatlog import ChatMessage, LogFollower, console_log, find_game, game_from_choice
 from .corrections import Corrections, key
@@ -33,9 +35,11 @@ from .window import Window
 SETTINGS_FILE = DATA / "settings.json"
 UNKNOWN_FILE = DATA / "unknown_phrases.csv"
 SHARE_FILE = DATA / "share_waiting.json"
+TRAIN_FILE = "training_waiting.json"  # next to it
 CORRECTIONS_FILE = "my_translations.json"  # next to the settings
-DEFAULTS = {"language": "English", "app_language": "", "quick": None, "guide_done": False, "seconds": 14, "max_lines": 7, "style": {}, "obs_same": True, "obs_custom": False, "obs_style": {}, "obs_text": True, "obs_voice": True, "obs_split": False, "obs_voice_style": {},
-            "only_translated": True, "log_unknown": True, "check_updates": True, "share": False, "share_asked": False, "ignore_name": "", "game_folder": "", "muted": [],
+MISHEARD_FILE = "my_voice_corrections.json"
+DEFAULTS = {"language": "English", "app_language": "", "quick": None, "guide_done": False, "seconds": 14, "max_lines": 7, "style": {}, "obs_same": True, "obs_custom": False, "obs_style": {}, "obs_text": True, "obs_voice": True, "obs_split": False, "obs_filter": "", "filter": "", "auto_mute": 0, "obs_voice_style": {},
+            "only_translated": True, "log_unknown": True, "check_updates": True, "update_lists": True, "share": False, "share_asked": False, "train": False, "ignore_name": "", "game_folder": "", "muted": [],
             "reply_language": "Russian", "to_tray": True, "tray_explained": False, "hotkeys": {}, "x": 20, "right": 0, "bottom": 0, "top": 0, "grow_down": False, "voice": False, "voice_model": "parakeet", "voice_folder": "", "voice_apart": False, "voice_style": {}, "voice_place": {},
             "voice_discord": False, "voice_program": "", "voice_hidden": [], "retry": False, "chat_window": False, "chat_place": ""}
 
@@ -66,6 +70,9 @@ def load_settings():
         s["app_language"] = ""  # the same as Windows
     s["voice_program"] = s["voice_program"] if re.fullmatch(r"[^\\/:*?\"<>|]{1,100}\.exe", str(s["voice_program"]), re.I) else ""
     s["quick"] = [str(x)[:120] for x in s["quick"]][:8] if isinstance(s["quick"], list) else None
+    s["auto_mute"] = s["auto_mute"] if s["auto_mute"] in rude.AUTO_MUTE else 0
+    for key in ("filter", "obs_filter"):
+        s[key] = s[key] if s[key] in rude.LEVELS else ""
     s["voice_hidden"] = [n for n in LANGUAGES if n in s["voice_hidden"]] if isinstance(s["voice_hidden"], list) else []
     s["muted"] = [str(n) for n in s["muted"]] if isinstance(s["muted"], list) else []
     return s
@@ -88,6 +95,14 @@ class Retry:
         self.entry, self.language = entry, language
 
 
+class NewLists:
+    """New slang came in: the translating thread reads the lists again."""
+
+
+class Reheard(Retry):
+    """A line of the Voice page that was misheard, and what was really said (in place of the language)."""
+
+
 class App:
     def __init__(self, log_path=None, with_game=False):
         self.settings = load_settings()
@@ -98,7 +113,8 @@ class App:
         self.tray = self.new_version = None
         self.model_state, self.model_text = "", ""  # "missing", "failed" (does not load) or "downloading"; and what to say about it
         self.model_changed, self.model_stop = threading.Event(), threading.Event()
-        self.update_text = self.update_check = ""  # update_check: "checking", "newest" or "failed", after a click on the button
+        self.update_text = self.update_check = ""  # update_check: "checking", "newest", "failed", "error" or "limit" (until update_again), after a click on the button
+        self.update_again = ""
         self.update_text, self.log_missing, self.game_found = "", False, False
         self.closing = False
         self.quick_for = None
@@ -108,7 +124,10 @@ class App:
         self.last_shown = self.last_language = None
         self.unknown = UnknownLog(UNKNOWN_FILE)
         self.sharer = Sharer(SHARE_FILE)
+        self.samples = Sharer(SHARE_FILE.with_name(TRAIN_FILE), self.sharer.url, "/samples")
         self.corrections = Corrections(SETTINGS_FILE.with_name(CORRECTIONS_FILE))
+        self.misheard = heard.Learned(SETTINGS_FILE.with_name(MISHEARD_FILE))
+        self.slurs = {}  # player: how many in this match
         self.history, self.heard_count = deque(maxlen=200), 0  # this session's chat; never saved
         self.voices = deque(maxlen=200)  # and what was said
 
@@ -142,6 +161,7 @@ class App:
         threading.Thread(target=self.work, daemon=True).start()
         threading.Thread(target=self.run_tray, daemon=True).start()
         threading.Thread(target=self.sharer.run, args=(lambda: self.settings["share"],), daemon=True).start()
+        threading.Thread(target=self.samples.run, args=(lambda: self.settings["train"],), daemon=True).start()
         if self.settings["voice_model"] not in voice.MODELS and not (self.settings["voice_model"] == "own" and self.settings["voice_folder"]):
             self.settings["voice_model"] = DEFAULTS["voice_model"]
         self.voice_getting, self.voice_text, self.voice_stop = "", {}, threading.Event()  # the speech model being downloaded, and what to say about each
@@ -152,6 +172,7 @@ class App:
             self.set_chat_window(True)
         self.root.after(100, self.pump)
         self.root.after(3000, self.look_for_update)
+        self.root.after(20000, self.look_for_slang)
         threading.Thread(target=update.clean_up, daemon=True).start()
         if self.settings["guide_done"] and not with_game:  # otherwise after the guide
             self.root.after(ASK_AFTER, self.ask_share_once)
@@ -252,6 +273,14 @@ class App:
         """What the helper listens to besides the game: a program, "auto" for Discord, or None."""
         return (self.settings["voice_program"] or "auto") if self.settings["voice_discord"] else None
 
+    def set_filter(self, key, level):
+        """key: "filter" for the game, "obs_filter" for the stream. Also for what is there already, except in the overlay, where it is gone in a moment."""
+        self.settings[key] = level
+        self.save()
+        self.feed.write()
+        if self.chat:
+            self.chat.refresh()
+
     def set_voice_hidden(self, languages):
         """What is said in these languages is left out: of the Voice page, the overlay, the stream and the chat window."""
         self.settings["voice_hidden"] = languages
@@ -288,6 +317,23 @@ class App:
     def retry(self, entry, language):
         """The user says in which language a message is; it is translated again."""
         self.incoming.put(Retry(entry, language))
+
+    def rehear(self, entry, said):
+        """The user knows what was said: for this line, and for the same words from now on."""
+        try:
+            self.misheard.learn(entry["msg"].text, said)
+        except OSError as e:
+            messagebox.showerror(t("Could not save your correction"), str(e))
+            return
+        self.incoming.put(Reheard(entry, said))
+
+    def reheard(self, entry, said, result, language, why):
+        entry["msg"].text = said
+        entry.update(result=result, language=language, why=why)
+        if "Voice" in self.window.pages:
+            self.window.voices.changed(entry)
+        if self.chat:
+            self.chat.refresh()
 
     def retried(self, entry, result, language, why):
         entry.update(result=result, language=language, why=why)
@@ -408,6 +454,18 @@ class App:
             threading.Thread(target=look, daemon=True).start()
         self.root.after(24 * 3600 * 1000, self.look_for_update)
 
+    def look_for_slang(self):
+        """New slang and corrections from the developers, once a day."""
+        def look():
+            try:
+                if lists.fetch():
+                    self.incoming.put(NewLists())
+            except Exception:  # offline, or a damaged file; tomorrow again
+                pass
+        if self.settings["update_lists"]:
+            threading.Thread(target=look, daemon=True).start()
+        self.root.after(24 * 3600 * 1000, self.look_for_slang)
+
     # ---- the translation model ----
     def load_model(self):
         """In the translating thread: waits until there is a model that works."""
@@ -478,8 +536,9 @@ class App:
         def look():
             try:
                 new, result = update.check(), "newest"
-            except Exception:
-                new, result = None, "failed"
+            except Exception as e:
+                self.update_again = update.try_again(e)
+                new, result = None, "limit" if self.update_again else "error" if isinstance(e, HTTPError) else "failed"
             self.ui.put(lambda: done(new, result))
 
         def done(new, result):
@@ -543,10 +602,30 @@ class App:
         self.window.sync()
         self.sharer.wake.set() if on else self.sharer.forget()
 
-    def show_share(self):
-        with self.sharer.lock:
-            waiting = [w["message"] for w in self.sharer.waiting]
-        messagebox.showinfo(t("What is sent"), t(self.ABOUT_SHARE) + "\n\n" + t("Waiting to be sent: {count}", count=len(waiting)) + "".join(f"\n  {m[:80]}" for m in waiting[-10:]))
+    # the chat itself, for training: a separate question, only asked when the user clicks the switch
+    ABOUT_TRAIN = mark("Everything written in the game chat, and what the app hears in the game's voice chat if you use that. For each message: the text, its language, the language you translate to, your own correction if you made one, and the app version.\n\nThis is written and said by you and by other players. It is used to train a custom model for translation and localization, and for nothing else.\n\nNo player names, nothing about you, nothing from Discord, and no messages that seem to contain links, addresses, long numbers or the name of someone in the match. A name that is misspelled or said out loud can slip through.\n\nIt is sent in random order when you are back in the main menu. What has been sent cannot be traced back to you, so it cannot be taken out again later.")
+
+    def set_train(self, on):
+        """The switch. Returns what it is afterwards: turning it on needs a yes to the explanation."""
+        on = on and messagebox.askyesno(t("Help train a better translation model?"), t("May the app collect chat and voice transcripts and send them to the developers?\n\nWhat is sent: {what}\n\nYou can turn this off at any time. What is still waiting is then deleted.", what=t(self.ABOUT_TRAIN)), default="no")
+        self.settings["train"] = on
+        self.save()
+        if not on:
+            self.samples.forget()
+        self.window.sync()
+        return on
+
+    def sample(self, msg, entry, me):
+        """Keeps one message for the training collection, if it may."""
+        if len(re.findall(r"[^\W\d_]+", msg.text)) > 1 or re.search(r"[\u3040-\u30ff\u4e00-\u9fff]{3}", msg.text):  # "gg" teaches nothing
+            kind = ("voice" if isinstance(msg, VoiceMessage) else "chat") + (" corrected" if entry["fixed"] else "")
+            self.samples.add(msg.text, entry["language"] or "?", entry["result"] if entry["fixed"] else "", kind, entry["target"], [msg.name, me, *self.known_players()])
+
+    def show_share(self, train=False):
+        sharer = self.samples if train else self.sharer
+        with sharer.lock:
+            waiting = [w["message"] for w in sharer.waiting]
+        messagebox.showinfo(t("What is sent"), t(self.ABOUT_TRAIN if train else self.ABOUT_SHARE) + "\n\n" + t("Waiting to be sent: {count}", count=len(waiting)) + "".join(f"\n  {m[:80]}" for m in waiting[-10:]))
 
     # ---- starting with the game, tray ----
     def set_autostart(self, on):
@@ -598,17 +677,39 @@ class App:
         else:
             self.feed.write()
             messagebox.showinfo(title, t("Removed.") if there else t("Installed. Restart OBS if it is open."))
+        if self.tray:
+            self.tray.set_keys(self.wanted_keys())
         self.window.sync()
 
     # ---- muting ----
     def set_muted(self, name, on):
         muted = [n for n in self.settings["muted"] if n != name] + ([name] if on else [])
         self.settings["muted"] = muted[-500:]
+        self.slurs.pop(name, None)  # a new start for who is let back in
         self.save()
         self.window.sync()
         if on:
             self.overlay.drop(name)
             self.feed.drop(name)
+
+    def slur_by(self, name):
+        """Mutes who wrote too many in one match."""
+        if name in self.settings["muted"]:
+            return
+        self.slurs[name] = self.slurs.get(name, 0) + 1
+        if self.slurs[name] >= self.settings["auto_mute"] > 0:
+            self.set_muted(name, True)
+            self.overlay.notice(t("Muted {player}", player=rude.clean(self.settings["filter"], name, "", None, None, self.settings["language"])[0]), t("Undo this on the Text page, under Players"))
+
+    def hide_stream(self):
+        """The panic key: nothing on the stream until it is pressed again."""
+        self.feed.hide(not self.feed.hidden)
+        keys = self.settings["hotkeys"]["panic"]
+        if self.feed.hidden:
+            self.overlay.notice(t("Chat hidden from your stream"), t("Press {keys} to show it again", keys=keys) if keys else "", 4)
+        else:
+            self.overlay.notice(t("Chat is on your stream again"), "", 4)
+        self.window.sync()
 
     def mute_last(self):
         if self.last_shown and self.last_shown not in self.settings["muted"]:
@@ -635,9 +736,10 @@ class App:
             if msg.name in self.settings["muted"]:
                 return
             self.last_shown = msg.name
-        language = language_name(language) if result else None
-        (self.overlay.partner if msg.channel == "VOICE" and self.overlay.partner else self.overlay).add(msg, result, language)
-        self.feed.add(msg, result, language)
+        spoken, language = language, language_name(language) if result else None
+        name, text, translation = rude.clean(self.settings["filter"], msg.name, msg.text, result, spoken, self.settings["language"])
+        (self.overlay.partner if msg.channel == "VOICE" and self.overlay.partner else self.overlay).add(dataclasses.replace(msg, name=name, text=text), translation, language, msg.name)
+        self.feed.add(msg, result, language, spoken)
 
     def replied(self, text, result, language):
         self.reply.done(result)
@@ -662,6 +764,8 @@ class App:
     def game_state(self, old, new):
         if new == "MAINMENU":  # a match is over
             self.sharer.match_over(self.known_players())
+            self.samples.match_over(self.known_players())
+            self.slurs.clear()
         elif new == "INGAME" and old == "LOADINGSCREEN" and self.overlay.visible:  # shows that the overlay works before anyone writes
             self.overlay.notice(t("CS2 Chat Translator is on"), t("Chat in other languages appears here") if self.settings["only_translated"] else t("The chat appears here"), 8)
 
@@ -792,6 +896,16 @@ class App:
             spoken[msg.name] = [language, *(x for x in spoken.pop(msg.name, ()) if x != language)][:3]  # helps with their next short message
             self.ui.put(lambda: self.retried(entry, result, language, "" if result else mark("not shown: nothing to translate")))
 
+        def once_more(entry, said):
+            translator.target = entry["target"]
+            try:
+                result = translator.translate(said)
+            except Exception as e:
+                problems.note(e)
+                result = None
+            language = translator.source
+            self.ui.put(lambda: self.reheard(entry, said, result, language, "" if result else mark("not shown: nothing to translate")))
+
         while True:
             while True:
                 try:
@@ -804,6 +918,14 @@ class App:
             if isinstance(msg, tuple):  # a reply to translate
                 answer(*msg)
                 continue
+            if isinstance(msg, NewLists):
+                translator.read_lists()
+                rude.read_lists()
+                self.ui.put(self.window.sync)
+                continue
+            if isinstance(msg, Reheard):
+                once_more(msg.entry, msg.language)
+                continue
             if isinstance(msg, Retry):
                 again(msg.entry, msg.language)
                 continue
@@ -815,7 +937,7 @@ class App:
                 self.ui.put(lambda m=msg: self.heard(m, None))
                 continue
             if voice_chat:
-                msg.text = heard.callouts(msg.text, translator.language_of(msg.text))
+                msg.text = self.misheard.fix(heard.callouts(msg.text, translator.language_of(msg.text)))
             if voice_chat and self.settings["voice_hidden"] and translator.language_of(msg.text) in self.settings["voice_hidden"]:
                 continue  # before it is translated, which is the most work
             source = doubt = None
@@ -844,9 +966,15 @@ class App:
                 result = None
             if real:
                 self.ui.put(lambda m=msg, l=source: self.heard(m, l))
+                if self.settings["auto_mute"] and rude.slur(msg.text, result, source, target):
+                    self.ui.put(lambda n=msg.name: self.slur_by(n))  # before it is shown
             shown = "" if result else mark("shown as it is") if not self.settings["only_translated"] else \
                 mark("not shown: language not recognised") if doubt and not source else mark("not shown: nothing to translate")
             entry = {"msg": msg, "result": result, "language": source, "target": target, "fixed": bool(fixed), "why": shown}
+            if self.settings["train"] and (real or voice_chat and msg.name != "Discord"):  # what is said on Discord is private
+                self.sample(msg, entry, me)
+            for level in {self.settings["filter"], self.settings["obs_filter"]}:
+                rude.clean(level, msg.name, msg.text, result, source, target)  # remembered: the first time takes a moment, and the window should not wait for it
             if real or voice_chat:
                 self.ui.put(lambda e=entry, show=self.hear_voice if voice_chat else self.read_chat: show(e))
             if result or not self.settings["only_translated"]:
@@ -873,8 +1001,8 @@ class App:
         self.root.after(100, self.pump)
 
     def wanted_keys(self):
-        do = {"mute": self.mute_last, "reply": self.reply.open, "overlay": self.toggle_overlay, "move": self.overlay.toggle_move}
-        self.key_order = [a for a in do if self.settings["hotkeys"][a]]
+        do = {"mute": self.mute_last, "reply": self.reply.open, "overlay": self.toggle_overlay, "move": self.overlay.toggle_move, "panic": self.hide_stream}
+        self.key_order = [a for a in do if self.settings["hotkeys"][a] and (a != "panic" or obs.installed())]  # other programs keep the key when it does nothing
         return [(*hotkeys.parse(self.settings["hotkeys"][a]), do[a]) for a in self.key_order]
 
     def pause_hotkeys(self, on):

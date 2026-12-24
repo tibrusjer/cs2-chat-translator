@@ -106,8 +106,9 @@ class Overlay:
     def _side(self):
         return "e" if self.settings["style"]["align"] == "right" else "w"
 
-    def add(self, msg, translation, language=None):
-        self._show(lambda: draw(self.body, self.settings["style"], msg, translation, language, self._width()), self.settings["seconds"], msg.name)
+    def add(self, msg, translation, language=None, player=None):
+        """player: the real name, when the filter changed the one that is shown."""
+        self._show(lambda: draw(self.body, self.settings["style"], msg, translation, language, self._width()), self.settings["seconds"], player or msg.name)
 
     def _width(self):
         """Longest line: about a third of the screen the overlay is on."""

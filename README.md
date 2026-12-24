@@ -14,7 +14,8 @@ Runs entirely on your own PC: no Google, no AI service, no account.</p>
 - **Real-time translation** of the game chat, into any of 202 languages.
 - **Speaks your language.** The app itself is in English, German, Polish, Brazilian Portuguese, Russian and Turkish.
 - **Works offline.** The translation model runs on your processor. Your chat is not sent to a translation service.
-- **Knows gamer slang** in 17 languages, including Russian written in Latin letters, plus callouts, weapons and phrases like "2 on B, one low".
+- **Knows gamer slang** in 20 languages, including Russian written in Latin letters, plus callouts, weapons and phrases like "2 on B, one low".
+- **Understands dialects and sayings.** "Ka gjør du" (Norwegian), "ich ha kei Gäld" (Swiss) or "вешаешь лапшу" (Russian for "you're lying") come out as what they mean, not word for word. The lists cover the common words, not every local one.
   It comes out the way players say it in English, German, Polish, Portuguese, Russian and Turkish.
 - **Reply in their language.** Type in yours, and the translation is copied, ready to paste in the chat. Lines you use a lot are one key away.
 - **Mute players**, on your screen and on your stream, with one shortcut.
@@ -65,6 +66,7 @@ Closing the window keeps the app running next to the clock. Right-click its icon
 | Ctrl + Alt + F8 | Write a reply |
 | Ctrl + Alt + F9 | Show or hide the overlay |
 | Ctrl + Alt + F10 | Move the overlay |
+| Ctrl + Alt + F11 | Hide the chat from your stream |
 
 To change one, open **Settings > Shortcuts**, click it and press the new keys. Backspace switches it off, Esc cancels.
 
@@ -96,7 +98,7 @@ open an issue or a pull request. Leave words in curly brackets, such as `{keys}`
 
 ### Correcting a translation
 
-The **Text** page shows the last 200 messages since you started the app. If a translation is wrong, click **Edit** next to it and type a better one. The app uses yours
+The **Text** page shows the last 200 messages since you started the app. If a translation is wrong, click **Wrong?** next to it and type a better one. The app uses yours
 from then on. **My translations** lists them, and lets you remove them. The chat itself is not saved: it is gone when you close the app.
 
 If you do not know what a message means, click **Unsure**. It goes to the top of the list of phrases to translate later, under **Settings > Improve the translations**.
@@ -119,6 +121,17 @@ For lines you use a lot, open the reply window and press **F1** to **F8**: that 
 ### Muting
 
 Everyone who has written is on the **Text** page, under **Players**. Switch a player off to hide what they write.
+
+### Hide slurs and insults
+
+Puts *** in place of the words, in the translation, the original text and player names. It is off until you turn it on, separately for you and for your viewers:
+
+- **In the game:** open **Overlay**, then **Messages**, and choose **Slurs** or **Slurs, insults, swearing** next to **Hide slurs and insults**.
+- **On your stream:** the same choice is on the **Stream** page.
+
+It knows the common words in many languages, also written with digits or stars, but no filter catches everything. The **Text** and **Voice** pages still show everything.
+
+To mute players who keep doing it, choose a number of slurs next to **Mute automatically**, under **Overlay** and **Messages**. It counts for one match, and you can undo it under **Players** on the **Text** page.
 
 ### Voice chat (trial)
 
@@ -150,6 +163,8 @@ Voice chat can have its own box in the overlay, with its own place and look: ope
 
 **Leave languages out:** on the **Voice** page, click **Choose languages** next to **Languages to leave out** and tick as many as you like, for example your own. What is said in them is not translated or shown anywhere. Text chat stays as it is.
 
+**Heard wrong?** On the **Voice** page, click **Misheard** next to the line and type what was really said. The line is translated again, and the app corrects the same words from now on. This stays on your PC.
+
 **Discord:** switch on **Also listen to Discord** on the **Voice** page to translate a Discord call too, while CS2 runs. It hears everything Discord plays, also a stream you watch there, but not you. The processor has more to do when people talk in both.
 The app finds Discord and Vesktop by itself. If you use something else, open it and choose it next to the switch.
 
@@ -160,6 +175,8 @@ The app finds Discord and Vesktop by itself. If you use something else, open it 
 3. Move, resize, hide or delete it like any other source. To add it yourself: **Tools > Add CS2 chat translation to this scene**.
 
 **Choose what your viewers see.** On the **Stream** page, click **Text chat** or **Voice chat** next to **Show on stream** to leave it out or bring it back. That also works while you are live.
+
+**Something bad on screen?** Press Ctrl + Alt + F11, or click **Hide** next to **Hide the chat now** on the **Stream** page. Everything is gone from your stream at once, until you press it again.
 
 **Split text and voice.** Switch on **Voice chat in its own layer**. Within a few seconds OBS gets a second layer called **CS2 Voice Translation** in every scene that has the chat layer. Move, resize or hide each one in OBS.
 With **Same look as in the game** switched off, each has its own style: choose **Text chat** or **Voice chat** next to **Settings for**.
@@ -190,12 +207,14 @@ The app tells you when there is a new version. To look yourself, open **Settings
 | The test message works, but the chat does not | Check the game folder under **Settings > Advanced** |
 | A shortcut says "Used by another program" | Click it and press other keys |
 | The OBS layer is empty | Start this app, and wait for a chat message |
-| Some messages are not translated | Click **Edit** next to them on the **Text** page and add a translation |
+| Some messages are not translated | Click **Translate** next to them on the **Text** page and add a translation |
 | Something else | Click **Report** under **Settings > About**. It opens a form on GitHub with the app version and recent errors filled in, without chat messages or names |
 
 ## Improving the translations
 
 Slang lists are plain text files in [`cs2trans/slang`](cs2trans/slang), one for each language, and [`cs2trans/slang/said`](cs2trans/slang/said) has how players say things in languages other than English. Corrections from native speakers are very welcome: open an issue or a pull request.
+
+New and corrected slang reaches you once a day without a new version: the app downloads one small list from this page on GitHub. You can turn that off with **Settings > Improve the translations > Get new slang every day**.
 
 The app can send the phrases it did not understand by itself after a session, for an update. It asks first, and is off until you say yes: **Settings > Improve the translations > Send automatically after each session**.
 It sends the message, the languages, its own translation and the app version. No player names and nothing about you, and messages that seem to contain links, addresses or long numbers are left out.
@@ -203,6 +222,9 @@ It sends the message, the languages, its own translation and the app version. No
 You can also send them yourself: **Settings > Improve the translations > Send**. It opens a filled-in issue here on GitHub. You need a free
 account, and what you send is public, so look through it first. Nothing is sent until you submit it.
 How the lists work, and how to run or build the app yourself, is described in [docs/DEVELOPING.md](docs/DEVELOPING.md).
+
+**Help train our own translation model (off by default).** With **Settings > Improve the translations > Send chat and voice transcripts to train the model** the app collects the game chat and voice transcripts and sends them in after a session. They are used to train a custom model for translation and localization, and for nothing else.
+The app explains this first and only starts after you agree. No player names, nothing from Discord, and messages that seem to contain links, addresses or long numbers are left out. It is what you and other players wrote and said, and it cannot be taken out again once it is sent.
 
 ## Credits and licences
 

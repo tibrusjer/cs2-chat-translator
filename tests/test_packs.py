@@ -3,7 +3,7 @@ import json, re, sys, unittest
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from cs2trans.translator import LOOKALIKES, SLANG_DIR, WORD, Slang, Translator, fold, readable
+from cs2trans.translator import LOOKALIKES, SLANG_DIR, WORD, Slang, Translator, fold, readable, sentences
 
 EXPECT = {"siktir git lan": "fuck off", "knk": "bro", "vlw": "thanks", "xiter": "cheater", "spierdalaj": "fuck off", "chitero": "cheater",
           "hurensohn": "son of a bitch", "ta gueule": "shut the fuck up", "ajde idemo na b": "let's go B", "jdeme na b kluci": "let's go B",
@@ -52,6 +52,31 @@ class Packs(unittest.TestCase):
             with self.subTest(a): self.assertEqual(pack.plain(a), b)
         for a, b in {"все верно, это развод": "divorce", "вот почитайте админы как вы всех подряд баните": "bath", "galiba ikinci kez ban yiyince 7 gün veriyor": " eat"}.items():
             with self.subTest(a): self.assertNotIn(b, self.t.translate(a).lower())
+    def test_dialects(self):
+        for text, code, plain in (("ka gjør du, kor e dåkker", "nob_Latn", "hva gjør du, hvor er dere"), ("me må venta, dei kjeme bak oss", "nob_Latn", None), ("æ veit itj ka dem gjør", "nob_Latn", "jeg vet ikke hva dem gjør"),
+                                  ("a ved et hvor han er", "dan_Latn", "jeg ved ikke hvor han er"), ("ich ha kei gäld", "deu_Latn", "ich habe kein Geld"), ("i hob eam ned gsehn", "deu_Latn", None), ("nun ce sta nessuno", "ita_Latn", None),
+                                  ("mie en tiiä missä hää on", "fin_Latn", "minä en tiedä missä hän on"), ("chu pas capable, y'est ben trop bon", "fra_Latn", None), ("jo niy wiym kaj som", "pol_Latn", "ja nie wiem gdzie są")):
+            with self.subTest(text):
+                self.assertEqual(self.t.detect(text)[0], code)
+                if plain: self.assertEqual(self.t.packs[code].plain(text), plain)
+        turkish, spanish = self.t.packs["tur_Latn"], self.t.packs["spa_Latn"]
+        for pack, a, b in ((turkish, "bekle geliyom", "bekle geliyorum"), (turkish, "aksiyon milyon", "aksiyon milyon"), (spanish, "estoy cansao", "estoy cansado"), (spanish, "chao, que caos", "chao, que caos")):
+            with self.subTest(a): self.assertEqual(pack.plain(a), b)
+    def test_sayings_go_by_their_meaning(self):
+        for text, want in {"вешаешь лапшу": "stop lying to me", "когда рак на горе свистнет": "that will never happen", "моя хата скраю": "not my problem", "nie mój cyrk": "not my problem", "ist mir wurst": "I don't care"}.items():
+            with self.subTest(text): self.assertEqual(self.t.translate(text), want)
+        self.assertIn("developers", self.t.translate("как связаться с разрабами").lower())
+    def test_every_sentence_is_translated(self):
+        for text, parts in {"я на б. где бомба? я не вижу врага": 3, "да. я иду": 1, "ок": 1, "жду 2.5 минуты": 1, "你好。我在这里。": 2}.items():
+            with self.subTest(text): self.assertEqual(len(sentences(text)), parts)
+        out = self.t.translate("انت بتعمل ايه؟ مش شايف حد").lower(); self.assertIn("doing", out); self.assertIn("see", out)
+    def test_reported_by_users(self):
+        for text in ("geez", "ohh shit", "trashkids", "cumback", "pewpew", "infuenza, no voice, sorry", "imma rush squeaqy, no nade please", "ghar cheater", "kick cheater ghar", "ghar reported", "yep ı am cihat", "#SomePeopleJustCantHandleGettingOwnedByAScout"):
+            with self.subTest(text): self.assertIsNone(self.t.translate(text)); self.assertIsNone(self.t.doubt)
+        for text in ("fpd clb", "gurbla frintok"):  # still asked about
+            with self.subTest(text): self.assertIsNone(self.t.translate(text)); self.assertTrue(self.t.doubt)
+        for text, want in {"alooo": "hello", "rampa gel": "come to ramp", "tygrysica": "tigress", "HAYIRLI CUMALAR": "have a blessed Friday"}.items():
+            with self.subTest(text): self.assertEqual(self.t.translate(text), want)
     def test_no_conflicts(self):
         seen = {}
         for f in SLANG_DIR.glob("*.json"):

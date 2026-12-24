@@ -14,7 +14,8 @@ Läuft komplett auf deinem PC: kein Google, kein KI-Dienst, kein Konto.</p>
 - **Übersetzung in Echtzeit**, in jede von 202 Sprachen.
 - **Spricht deine Sprache.** Die App gibt es auf Englisch, Deutsch, Polnisch, brasilianischem Portugiesisch, Russisch und Türkisch.
 - **Funktioniert offline.** Das Übersetzungsmodell läuft auf deinem Prozessor. Dein Chat geht an keinen Übersetzungsdienst.
-- **Kennt Gamer-Slang** in 17 Sprachen, auch Russisch in lateinischen Buchstaben, dazu Callouts, Waffen und Sätze wie „2 auf B, einer low“.
+- **Kennt Gamer-Slang** in 20 Sprachen, auch Russisch in lateinischen Buchstaben, dazu Callouts, Waffen und Sätze wie „2 auf B, einer low“.
+- **Versteht Dialekte und Redewendungen.** „Ka gjør du“ (Norwegisch), „ich ha kei Gäld“ (Schweizerdeutsch) oder „вешаешь лапшу“ (Russisch für „du lügst“) werden nach ihrem Sinn übersetzt, nicht Wort für Wort. Die Listen enthalten die häufigen Wörter, nicht jedes örtliche.
   Auf Englisch, Deutsch, Polnisch, Portugiesisch, Russisch und Türkisch klingt es so, wie Spieler es sagen.
 - **Antworte in ihrer Sprache.** Schreib in deiner; die Übersetzung wird kopiert und kann in den Chat eingefügt werden. Oft gebrauchte Sätze liegen auf einer Taste.
 - **Spieler stummschalten**, auf deinem Bildschirm und im Stream, mit einem Tastenkürzel.
@@ -64,6 +65,7 @@ Wenn du das Fenster schließt, läuft die App neben der Uhr weiter. Zum Beenden 
 | Strg + Alt + F8 | Antwort schreiben |
 | Strg + Alt + F9 | Overlay ein- oder ausblenden |
 | Strg + Alt + F10 | Overlay verschieben |
+| Strg + Alt + F11 | Chat im Stream ausblenden |
 
 Zum Ändern öffne **Einstellungen > Tastenkürzel**, klicke darauf und drücke die neuen Tasten. Rücktaste schaltet es ab, Esc bricht ab.
 
@@ -95,7 +97,7 @@ Die Texte liegen in [`cs2trans/ui`](../cs2trans/ui), eine Datei pro Sprache, lin
 
 ### Übersetzungen korrigieren
 
-Die Seite **Text** zeigt die letzten 200 Nachrichten seit dem Start der App. Ist eine Übersetzung falsch, klicke daneben auf **Bearbeiten** und schreib eine bessere. Die App nutzt ab dann deine.
+Die Seite **Text** zeigt die letzten 200 Nachrichten seit dem Start der App. Ist eine Übersetzung falsch, klicke daneben auf **Falsch?** und schreib eine bessere. Die App nutzt ab dann deine.
 **Meine Übersetzungen** listet sie auf, dort kannst du sie auch entfernen. Der Chat selbst wird nicht gespeichert: Er ist weg, wenn du die App schließt.
 
 Weißt du nicht, was eine Nachricht bedeutet, klicke auf **Unsicher**. Sie kommt ganz oben auf die Liste der später zu übersetzenden Sätze unter **Einstellungen > Übersetzungen verbessern**. Ein zweiter Klick nimmt sie zurück.
@@ -117,6 +119,17 @@ Für oft gebrauchte Sätze öffne das Antwortfenster und drücke **F1** bis **F8
 ### Stummschalten
 
 Alle, die geschrieben haben, stehen auf der Seite **Text** unter **Spieler**. Schalte einen Spieler aus, um seine Nachrichten zu verbergen.
+
+### Hass und Beleidigungen ausblenden
+
+Setzt *** an die Stelle der Wörter: in der Übersetzung, im Originaltext und in Spielernamen. Das ist aus, bis du es einschaltest, getrennt für dich und für deine Zuschauer:
+
+- **Im Spiel:** Öffne **Overlay**, dann **Nachrichten**, und wähle neben **Hass und Beleidigungen ausblenden** **Hasswörter** oder **Hass, Beleidigung, Fluch**.
+- **Im Stream:** Dieselbe Auswahl gibt es auf der Seite **Stream**.
+
+Der Filter kennt die üblichen Wörter in vielen Sprachen, auch mit Ziffern oder Sternchen geschrieben, aber kein Filter erwischt alles. Die Seiten **Text** und **Voice** zeigen weiterhin alles.
+
+Um Spieler stummzuschalten, die nicht aufhören, wähle unter **Overlay** und **Nachrichten** neben **Automatisch stummschalten** eine Anzahl Hasswörter. Sie zählt für ein Match, und du kannst es auf der Seite **Text** unter **Spieler** rückgängig machen.
 
 ### Sprachchat (Test)
 
@@ -148,6 +161,8 @@ Der Sprachchat kann im Overlay einen eigenen Kasten mit eigenem Platz und Ausseh
 
 **Sprachen weglassen:** Klicke auf der Seite **Voice** neben **Sprachen weglassen** auf **Sprachen wählen** und hake so viele an, wie du willst, zum Beispiel deine eigene. Was darin gesagt wird, wird nirgends übersetzt oder gezeigt. Der Textchat bleibt, wie er ist.
 
+**Falsch gehört?** Klicke auf der Seite **Voice** neben der Zeile auf **Falsch verstanden** und schreib, was wirklich gesagt wurde. Die Zeile wird neu übersetzt, und die App verbessert dieselben Wörter ab jetzt. Das bleibt auf deinem PC.
+
 **Discord:** Schalte auf der Seite **Voice** **Auch Discord zuhören** ein, um auch einen Discord-Anruf zu übersetzen, solange CS2 läuft. Die App hört alles, was Discord abspielt, auch einen Stream, den du dort ansiehst, aber nicht dich. Der Prozessor hat mehr zu tun, wenn in beiden gesprochen wird.
 Die App findet Discord und Vesktop selbst. Nutzt du etwas anderes, öffne es und wähle es neben dem Schalter aus.
 
@@ -158,6 +173,8 @@ Die App findet Discord und Vesktop selbst. Nutzt du etwas anderes, öffne es und
 3. Verschiebe, skaliere, verstecke oder lösche sie wie jede andere Quelle. Selbst hinzufügen: **Tools > Add CS2 chat translation to this scene**.
 
 **Wähle, was deine Zuschauer sehen.** Klicke auf der Seite **Stream** neben **Im Stream zeigen** auf **Textchat** oder **Sprachchat**, um es wegzulassen oder zurückzuholen. Das geht auch, während du live bist.
+
+**Etwas Schlimmes im Bild?** Drücke Strg + Alt + F11 oder klicke auf der Seite **Stream** neben **Chat sofort ausblenden** auf **Ausblenden**. Alles verschwindet sofort aus deinem Stream, bis du noch einmal drückst.
 
 **Text und Sprache trennen.** Schalte **Sprachchat in eigener Ebene** ein. Nach wenigen Sekunden hat OBS in jeder Szene mit der Chat-Ebene eine zweite Ebene namens **CS2 Voice Translation**. Verschiebe, skaliere oder verstecke jede in OBS.
 Ist **Gleiches Aussehen wie im Spiel** aus, hat jede ihren eigenen Stil: Wähle neben **Einstellungen für** **Textchat** oder **Sprachchat**.
@@ -188,12 +205,14 @@ Die App meldet neue Versionen. Selbst nachsehen kannst du unter **Einstellungen*
 | Die Testnachricht geht, der Chat nicht | Prüfe den Spielordner unter **Einstellungen > Erweitert** |
 | Bei einem Tastenkürzel steht „Von anderem Programm belegt“ | Klicke darauf und drücke andere Tasten |
 | Die Ebene in OBS ist leer | Starte diese App und warte auf eine Chatnachricht |
-| Manche Nachrichten werden nicht übersetzt | Klicke auf der Seite **Text** daneben auf **Bearbeiten** und schreib eine Übersetzung |
+| Manche Nachrichten werden nicht übersetzt | Klicke auf der Seite **Text** daneben auf **Übersetzen** und schreib eine Übersetzung |
 | Etwas anderes | Klicke auf **Melden** unter **Einstellungen > Info**. Es öffnet sich ein Formular auf GitHub mit der App-Version und den letzten Fehlern, ohne Chatnachrichten oder Namen |
 
 ## Übersetzungen verbessern
 
 Die Slang-Listen sind einfache Textdateien in [`cs2trans/slang`](../cs2trans/slang), eine pro Sprache. In [`cs2trans/slang/said`](../cs2trans/slang/said) steht, wie Spieler es in anderen Sprachen als Englisch sagen. Korrekturen von Muttersprachlern sind sehr willkommen: öffne ein Issue oder einen Pull Request.
+
+Neuer und korrigierter Slang kommt einmal am Tag ohne neue Version zu dir: Die App lädt eine kleine Liste von dieser Seite auf GitHub. Ausschalten kannst du das mit **Einstellungen > Übersetzungen verbessern > Täglich neuen Slang holen**.
 
 Die App kann Sätze, die sie nicht verstanden hat, nach einer Sitzung selbst schicken, damit sie in ein Update kommen. Sie fragt vorher und tut es erst, wenn du zustimmst: **Einstellungen > Übersetzungen verbessern > Nach jeder Sitzung automatisch senden**.
 Gesendet werden die Nachricht, die Sprachen, die eigene Übersetzung und die App-Version. Keine Spielernamen und nichts über dich; Nachrichten, die Links, Adressen oder lange Zahlen zu enthalten scheinen, werden ausgelassen.
@@ -201,6 +220,9 @@ Gesendet werden die Nachricht, die Sprachen, die eigene Übersetzung und die App
 Du kannst sie auch selbst schicken: **Einstellungen > Übersetzungen verbessern > Senden**. Das öffnet hier auf GitHub ein ausgefülltes Issue. Du brauchst ein kostenloses Konto,
 und was du schickst, ist öffentlich, also sieh es dir vorher an. Gesendet wird erst, wenn du es abschickst.
 Wie die Listen funktionieren und wie du die App selbst startest oder baust, steht in [DEVELOPING.md](DEVELOPING.md) (Englisch).
+
+**Hilf mit, unser eigenes Übersetzungsmodell zu trainieren (standardmäßig aus).** Mit **Einstellungen > Übersetzungen verbessern > Chat und Sprachchat-Mitschriften zum Trainieren des Modells senden** sammelt die App den Spielchat und Mitschriften des Sprachchats und sendet sie nach einer Sitzung. Damit wird ein eigenes Modell für Übersetzung und Lokalisierung trainiert, sonst nichts.
+Die App erklärt das vorher und beginnt erst, wenn du zustimmst. Keine Spielernamen, nichts aus Discord, und Nachrichten, die Links, Adressen oder lange Zahlen zu enthalten scheinen, werden ausgelassen. Es ist, was du und andere Spieler geschrieben und gesagt haben, und lässt sich nach dem Senden nicht mehr entfernen.
 
 ## Danksagung und Lizenzen
 

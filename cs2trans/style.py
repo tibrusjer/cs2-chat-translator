@@ -215,6 +215,18 @@ def choose_box(parent, chosen, show):
         ttk.Radiobutton(side, text=shown, value=value, variable=chosen, style="Choice.TRadiobutton", command=show).pack(side="left", padx=(round(8 * parent._root().k) if value == "voice" else 0, 0))
 
 
+def filter_row(card, settings, key, chosen):
+    """The filter for slurs and insults. key: "filter" or "obs_filter"."""
+    names = {"": mark("Off"), "slurs": mark("Slurs"), "all": mark("Slurs, insults, swearing")}
+    about = t("In the overlay and the chat window.") if key == "filter" else t("For your viewers.")
+    v = tk.StringVar(card.box, value=settings[key])
+    pick = Pick(card.row(t("Hide slurs and insults"), about, t("Puts *** in place of the words, in the translation, the original text and player names. Slurs: also telling someone to kill themselves. "
+                                                             "It knows the common words in many languages, but no filter catches everything. The Text and Voice pages in the app still show everything.")),
+                v, ["", "slurs", "all"], lambda level: chosen(key, level), width=26, label=lambda level: t(names[level]))
+    pick.pack()
+    return pick
+
+
 LOOKS = (("look", mark("Look")), ("messages", mark("Messages")), ("colours", mark("Colours")))
 
 
@@ -289,7 +301,7 @@ class OverlayPage(Live):
 class StreamLook(Live):
     """The stream looks the same as the game, or has a style of its own. Its controls only show while they are used."""
 
-    def __init__(self, page, card, settings, changed, refresh):
+    def __init__(self, page, card, settings, changed, refresh, set_filter):
         """refresh: brings the installed plugin up to date."""
         super().__init__(page, changed)
         self.refresh = refresh
@@ -301,6 +313,7 @@ class StreamLook(Live):
         for key, shown in (("obs_text", t("Text chat")), ("obs_voice", t("Voice chat"))):
             v = self.kinds[key] = tk.BooleanVar(page, value=settings[key])
             ttk.Checkbutton(side, text=shown, variable=v, style="Choice.TRadiobutton", command=self.toggle_kinds).pack(side="left", padx=(round(8 * k) if key == "obs_voice" else 0, 0))
+        self.filter = filter_row(card, settings, "obs_filter", set_filter)
         self.split = tk.BooleanVar(page, value=settings["obs_split"])
         ttk.Checkbutton(card.row(t("Voice chat in its own layer"), t("With its own place and look."), t("Off: one layer in OBS shows text and voice chat together. On: the plugin adds a second layer called \"CS2 Voice Translation\" to every scene that has the chat layer. "
                                                                                                          "You can move, resize or hide each one in OBS. Switched off again, the second layer stays but is empty.")),

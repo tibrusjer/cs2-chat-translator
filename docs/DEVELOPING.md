@@ -18,7 +18,9 @@ The files in `cs2trans/slang` have these parts:
 - `phrases` match a whole message.
 - `words` replace slang inside a sentence before the model sees it.
 - `markers` are words that give the language away.
-- `words` with a space in them, like `вак лайф`, match a whole expression.
+- `words` with a space in them, like `вак лайф`, match a whole expression (up to four words). Sayings and dialect go here: write the ordinary word of the same language on the right.
+- `words` that start with `*`, like `"*iyom": "*iyorum"`, change the ending of a word.
+- The first phrase with a meaning is also what a reply in that language uses, so put a normal one first.
 - `latin` (Russian only) lists Russian words typed in Latin letters.
 
 Phrases can be patterns: `"{n} на {p}": "{n} at {p}"` covers every number and place. `{n}` is a number, `{p}` a place and `{w}` a weapon. Names used in every
@@ -51,3 +53,8 @@ Run each file in `tests`, for example:
 | `installer` | Builds the installer and the portable version, see [RELEASING.md](../RELEASING.md) |
 | `server` | Receives unknown phrases from users who agree to send them, see [its README](../server/README.md) |
 | `tools` | Used for making the slang lists |
+
+## Slang that updates itself
+
+`cs2trans/lists.py` fetches `lists/news.json` once a day and lays it over the lists that came with the app (`lists.read`). `tools/news.py` makes that file from the difference with the first version that could read it.
+The file is checked entry by entry, and if anything in it does not fit, the app uses its own lists.

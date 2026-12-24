@@ -14,7 +14,8 @@ Działa w całości na twoim komputerze: bez Google, bez usług AI, bez konta.</
 - **Tłumaczenie w czasie rzeczywistym** na dowolny z 202 języków.
 - **Mówi w twoim języku.** Aplikacja jest po angielsku, niemiecku, polsku, portugalsku (Brazylia), rosyjsku i turecku.
 - **Działa offline.** Model tłumaczący pracuje na twoim procesorze. Czat nie trafia do żadnej usługi tłumaczeniowej.
-- **Zna slang graczy** w 17 językach, także rosyjski pisany łacinką, a do tego pozycje, broń i zwroty w stylu „2 na B, jeden mało HP”.
+- **Zna slang graczy** w 20 językach, także rosyjski pisany łacinką, a do tego pozycje, broń i zwroty w stylu „2 na B, jeden mało HP”.
+- **Rozumie dialekty i powiedzenia.** „Ka gjør du” (norweski), „ich ha kei Gäld” (szwajcarski niemiecki) czy „вешаешь лапшу” (po rosyjsku „kłamiesz”) są tłumaczone według znaczenia, a nie słowo po słowie. Listy obejmują częste słowa, nie każde lokalne.
   Po angielsku, niemiecku, polsku, portugalsku, rosyjsku i turecku brzmi to tak, jak mówią gracze.
 - **Odpowiadaj w ich języku.** Piszesz w swoim, a tłumaczenie jest kopiowane, gotowe do wklejenia na czacie. Częste teksty masz pod jednym klawiszem.
 - **Wyciszanie graczy** na ekranie i na streamie, jednym skrótem.
@@ -64,6 +65,7 @@ Po zamknięciu okna aplikacja działa dalej obok zegara. Aby ją zakończyć, kl
 | Ctrl + Alt + F8 | Napisz odpowiedź |
 | Ctrl + Alt + F9 | Pokaż lub ukryj nakładkę |
 | Ctrl + Alt + F10 | Przesuń nakładkę |
+| Ctrl + Alt + F11 | Ukryj czat na streamie |
 
 Aby zmienić skrót, otwórz **Ustawienia > Skróty klawiszowe**, kliknij go i naciśnij nowe klawisze. Backspace go wyłącza, Esc anuluje.
 
@@ -95,7 +97,7 @@ otwórz issue albo pull request. Słowa w nawiasach klamrowych, takie jak `{keys
 
 ### Poprawianie tłumaczenia
 
-Strona **Tekst** pokazuje ostatnie 200 wiadomości od uruchomienia aplikacji. Jeśli tłumaczenie jest złe, kliknij obok **Edytuj** i wpisz lepsze. Od tej pory aplikacja używa twojego.
+Strona **Tekst** pokazuje ostatnie 200 wiadomości od uruchomienia aplikacji. Jeśli tłumaczenie jest złe, kliknij obok **Błędne?** i wpisz lepsze. Od tej pory aplikacja używa twojego.
 Lista jest w **Moje tłumaczenia**, tam możesz je też usunąć. Sam czat nie jest zapisywany: znika po zamknięciu aplikacji.
 
 Jeśli nie wiesz, co znaczy wiadomość, kliknij **Niepewne**. Trafi na początek listy zwrotów do późniejszego przetłumaczenia w **Ustawienia > Ulepszanie tłumaczeń**. Drugie kliknięcie to cofa.
@@ -117,6 +119,17 @@ Dla częstych tekstów otwórz okno odpowiedzi i naciśnij **F1** do **F8**: tek
 ### Wyciszanie
 
 Wszyscy, którzy coś napisali, są na stronie **Tekst** w zakładce **Gracze**. Wyłącz gracza, aby ukryć to, co pisze.
+
+### Ukrywanie wyzwisk i obelg
+
+Wstawia *** zamiast tych słów: w tłumaczeniu, w oryginale i w nazwach graczy. Jest wyłączone, dopóki tego nie włączysz, osobno dla ciebie i dla widzów:
+
+- **W grze:** otwórz **Nakładka**, potem **Wiadomości**, i wybierz **Mowa nienawiści** lub **Obelgi i wulgaryzmy** obok **Ukryj wyzwiska i obelgi**.
+- **Na streamie:** ten sam wybór jest na stronie **Stream**.
+
+Filtr zna popularne słowa w wielu językach, także pisane z cyframi lub gwiazdkami, ale żaden filtr nie wyłapie wszystkiego. Strony **Tekst** i **Głos** nadal pokazują wszystko.
+
+Aby wyciszać graczy, którzy nie przestają, wybierz liczbę obok **Wyciszaj automatycznie** w **Nakładka** i **Wiadomości**. Liczy się w jednym meczu, a cofniesz to w części **Gracze** na stronie **Tekst**.
 
 ### Czat głosowy (próba)
 
@@ -148,6 +161,8 @@ Czat głosowy może mieć w nakładce osobne pole z własnym miejscem i wygląde
 
 **Pomijanie języków:** na stronie **Głos** kliknij **Wybierz języki** obok **Pomijane języki** i zaznacz dowolną liczbę, na przykład swój własny. To, co w nich powiedziano, nie jest nigdzie tłumaczone ani pokazywane. Czat tekstowy zostaje bez zmian.
 
+**Źle usłyszane?** Na stronie **Głos** kliknij **Źle usłyszane** obok wiersza i napisz, co naprawdę powiedziano. Wiersz zostanie przetłumaczony ponownie, a aplikacja od teraz poprawia te same słowa. To zostaje na twoim komputerze.
+
 **Discord:** włącz **Słuchaj też Discorda** na stronie **Głos**, aby tłumaczyć też rozmowę na Discordzie, gdy działa CS2. Aplikacja słyszy wszystko, co odtwarza Discord, także oglądany tam stream, ale nie ciebie. Procesor ma więcej pracy, gdy mówią i tu, i tu.
 Aplikacja sama znajduje Discorda i Vesktop. Jeśli używasz czegoś innego, otwórz to i wybierz obok przełącznika.
 
@@ -158,6 +173,8 @@ Aplikacja sama znajduje Discorda i Vesktop. Jeśli używasz czegoś innego, otw�
 3. Przesuwaj ją, skaluj, ukrywaj lub usuwaj jak każde inne źródło. Ręcznie dodasz ją przez **Tools > Add CS2 chat translation to this scene**.
 
 **Wybierz, co widzą widzowie.** Na stronie **Stream** kliknij **Czat tekstowy** lub **Czat głosowy** obok **Pokaż na streamie**, aby to ukryć albo przywrócić. Działa to także w trakcie streamu.
+
+**Coś złego na ekranie?** Naciśnij Ctrl + Alt + F11 albo kliknij **Ukryj** obok **Ukryj czat teraz** na stronie **Stream**. Wszystko od razu znika ze streamu, dopóki nie naciśniesz ponownie.
 
 **Rozdziel tekst i głos.** Włącz **Czat głosowy w osobnej warstwie**. Po kilku sekundach OBS dostanie drugą warstwę **CS2 Voice Translation** w każdej scenie, która ma warstwę czatu. Każdą możesz w OBS przesuwać, skalować i ukrywać.
 Gdy **Taki sam wygląd jak w grze** jest wyłączone, każda ma własny styl: wybierz **Czat tekstowy** lub **Czat głosowy** obok **Ustawienia dla**.
@@ -188,12 +205,14 @@ Aplikacja powie, gdy pojawi się nowa wersja. Aby sprawdzić samodzielnie, otwó
 | Wiadomość testowa działa, a czat nie | Sprawdź folder gry w **Ustawienia > Zaawansowane** |
 | Przy skrócie widać „Używany przez inny program” | Kliknij go i naciśnij inne klawisze |
 | Warstwa w OBS jest pusta | Uruchom tę aplikację i poczekaj na wiadomość na czacie |
-| Niektóre wiadomości nie są tłumaczone | Kliknij obok nich **Edytuj** na stronie **Tekst** i dodaj tłumaczenie |
+| Niektóre wiadomości nie są tłumaczone | Kliknij obok nich **Przetłumacz** na stronie **Tekst** i dodaj tłumaczenie |
 | Coś innego | Kliknij **Zgłoś** w **Ustawienia > O aplikacji**. Otworzy się formularz na GitHubie z wersją aplikacji i ostatnimi błędami, bez wiadomości z czatu i nicków |
 
 ## Ulepszanie tłumaczeń
 
 Listy slangu to zwykłe pliki tekstowe w [`cs2trans/slang`](../cs2trans/slang), po jednym na język, a w [`cs2trans/slang/said`](../cs2trans/slang/said) jest to, jak gracze mówią w językach innych niż angielski. Poprawki od rodzimych użytkowników są bardzo mile widziane: otwórz issue albo pull request.
+
+Nowy i poprawiony slang trafia do ciebie raz dziennie bez nowej wersji: aplikacja pobiera jedną małą listę z tej strony na GitHubie. Możesz to wyłączyć: **Ustawienia > Ulepszanie tłumaczeń > Codziennie pobieraj nowy slang**.
 
 Aplikacja może po sesji sama wysyłać zwroty, których nie zrozumiała, aby trafiły do aktualizacji. Najpierw pyta i robi to dopiero za twoją zgodą: **Ustawienia > Ulepszanie tłumaczeń > Wysyłaj automatycznie po każdej sesji**.
 Wysyła wiadomość, języki, własne tłumaczenie i wersję aplikacji. Żadnych nazw graczy ani niczego o tobie; wiadomości, które wyglądają, jakby zawierały linki, adresy lub długie numery, są pomijane.
@@ -201,6 +220,9 @@ Wysyła wiadomość, języki, własne tłumaczenie i wersję aplikacji. Żadnych
 Możesz też wysłać je samodzielnie: **Ustawienia > Ulepszanie tłumaczeń > Wyślij**. Otworzy się wypełnione issue tutaj na GitHubie. Potrzebujesz darmowego
 konta, a to, co wyślesz, jest publiczne, więc najpierw to przejrzyj. Nic nie jest wysyłane, dopóki tego nie zatwierdzisz.
 Jak działają listy oraz jak samodzielnie uruchomić lub zbudować aplikację, opisuje [DEVELOPING.md](DEVELOPING.md) (po angielsku).
+
+**Pomóż trenować nasz własny model tłumaczenia (domyślnie wyłączone).** Dzięki **Ustawienia > Ulepszanie tłumaczeń > Wysyłaj czat i zapisy rozmów głosowych do trenowania modelu** aplikacja zbiera czat gry i zapisy rozmów głosowych i wysyła je po sesji. Służą do trenowania własnego modelu do tłumaczenia i lokalizacji i do niczego innego.
+Aplikacja najpierw to wyjaśnia i zaczyna dopiero po twojej zgodzie. Bez nicków graczy, bez niczego z Discorda; wiadomości, które wyglądają, jakby zawierały linki, adresy lub długie liczby, są pomijane. To słowa twoje i innych graczy, a po wysłaniu nie da się ich usunąć.
 
 ## Autorzy i licencje
 

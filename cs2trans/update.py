@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -45,6 +46,18 @@ def _open(url):
     if not isinstance(url, str) or not url.startswith(("https://", "http://127.0.0.1:")):
         raise OSError(f"Refused non-HTTPS update URL: {url}")
     return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "CS2ChatTranslator", "Accept": "application/vnd.github+json" if url.startswith(API) else "*/*"}), timeout=20)
+
+
+def try_again(error):
+    """GitHub answers 60 questions an hour for each internet address. When that is why it refused: the time from when it answers again, like "18:55", else ""."""
+    if not isinstance(error, urllib.error.HTTPError) or error.code not in (403, 429):
+        return ""
+    try:
+        if error.headers.get("X-RateLimit-Remaining") == "0":
+            return time.strftime("%H:%M", time.localtime(int(error.headers["X-RateLimit-Reset"]) + 60))  # the minute after
+        return time.strftime("%H:%M", time.localtime(time.time() + int(error.headers["Retry-After"]) + 60))
+    except (TypeError, ValueError, OverflowError, OSError):
+        return ""
 
 
 def check():

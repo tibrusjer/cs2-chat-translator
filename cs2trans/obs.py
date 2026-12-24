@@ -4,6 +4,7 @@ import os
 import time
 from pathlib import Path
 
+from . import rude
 from .paths import ROOT
 from .style import TEAMS
 
@@ -53,19 +54,32 @@ def remove():
 class Feed:
     def __init__(self, settings, screen_height):
         self.settings, self.screen_height, self.messages = settings, screen_height, []
+        self.hidden = False  # the streamer wants everything gone, now
 
-    def add(self, msg, translation, language):
+    def add(self, msg, translation, language, spoken=None):
+        """language: as it is shown. spoken: its English name, for the filter."""
+        if self.hidden:
+            return
         self.messages = self.messages[-39:] + [{"time": time.time(), "channel": msg.channel, "name": msg.name, "language": language,
-                                                "text": translation or msg.text, "original": msg.text if translation else None}]
+                                                "text": translation or msg.text, "original": msg.text if translation else None, "spoken": spoken, "target": self.settings["language"]}]
         self.write()
 
     def drop(self, player):
         self.messages = [m for m in self.messages if m["name"] != player]
         self.write()
 
+    def hide(self, on):
+        """What was there does not come back afterwards."""
+        self.hidden = on
+        self.clear()
+
     def clear(self):
         self.messages = []
         self.write()
+
+    def for_viewers(self, m):
+        name, text, translation = rude.clean(self.settings["obs_filter"], m["name"], m["original"] or m["text"], m["text"] if m["original"] else None, m["spoken"], m["target"])
+        return {**{k: v for k, v in m.items() if k not in ("spoken", "target")}, "name": name, "text": translation or text, "original": text if translation else None}
 
     def write(self):
         if not installed():
@@ -74,7 +88,7 @@ class Feed:
         text = s["style" if s["obs_same"] else "obs_style"]
         voice = s["obs_voice_style"] if not s["obs_same"] else s["voice_style"] if s["voice_apart"] else text
         look = lambda style: {**style, "size": style["size"] * 96 / 72 / self.screen_height * 1.4 / HEIGHT}  # streams are watched smaller than you play
-        shown = [m for m in self.messages if s["obs_voice" if m["channel"] == "VOICE" else "obs_text"]]
+        shown = [self.for_viewers(m) for m in self.messages if s["obs_voice" if m["channel"] == "VOICE" else "obs_text"]]
         data = {"seconds": s["seconds"], "max_lines": s["max_lines"], "messages": shown, "teams": TEAMS, "split": s["obs_split"], "style": look(text), "voice_style": look(voice)}
         split = PLUGIN / "data" / SPLIT
         try:

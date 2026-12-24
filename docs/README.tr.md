@@ -14,7 +14,8 @@ Tamamen kendi bilgisayarında çalışır: Google yok, yapay zekâ servisi yok, 
 - Oyun sohbetini 202 dilden herhangi birine **gerçek zamanlı çevirir**.
 - **Senin dilini konuşur.** Uygulama İngilizce, Almanca, Lehçe, Brezilya Portekizcesi, Rusça ve Türkçedir.
 - **Çevrimdışı çalışır.** Çeviri modeli işlemcinde çalışır. Sohbetin hiçbir çeviri servisine gönderilmez.
-- 17 dilde **oyuncu argosunu bilir**, Latin harfleriyle yazılan Rusça dahil. Ayrıca bölgeleri, silahları ve "B'de 2 kişi, birinin canı az" gibi cümleleri de tanır.
+- 20 dilde **oyuncu argosunu bilir**, Latin harfleriyle yazılan Rusça dahil. Ayrıca bölgeleri, silahları ve "B'de 2 kişi, birinin canı az" gibi cümleleri de tanır.
+- **Ağızları ve deyimleri anlar.** "Ka gjør du" (Norveççe), "ich ha kei Gäld" (İsviçre Almancası) ya da "вешаешь лапшу" (Rusça "yalan söylüyorsun") kelime kelime değil, anlamına göre çevrilir. Listelerde yaygın kelimeler var, her yöresel kelime yok.
   İngilizce, Almanca, Lehçe, Portekizce, Rusça ve Türkçede oyuncuların söylediği gibi çıkar.
 - **Onların dilinde yanıtla.** Kendi dilinde yaz, çeviri kopyalanır ve sohbete yapıştırılmaya hazır olur. Sık kullandığın cümleler tek tuş uzağında.
 - **Oyuncuları sustur**: ekranında ve yayınında, tek kısayolla.
@@ -64,6 +65,7 @@ Pencereyi kapatınca uygulama saatin yanında çalışmaya devam eder. Çıkmak 
 | Ctrl + Alt + F8 | Yanıt yazar |
 | Ctrl + Alt + F9 | Overlay'i gösterir veya gizler |
 | Ctrl + Alt + F10 | Overlay'i taşır |
+| Ctrl + Alt + F11 | Sohbeti yayından gizle |
 
 Değiştirmek için **Ayarlar > Kısayollar** bölümünü aç, kısayola tıkla ve yeni tuşlara bas. Backspace kapatır, Esc iptal eder.
 
@@ -95,7 +97,7 @@ bir issue ya da pull request aç. `{keys}` gibi süslü parantez içindeki sözc
 
 ### Çeviriyi düzeltmek
 
-**Metin** sayfası, uygulamayı açtığından beri gelen son 200 mesajı gösterir. Bir çeviri yanlışsa yanındaki **Düzenle** bağlantısına tıkla ve daha iyisini yaz. Uygulama artık seninkini kullanır.
+**Metin** sayfası, uygulamayı açtığından beri gelen son 200 mesajı gösterir. Bir çeviri yanlışsa yanındaki **Yanlış mı?** bağlantısına tıkla ve daha iyisini yaz. Uygulama artık seninkini kullanır.
 Hepsi **Çevirilerim** altında listelenir, oradan silebilirsin de. Sohbetin kendisi kaydedilmez: uygulamayı kapatınca silinir.
 
 Bir mesajın ne anlama geldiğini bilmiyorsan **Emin değilim** bağlantısına tıkla. Mesaj, **Ayarlar > Çevirileri geliştirme** altındaki daha sonra çevrilecekler listesinin başına geçer. Geri almak için yeniden tıkla.
@@ -117,6 +119,17 @@ Sık kullandığın cümleler için yanıt penceresini aç ve **F1** ile **F8** 
 ### Susturmak
 
 Yazan herkes **Metin** sayfasında, **Oyuncular** altındadır. Yazdıklarını gizlemek için oyuncuyu kapat.
+
+### Nefret ve hakaretleri gizle
+
+Çeviride, asıl metinde ve oyuncu adlarında bu kelimelerin yerine *** koyar. Sen açana kadar kapalıdır; senin için ve izleyicilerin için ayrı ayrı açılır:
+
+- **Oyunda:** **Overlay** sayfasını, sonra **Mesajlar** bölümünü aç ve **Nefret ve hakaretleri gizle** yanında **Nefret sözleri** ya da **Nefret, hakaret, küfür** seç.
+- **Yayında:** aynı seçim **Yayın** sayfasındadır.
+
+Filtre, rakam veya yıldızla yazılanlar dahil birçok dildeki yaygın kelimeleri tanır, ama hiçbir filtre her şeyi yakalayamaz. **Metin** ve **Ses** sayfaları her şeyi göstermeye devam eder.
+
+Vazgeçmeyen oyuncuları susturmak için **Overlay** sayfasında, **Mesajlar** altında **Otomatik sustur** yanında bir sayı seç. Bir maç için sayılır; **Metin** sayfasında **Oyuncular** altında geri alabilirsin.
 
 ### Sesli sohbet (deneme)
 
@@ -148,6 +161,8 @@ Sesli sohbetin overlay'de kendi yeri ve görünümü olan ayrı bir kutusu olabi
 
 **Dilleri gizle:** **Ses** sayfasında **Gösterilmeyecek diller** yanındaki **Dilleri seç** düğmesine tıkla ve istediğin kadarını işaretle, örneğin kendi dilini. Bu dillerde söylenenler hiçbir yerde çevrilmez ve gösterilmez. Yazılı sohbet aynı kalır.
 
+**Yanlış mı duyuldu?** **Ses** sayfasında satırın yanındaki **Yanlış duyuldu** bağlantısına tıkla ve gerçekte ne söylendiğini yaz. Satır yeniden çevrilir ve uygulama bundan sonra aynı kelimeleri düzeltir. Bu, bilgisayarında kalır.
+
 **Discord:** CS2 açıkken bir Discord görüşmesini de çevirmek için **Ses** sayfasında **Discord'u da dinle** ayarını aç. Uygulama Discord'un çaldığı her şeyi, orada izlediğin yayını da duyar, ama seni duymaz. İkisinde birden konuşulduğunda işlemcinin işi artar.
 Uygulama Discord'u ve Vesktop'u kendisi bulur. Başka bir şey kullanıyorsan onu aç ve anahtarın yanından seç.
 
@@ -158,6 +173,8 @@ Uygulama Discord'u ve Vesktop'u kendisi bulur. Başka bir şey kullanıyorsan on
 3. Diğer kaynaklar gibi taşı, boyutlandır, gizle ya da sil. Kendin eklemek için: **Tools > Add CS2 chat translation to this scene**.
 
 **İzleyicilerinin ne göreceğini seç.** **Yayın** sayfasında **Yayında göster** yanındaki **Yazılı sohbet** veya **Sesli sohbet** düğmesine tıklayarak kaldır ya da geri getir. Yayındayken de çalışır.
+
+**Ekranda kötü bir şey mi var?** Ctrl + Alt + F11 tuşlarına bas ya da **Yayın** sayfasında **Sohbeti şimdi gizle** yanındaki **Gizle** düğmesine tıkla. Yeniden basana kadar her şey yayınından hemen kalkar.
 
 **Yazıyı ve sesi ayır.** **Sesli sohbet kendi katmanında** ayarını aç. Birkaç saniye içinde OBS, sohbet katmanı olan her sahneye **CS2 Voice Translation** adlı ikinci bir katman ekler. Her birini OBS'de taşı, boyutlandır ya da gizle.
 **Oyundakiyle aynı görünüm** kapalıyken her birinin kendi stili olur: **Ayarları düzenlenen** yanında **Yazılı sohbet** veya **Sesli sohbet** seç.
@@ -188,12 +205,14 @@ Yeni bir sürüm çıkınca uygulama haber verir. Kendin bakmak için **Ayarlar*
 | Test mesajı çalışıyor ama sohbet çalışmıyor | **Ayarlar > Gelişmiş** altında oyun klasörünü kontrol et |
 | Bir kısayolda "Başka program kullanıyor" yazıyor | Üzerine tıkla ve başka tuşlara bas |
 | OBS katmanı boş | Bu uygulamayı başlat ve bir sohbet mesajı bekle |
-| Bazı mesajlar çevrilmiyor | **Metin** sayfasında yanlarındaki **Düzenle** bağlantısına tıkla ve bir çeviri ekle |
+| Bazı mesajlar çevrilmiyor | **Metin** sayfasında yanlarındaki **Çevir** bağlantısına tıkla ve bir çeviri ekle |
 | Başka bir şey | **Ayarlar > Hakkında** altında **Bildir** düğmesine tıklayın. GitHub'da uygulama sürümü ve son hatalarla doldurulmuş bir form açılır; sohbet mesajı ve isim içermez |
 
 ## Çevirileri geliştirmek
 
 Argo listeleri [`cs2trans/slang`](../cs2trans/slang) klasöründeki düz metin dosyalarıdır, her dil için bir tane. Oyuncuların İngilizce dışındaki dillerde nasıl konuştuğu da [`cs2trans/slang/said`](../cs2trans/slang/said) içindedir. Anadili konuşanların düzeltmeleri çok makbule geçer: bir issue ya da pull request aç.
+
+Yeni ve düzeltilmiş argo, yeni sürüm gerekmeden günde bir kez sana ulaşır: uygulama GitHub'daki bu sayfadan küçük bir liste indirir. Bunu **Ayarlar > Çevirileri geliştirme > Her gün yeni argo indir** ile kapatabilirsin.
 
 Uygulama, anlamadığı cümleleri bir güncellemeye eklenmeleri için oturumdan sonra kendisi gönderebilir. Önce sorar ve sen kabul edene kadar göndermez: **Ayarlar > Çevirileri geliştirme > Her oturumdan sonra otomatik gönder**.
 Mesaj, diller, uygulamanın kendi çevirisi ve sürümü gönderilir. Oyuncu adları ve seninle ilgili hiçbir şey gönderilmez; bağlantı, adres ya da uzun numara içeriyor gibi görünen mesajlar atlanır.
@@ -201,6 +220,9 @@ Mesaj, diller, uygulamanın kendi çevirisi ve sürümü gönderilir. Oyuncu adl
 Bunları kendin de gönderebilirsin: **Ayarlar > Çevirileri geliştirme > Gönder**. Burada, GitHub'da doldurulmuş bir issue açılır. Ücretsiz bir
 hesap gerekir ve gönderdiğin şey herkese açıktır, bu yüzden önce gözden geçir. Sen onaylayana kadar hiçbir şey gönderilmez.
 Listelerin nasıl çalıştığı ve uygulamayı kendin nasıl çalıştırıp derleyeceğin [DEVELOPING.md](DEVELOPING.md) dosyasında anlatılıyor (İngilizce).
+
+**Kendi çeviri modelimizi eğitmeye yardım et (varsayılan olarak kapalı).** **Ayarlar > Çevirileri geliştirme > Modeli eğitmek için sohbeti ve ses dökümlerini gönder** açıkken uygulama oyun sohbetini ve ses dökümlerini toplar ve oturumdan sonra gönderir. Çeviri ve yerelleştirme için özel bir model eğitmekte kullanılır, başka hiçbir şey için kullanılmaz.
+Uygulama önce bunu açıklar ve ancak sen kabul edince başlar. Oyuncu adı yok, Discord'dan hiçbir şey yok; bağlantı, adres ya da uzun sayı içeriyor gibi görünen mesajlar atlanır. Bunlar senin ve diğer oyuncuların yazıp söyledikleridir ve gönderildikten sonra çıkarılamaz.
 
 ## Emeği geçenler ve lisanslar
 

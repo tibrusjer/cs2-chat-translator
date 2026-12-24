@@ -65,7 +65,7 @@ class SaidTest(unittest.TestCase):
         self.assertEqual(self.t._say([("thanks", {}), ("not in the file", {})], "rus_Cyrl"), "спасибо, <not in the file>")
     def test_replying(self):
         for own, text, to, want in (("English", "nice try", "Russian", "хорошая попытка"), ("English", "2 at mid", "Polish", "2 na midzie"), ("English", "drop me an awp please", "Russian", "скинь АВП пожалуйста"), ("Russian", "сзади тебя", "Polish", "za tobą"), ("Russian", "хорошая попытка", "German", "guter Versuch"),
-                                    ("Polish", "dobra próba", "English", "nice try"), ("Norwegian", "nice try", "Turkish", "iyi denemeydi"), ("Norwegian", "hei på deg", "Turkish", "<hei på deg>"), ("Russian", "сзади тебя", "Norwegian", "<behind you>"), ("English", "gg", "Russian", "gg")):
+                                    ("Polish", "dobra próba", "English", "nice try"), ("Norwegian", "nice try", "Turkish", "iyi denemeydi"), ("Norwegian", "hei på deg", "Turkish", "<hei på deg>"), ("Russian", "сзади тебя", "Estonian", "<behind you>"), ("English", "behind you", "Norwegian", "bak deg"), ("English", "relax", "Russian", "расслабься"), ("English", "gg", "Russian", "gg")):
             self.t.target = own; self.assertEqual(self.t.reply(text, to), want, (own, text, to))
 
 if __name__ == "__main__": unittest.main()

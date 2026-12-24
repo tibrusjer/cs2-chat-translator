@@ -28,34 +28,130 @@ class VoiceList:
     """What was said in voice chat, on the Voice page."""
 
     def __init__(self, parent, app):
-        self.app, self.frame = app, ttk.Frame(parent)
-        self.view = chat_text(self.frame, parent._root().k)
-        self.empty = not app.voices
-        if self.empty:
-            self._write([(t("Nothing heard yet. What teammates say in the game shows up here and in the overlay."), "small")])
-        for entry in app.voices:
-            self._add(entry)
+        self.app, self.frame, self.shown, self.count, self.editing, self.mine = app, ttk.Frame(parent), {}, 0, None, False
+        k = parent._root().k
+        # shown while a line is being corrected
+        self.editor = ttk.Frame(self.frame)
+        c = Card(self.editor)
+        c.box.pack_configure(padx=(0, round(EDGE * k)))
+        ttk.Label(c.box, text=t("What was really said?"), style="Card.TLabel").pack(anchor="w", pady=(round(8 * k), round(6 * k)))
+        row = ttk.Frame(c.box, style="In.TFrame")
+        row.pack(fill="x", pady=(0, round(6 * k)))
+        self.text = tk.StringVar(parent)
+        ttk.Button(row, text=t("Cancel"), command=self.close).pack(side="right")
+        ttk.Button(row, text=t("Save"), style="Accent.TButton", command=self.save).pack(side="right", padx=round(8 * k))
+        self.entry = ttk.Entry(row, textvariable=self.text)
+        self.entry.pack(side="left", fill="x", expand=True)
+        self.entry.bind("<Return>", lambda _: self.save())
+        self.entry.bind("<Escape>", lambda _: self.close())
+        low = ttk.Frame(c.box, style="In.TFrame")
+        low.pack(fill="x", pady=(0, round(8 * k)))
+        self.saved = ttk.Button(low, command=lambda: self.show(True))
+        ttk.Label(low, text=t("Write it in the language that was spoken. The app corrects the same words from now on. This stays on your PC."), style="Card.Muted.TLabel", wraplength=round(420 * k), justify="left").pack(side="left")
+        self.body = ttk.Frame(self.frame)
+        self.body.pack(fill="both", expand=True)
+        view = self.view = chat_text(self.body, k)
+        view.tag_configure("link", foreground=MUTED)
+        view.tag_configure("hot", foreground=ACCENT)
+        view.tag_bind("link", "<Enter>", self._over)
+        view.tag_bind("link", "<Leave>", self._over)
+        view.tag_bind("link", "<ButtonRelease-1>", self._click)
+        self.show(False)
 
-    def _write(self, parts):
+    def _over(self, event):
+        view = self.view
+        view.tag_remove("hot", "1.0", "end")
+        view["cursor"] = "arrow"
+        if "Enter" in str(event.type) and (word := view.tag_prevrange("link", "current +1c")):
+            view.tag_add("hot", *word)
+            view["cursor"] = "hand2"
+
+    def show(self, mine):
+        """What was said, or the user's own corrections."""
+        self.close()
+        self.mine, self.shown = mine, {}
         self.view["state"] = "normal"
-        self.view.insert("1.0", *[x for text, *tags in parts for x in (text, tuple(tags))])
+        self.view.delete("1.0", "end")
+        for name in self.view.tag_names():
+            if name.startswith("said"):
+                self.view.tag_delete(name)
+        self.view["state"] = "disabled"
+        for entry in self.app.misheard.snapshot() if mine else self.app.voices:
+            self._add(entry)
+        self.empty = not self.shown
+        if mine:
+            self.shown["saidback"] = None
+            self._write([("\t", "head"), (t("Back to voice chat"), "head", "link", "saidback"), ("\n", "head")])
+        elif self.empty:
+            self._write([(t("Nothing heard yet. What teammates say in the game shows up here and in the overlay."), "small")])
+        self.view.yview_moveto(0)
+
+    def _click(self, event):
+        name = next((n for n in self.view.tag_names(f"@{event.x},{event.y}") if n in self.shown), None)
+        if name == "saidback":
+            self.show(False)
+        elif name and self.mine:
+            self.app.misheard.remove(self.shown[name])
+            self.show(True)
+        elif name:
+            self.edit(self.shown[name])
+
+    def edit(self, entry):
+        self.editing = entry
+        self.text.set(entry["msg"].text)
+        n = len(self.app.misheard)
+        self.saved["text"] = t("My corrections") + f" ({n})"
+        self.saved.pack(side="right") if n else self.saved.pack_forget()
+        self.editor.pack(fill="x", before=self.body)
+        self.entry.focus_set()
+        self.entry.select_range(0, "end")
+
+    def save(self):
+        entry, said = self.editing, " ".join(self.text.get().split())[:300]
+        self.close()
+        if entry and said and said != entry["msg"].text:
+            self.app.rehear(entry, said)
+
+    def close(self):
+        self.editing = None
+        self.editor.pack_forget()
+
+    def changed(self, entry):
+        """A line that was corrected, in the place where it is."""
+        name = next((n for n, e in self.shown.items() if e is entry), None)
+        if name and not self.mine:
+            start, end = (str(self.view.tag_ranges(name)[i]) for i in (0, -1))
+            self.view["state"] = "normal"
+            self.view.delete(start, end)
+            self._write(self._line(entry, name), start)
+
+    def _write(self, parts, at="1.0"):
+        self.view["state"] = "normal"
+        self.view.insert(at, *[x for text, *tags in parts for x in (text, tuple(tags))])
         self.view["state"] = "disabled"
 
     def _add(self, entry):
+        self.count += 1
+        name = f"said{self.count}"
+        self.shown[name] = entry
+        self._write(self._line(entry, name))
+
+    def _line(self, entry, name):
+        if self.mine:
+            return [(t("The whole sentence") if entry["line"] else t("These words"), "head", name), ("\t", "head", name), (t("Remove"), "head", "link", name), ("\n", "head", name), (entry["said"] + "\n", name), (entry["heard"] + "\n", "small", name)]
         text, result = entry["msg"].text, entry["result"]
         details = language_name(entry["language"]) if result else t(entry["why"] or "not shown: nothing to translate")
         if entry["msg"].name == "Discord":
             details = f"Discord   {details or ''}"
-        self._write([(f"{entry['time']}   {details or ''}\n", "head"), ((result or text) + "\n",), *([(text + "\n", "small")] if result else [])])
+        return [(f"{entry['time']}   {details or ''}", "head", name), ("\t", "head", name), (t("Misheard"), "head", "link", name), ("\n", "head", name), ((result or text) + "\n", name), *([(text + "\n", "small", name)] if result else [])]
 
     def added(self, entry):
+        if self.mine:
+            return
+        if self.empty or int(self.view.index("end").split(".")[0]) > 2000 and not self.editing:  # now and then only the last ones again
+            self.show(False)
+            return
         at_top = self.view.yview()[0] <= 0
-        if self.empty or int(self.view.index("end").split(".")[0]) > 2000:  # now and then only the last ones again
-            self.empty = False
-            self.view["state"] = "normal"
-            self.view.delete("1.0", "end")
-            for old in list(self.app.voices)[:-1]:
-                self._add(old)
         self._add(entry)
         if at_top:
             self.view.yview_moveto(0)
@@ -69,7 +165,7 @@ class HistoryPage:
         bar.pack(fill="x", pady=(0, round(8 * k)))
         self.which = tk.StringVar(page, value="chat")
         self.tabs = {}
-        for value, tip in (("chat", t("The last 200 messages since the app was started, newest first. They are not saved, and are gone when you close the app. Click Edit to correct a translation, or Unsure to put the message in the list of phrases to translate later.")),
+        for value, tip in (("chat", t("The last 200 messages since the app was started, newest first. They are not saved, and are gone when you close the app. Click Wrong? to correct a translation, or Unsure to put the message in the list of phrases to translate later.")),
                            ("players", t("Mute players: everything they write is hidden, on screen and on your stream.")),
                            ("mine", t("Translations you corrected. The app uses them instead of its own."))):
             b = self.tabs[value] = ttk.Radiobutton(bar, value=value, variable=self.which, style="PageChoice.TRadiobutton", command=self.refresh)
@@ -95,8 +191,11 @@ class HistoryPage:
         self.entry.pack(side="left", fill="x", expand=True)
         self.entry.bind("<Return>", lambda _: self.save())
         self.entry.bind("<Escape>", lambda _: self.close())
-        self.hint = ttk.Label(c.box, style="Card.Muted.TLabel")
-        self.hint.pack(anchor="w", pady=(0, round(8 * k)))
+        low = ttk.Frame(c.box, style="In.TFrame")
+        low.pack(fill="x", pady=(0, round(8 * k)))
+        self.send = ttk.Button(low, text=t("Send my corrections too"), command=self.ask_send)
+        self.hint = ttk.Label(low, style="Card.Muted.TLabel", wraplength=round(420 * k), justify="left")
+        self.hint.pack(side="left")
 
         # shown while the language of a message is being corrected
         self.chooser, self.retrying, self.right = ttk.Frame(page), None, tk.StringVar(page)
@@ -137,7 +236,7 @@ class HistoryPage:
         msg, result = entry["msg"], entry["result"]
         details = ", ".join(x for x in (language_name(entry["language"]), t("your translation") if entry["fixed"] else "" if result else t(entry["why"])) if x)
         parts = [(f"{entry['time']}  ", "head"), (msg.name, "head", "name", "team" + msg.channel), (f"   {details}", "head"), ("\t", "head"),
-                 *([(t("Retry"), "head", "link", "retry"), ("     ", "head")] if self.app.settings["retry"] and not entry["fixed"] else []), self._unsure(entry), ("     ", "head"), (t("Edit"), "head", "link"), ("\n", "head"), ((result or msg.text) + "\n",)]
+                 *([(t("Retry"), "head", "link", "retry"), ("     ", "head")] if self.app.settings["retry"] and not entry["fixed"] else []), self._unsure(entry), ("     ", "head"), (t("Edit") if entry["fixed"] else t("Wrong?") if result else t("Translate"), "head", "link"), ("\n", "head"), ((result or msg.text) + "\n",)]
         return parts + ([(msg.text + "\n", "small")] if result else [])
 
     def _unsure(self, entry):
@@ -195,7 +294,7 @@ class HistoryPage:
                 self._write("1.0", f"entry{i}", [(f"{language_name(row['language']) if row['language'] else t('Unknown language')} → {language_name(row['target'])}", "head"), ("\t", "head"), (t("Remove"), "head", "link"), ("\n", "head"),
                                                  (row["translation"] + "\n",), (row["message"] + "\n", "small")])
             if not self.shown:
-                self._write("1.0", "entry", [(t("Nothing here yet. If a translation is wrong, click Edit next to it and type a better one."), "small")])
+                self._write("1.0", "entry", [(t("Nothing here yet. If a translation is wrong, click Wrong? next to it and type a better one."), "small")])
         self.count()
         self.view.yview_moveto(0)
 
@@ -285,11 +384,23 @@ class HistoryPage:
         self.close()
         self.editing = entry
         self.original["text"] = entry["msg"].text
-        self.hint["text"] = t("Your translation ({language}). The app will use it from now on.", language=language_name(entry["target"]))
+        self.explain()
         self.text.set(entry["result"] or "")
         self.editor.pack(fill="x", before=self.body)
         self.entry.focus_set()
         self.entry.select_range(0, "end")
+
+    def explain(self):
+        """Under the field: what happens with a correction."""
+        app, shared = self.app, self.app.sharer.url and self.app.settings["share"]
+        self.hint["text"] = t("Your translation ({language}). The app will use it from now on.", language=language_name(self.editing["target"])) + (
+            "\n" + t("It is also sent to the developers after this session, without names.") if shared else "")
+        self.send.pack(side="right") if app.sharer.url and not shared else self.send.pack_forget()
+
+    def ask_send(self):
+        self.app.ask_share()  # says what is sent, and asks
+        if self.editing:
+            self.explain()
 
     def save(self):
         text = " ".join(self.text.get().split())[:300]

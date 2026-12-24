@@ -3,10 +3,14 @@
 Sent: the message, the guessed language, the app's own translation, why it was unsure, the target language and the app version.
 Never sent: who wrote it, who you are, when, or in which match. Messages that seem to contain personal details are left out.
 If the user corrected a translation, their version is sent too.
+
+A second Sharer sends what was written and said to the collection the project's own translation model is trained on (/samples), after a separate yes. It goes through
+the same filter, and in random order, so that nobody can put a conversation together again.
 """
 import hashlib
 import json
 import os
+import random
 import re
 import threading
 import time
@@ -40,7 +44,8 @@ class Sharer:
     BATCH, WAIT = 50, 60  # phrases in one go; seconds between looks
     QUIET = 1200  # seconds without new phrases that also count as the end of a match
 
-    def __init__(self, path, url=None):
+    def __init__(self, path, url=None, route="/report"):
+        self.route, self.shuffle = route, route == "/samples"
         self.path, self.url = Path(path), share_url() if url is None else url
         self.last, self.due = 0, True  # what is left from last time goes out at once
         self.lock, self.wake = threading.Lock(), threading.Event()
@@ -97,10 +102,10 @@ class Sharer:
     def send(self):
         """Sends one batch. True if more is waiting."""
         with self.lock:
-            batch = self.waiting[:self.BATCH]
+            batch = random.sample(self.waiting, min(self.BATCH, len(self.waiting))) if self.shuffle else self.waiting[:self.BATCH]
         if not batch or not self.url:
             return False
-        request = urllib.request.Request(self.url + "/report", json.dumps({"version": __version__, "items": batch}).encode(),
+        request = urllib.request.Request(self.url + self.route, json.dumps({"version": __version__, "items": batch}).encode(),
                                          {"Content-Type": "application/json", "User-Agent": f"CS2ChatTranslator/{__version__}"})
         try:
             urllib.request.urlopen(request, timeout=15).close()

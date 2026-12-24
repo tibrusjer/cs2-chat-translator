@@ -50,15 +50,24 @@ class Page(unittest.TestCase):
     def test_correct_and_remove(self):
         a = self.a; self.say("до страницы"); a.window.go("Text"); h = a.window.history; text = lambda: h.view.get("1.0", "end")
         self.assertIn("до страницы", text()); self.say("пожинай"); self.say("derp"); self.assertIn("not recognised", text()); self.assertLess(text().index("derp"), text().index("пожинай"))
-        self.click(h, "Edit", 2); self.assertEqual((h.original["text"], h.text.get()), ("пожинай", "model: пожинай")); h.text.set("  take   that "); h.entry.event_generate("<Return>"); h.save() if h.editing else None
+        self.click(h, "Wrong?", 1); self.assertEqual((h.original["text"], h.text.get()), ("пожинай", "model: пожинай")); h.text.set("  take   that "); h.entry.event_generate("<Return>"); h.save() if h.editing else None
         self.assertIn("take that", text()); self.assertIn("your translation", text()); self.assertEqual(h.tabs["mine"]["text"], "My translations (1)"); self.assertFalse(h.editor.winfo_manager())
         self.say("Пожинай!!"); self.assertEqual(a.history[-1]["result"], "take that"); self.assertIn("take that", " ".join(str(l["text"]) for i in a.overlay.items for f in i[1].winfo_children() for l in (f, *f.winfo_children()) if l.winfo_class() == "Label"))
         self.assertEqual(UnknownLog(self.d / "u.csv").rows["пожинай"]["better_translation"], "take that")
         with mock.patch.object(report, "repo", lambda: "a/b"): _, body, _ = report.make(a.unknown.rows.values(), "English"); self.assertEqual(report.read(body)[0]["better_translation"] or report.read(body)[1]["better_translation"], "take that")
-        self.click(h, "Edit", 2); h.text.set("silly"); h.save(); self.say("derp"); self.assertEqual(a.history[-1]["result"], "silly")
+        self.click(h, "Translate", 1); h.text.set("silly"); h.save(); self.say("derp"); self.assertEqual(a.history[-1]["result"], "silly")
         self.click(h, "Edit", 2); h.close(); h.which.set("mine"); h.refresh(); self.assertIn("take that", text()); self.click(h, "Remove", 2)
         self.assertNotIn("take that", text()); self.assertNotIn("пожинай", a.unknown.rows); self.assertIn("derp", a.unknown.rows); h.which.set("chat"); h.refresh(); self.say("пожинай"); self.assertEqual(a.history[-1]["result"], "model: пожинай")
         self.assertIn("model: пожинай", text()); a.quit()
+    def test_sending_corrections(self):
+        """With sharing off, a correction stays here and there is a button that asks. With it on, the correction goes along, without a name in it."""
+        a = self.a; a.sharer.url = "http://127.0.0.1:1"; self.say("пожинай"); a.window.go("Text"); h = a.window.history; self.click(h, "Wrong?")
+        self.assertTrue(h.send.winfo_manager()); self.assertNotIn("sent", h.hint["text"]); h.text.set("take that"); h.save(); self.assertEqual(a.sharer.waiting, [])
+        self.click(h, "Edit")
+        with mock.patch.object(A.messagebox, "askyesno", return_value=True) as ask: h.send.invoke()
+        self.assertTrue(ask.called and a.settings["share"]); self.assertFalse(h.send.winfo_manager()); self.assertIn("sent to the developers", h.hint["text"])
+        h.text.set("take that!"); h.save(); self.assertEqual([(w["message"], w["why"]) for w in a.sharer.waiting], [("пожинай", "better: take that!")])
+        self.click(h, "Edit"); h.text.set("Oleg said this"); h.save(); self.assertEqual(len(a.sharer.waiting), 1); a.quit()
     def test_retry(self):
         """Off until it is switched on. The right language gives a new translation in the same place, and counts for the player from then on."""
         a = self.a; self.say("first"); self.say("derp"); self.say("last"); a.window.go("Text"); h = a.window.history; text = lambda: h.view.get("1.0", "end"); self.assertNotIn("Retry", text())
@@ -67,7 +76,7 @@ class Page(unittest.TestCase):
         self.click(h, "Retry", 2); h.retry("Polish"); end = time.time() + 5
         while "Polish: derp" not in text() and time.time() < end: a.root.update(); time.sleep(.005)
         self.assertIn("Polish: derp\nderp", text()); self.assertTrue(text().index("model: last") < text().index("Polish: derp") < text().index("model: first")); self.assertEqual(a.history[1]["language"], "Polish")
-        self.say("ok then"); self.assertIn("Polish", Fake.last.heard[-1][1]); self.click(h, "Edit", 3); h.text.set("mine"); h.save(); self.assertEqual(text().count("Retry"), 3); a.window.retry_switch.invoke(); self.assertNotIn("Retry", text()); a.quit()
+        self.say("ok then"); self.assertIn("Polish", Fake.last.heard[-1][1]); self.click(h, "Wrong?", 3); h.text.set("mine"); h.save(); self.assertEqual(text().count("Retry"), 3); a.window.retry_switch.invoke(); self.assertNotIn("Retry", text()); a.quit()
     def test_chat_window(self):
         a = self.a; self.assertIsNone(a.chat); self.say("before"); a.window.go("Settings"); a.window.chat_switch.invoke(); a.root.update(); c = a.chat; text = lambda: c.view.get("1.0", "end"); self.assertIn("model: before\nbefore", text())
         self.say("after"); self.assertLess(text().index("after"), text().index("before")); a.hear_voice({"msg": A.VoiceMessage("", "VOICE", "Teammate", False, "идём"), "result": "let's go", "language": "Russian", "target": "English", "fixed": False, "why": ""}); self.assertLess(text().index("let's go"), text().index("after"))
@@ -84,7 +93,7 @@ class Page(unittest.TestCase):
         for x in ("tygrysica", "derp", "Tygrysica", "привет"): self.say(x)
         self.assertEqual(a.unknown.rows, {}); lines = text().count("\n"); self.click(h, "Unsure", 2); self.assertEqual(text().count("Unsure \u2713"), 2); self.assertEqual(text().count("\n"), lines); self.assertIsNone(h.editing)
         self.assertEqual((list(saved()), saved()["tygrysica"]["why"]), (["tygrysica"], "marked as unsure by the user")); self.say("tygrysica"); self.assertEqual(text().count("Unsure \u2713"), 3)
-        self.click(h, "Edit", 1); self.assertEqual(h.original["text"], "tygrysica"); h.close(); h.refresh(); self.assertEqual(text().count("Unsure \u2713"), 3)
+        self.click(h, "Wrong?", 1); self.assertEqual(h.original["text"], "tygrysica"); h.close(); h.refresh(); self.assertEqual(text().count("Unsure \u2713"), 3)
         self.click(h, "Unsure", 1); self.assertNotIn("\u2713", text()); self.assertEqual(saved(), {})
         a.settings["log_unknown"] = True  # already in the list for another reason: the mark goes on top of it and comes off again
         for _ in range(3): self.say("derp")

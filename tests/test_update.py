@@ -1,5 +1,5 @@
 """The update check and download, against a local stand-in for GitHub; and closing a running copy for the installer."""
-import hashlib, http.server, io, json, os, subprocess, sys, tempfile, threading, time, unittest, zipfile
+import email.message, hashlib, http.server, io, json, os, subprocess, sys, tempfile, threading, time, unittest, urllib.error, zipfile
 from pathlib import Path
 from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -23,6 +23,17 @@ class Update(unittest.TestCase):
         self.offer("v1.10")
     def offer(self, tag, name="CS2-Chat-Translator-Setup-1.10.exe", sha=hashlib.sha256(FILE).hexdigest()):
         GitHub.release = {"tag_name": tag, "html_url": "page", "assets": [{"name": name, "digest": "sha256:" + sha, "size": len(FILE), "browser_download_url": self.url + "/x.exe"}]}
+    def test_refused(self):
+        """GitHub's limit is not a lost connection: the button says when to try again."""
+        def error(code, **headers):
+            m = email.message.Message(); [m.add_header(k.replace("_", "-"), v) for k, v in headers.items()]; return urllib.error.HTTPError("u", code, "no", m, None)
+        at = int(time.time()) + 1200; clock = time.strftime("%H:%M", time.localtime(at + 60)); limit = error(403, X_RateLimit_Remaining="0", X_RateLimit_Reset=str(at))
+        self.assertEqual(update.try_again(limit), clock); self.assertTrue(update.try_again(error(429, Retry_After="60")))
+        for other in (error(403), error(500), error(403, X_RateLimit_Remaining="0", X_RateLimit_Reset="soon"), error(403, X_RateLimit_Remaining="0"), OSError("offline")): self.assertEqual(update.try_again(other), "")
+        for e, state in ((limit, "limit"), (error(500), "error"), (OSError(), "failed")):
+            a = mock.Mock(update_check="", update_again=""); a.ui.put = lambda f: f()
+            with mock.patch.object(update, "check", side_effect=e), mock.patch.object(A.threading, "Thread", lambda target, daemon: mock.Mock(start=target)): A.App.check_now(a)
+            self.assertEqual((a.update_check, a.update_again), (state, clock if state == "limit" else ""))
     def test_versions(self):
         with mock.patch.object(update, "__version__", "1.9"):
             self.assertEqual(update.check()["version"], "1.10")

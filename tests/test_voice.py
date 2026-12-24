@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT))
 import cs2trans.app as A
-from cs2trans.heard import callouts
+from cs2trans.heard import Learned, callouts, differences
 from cs2trans import voice
 
 class Fake:
@@ -22,6 +22,12 @@ def until(true, s=8):
     return False
 
 class VoiceTest(unittest.TestCase):
+    def test_misheard(self):
+        self.assertEqual(differences("Wanna go be?", "Wanna go B?"), [("wanna go be", "Wanna go B")]); self.assertEqual(differences("lets go there", "lets go right there"), []); self.assertEqual(differences("Russia", "Rush A"), [])
+        t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); f = Path(t.name) / "m.json"; m = Learned(f); m.learn("I think they rotate to be now", "I think they rotate to B now"); m.learn("Russia", "Rush A"); m.learn("он на бане сейчас", "он на банане сейчас")
+        for a, b in (("Rotate to be, guys", "Rotate to B, guys"), ("they rotate to be", "they rotate to B"), ("I want to be rich", "I want to be rich"), ("russia!", "Rush A"), ("He is from Russia", "He is from Russia"), ("Он на бане", "Он на банане"), ("он на банере", "он на банере"), ("", "")): self.assertEqual(Learned(f).fix(a), b)
+        m.learn("Russia", "Rush B"); self.assertEqual((len(m), m.fix("Russia")), (3, "Rush B")); m.remove(m.snapshot()[-1]); self.assertEqual(Learned(f).fix("Russia"), "Russia")
+        f.write_text("{broken", "utf-8"); self.assertEqual(len(Learned(f)), 0); self.assertTrue(f.with_suffix(".damaged.json").is_file())
     def test_download(self):
         """Packages are checked, unpacked and removed; a stopped download goes on; a wrong file is refused."""
         import hashlib, http.server, io, tarfile, zipfile
@@ -106,9 +112,19 @@ class VoiceTest(unittest.TestCase):
         p._take(); p.close(); self.assertEqual(a.settings["voice_hidden"], ["English"]); shown = len(a.overlay.items); a.voice.heard("hello there"); a.voice.heard("Привет"); go(3); self.assertEqual((len(a.voices), a.voices[-1]["msg"].text, len(a.overlay.items)), (3, "Привет", shown + 1))
         p.open(); self.assertEqual(p.options[0], "English"); p._mark(0); p._take(); p.close(); self.assertEqual(a.settings["voice_hidden"], []); a.voices.pop()
         a.voice.heard("Wanna go be?"); go(3); self.assertEqual(a.voices[-1]["msg"].text, "Wanna go B?"); a.voices.pop()  # callouts are put right first
+        # the filter: the overlay hides it, the page does not
+        w.go("Overlay"); w.go("Stream"); self.assertEqual((a.settings["filter"], a.settings["obs_filter"]), ("", "")); w.filter._use("all"); w.look.filter._use("slurs"); self.assertEqual((A.load_settings()["filter"], a.settings["obs_filter"]), ("all", "slurs")); w.go("Voice")
+        a.set_chat_window(True); label = lambda x: [x["text"]] if x.winfo_class() == "Label" else sum(map(label, x.winfo_children()), []); a.voice.heard("Привет, you idiot"); go(3); self.assertIn("Привет, you ***", label(a.overlay.items[-1][1])); self.assertEqual(a.voices[-1]["msg"].text, "Привет, you idiot"); self.assertIn("you ***", a.chat.view.get("1.0", "end")); w.filter._use(""); self.assertIn("you idiot", a.chat.view.get("1.0", "end")); w.look.filter._use(""); a.set_chat_window(False); a.voices.pop()
+        # Misheard: the line itself, and the same words from now on
+        a.voice.heard("One heven low, привет"); go(3); w.go("Voice"); a.root.update(); v = w.voices; self.assertIn("Misheard", said()); v.edit(a.voices[-1]); self.assertEqual(v.text.get(), "One heven low, привет"); self.assertFalse(v.saved.winfo_manager()); v.text.set("One heaven low, привет"); v.save()
+        end = time.time() + 5
+        while "heaven" not in said() and time.time() < end: a.root.update(); time.sleep(.01)
+        self.assertIn("hello\nOne heaven low, привет", said()); self.assertNotIn("heven", said()); a.voices.pop(); a.voice.heard("one heven dead"); go(3); self.assertEqual(a.voices[-1]["msg"].text, "one heaven dead"); a.voices.pop()
+        self.assertTrue((d / A.MISHEARD_FILE).is_file()); self.assertEqual((len(a.unknown), a.sharer.waiting), (0, [])); v.show(True); self.assertIn("One heaven\none heven", said()); self.assertIn("Back to voice chat", said())
+        name = next(n for n, r in v.shown.items() if r); at = v.view.bbox(v.view.tag_nextrange("link", v.view.tag_ranges(name)[0])[0]); at and v._click(mock.Mock(x=at[0] + 2, y=at[1] + 2)); at or a.misheard.remove(v.shown[name]); self.assertEqual(len(a.misheard), 0); v.show(False)
         # Discord: off until switched on, and named
         self.assertFalse(a.settings["voice_discord"]); w.discord_switch.invoke(); self.assertEqual((a.voice.discord, A.load_settings()["voice_discord"], w.discord_program.winfo_manager()), ("auto", True, "pack")); w.discord_program.open(); self.assertEqual(w.discord_program.options[0], ""); w.discord_program._use("vesktop.exe"); w.discord_program.close(); self.assertEqual((a.voice.discord, A.load_settings()["voice_program"]), ("vesktop.exe", "vesktop.exe")); w.discord_program.chosen(""); w.discord_switch.invoke(); self.assertEqual((a.voice.discord, w.discord_program.winfo_manager()), (None, ""))
-        a.voice.heard("Привет там", True); go(3); self.assertEqual((a.voices[-1]["msg"].name, a.last_shown, a.players), ("Discord", None, {})); self.assertIn("Discord   Russian\nhello\nПривет там", said())
+        a.voice.heard("Привет там", True); go(3); self.assertEqual((a.voices[-1]["msg"].name, a.last_shown, a.players), ("Discord", None, {})); self.assertIn("Discord   Russian\tMisheard\nhello\nПривет там", said())
         # the switch warns first, and stays off if the answer is no
         with mock.patch.object(A.messagebox, "askyesno", return_value=False) as ask: w.voice_switch.invoke(); self.assertIn("performance", ask.call_args[0][1]); self.assertFalse(a.settings["voice"]); self.assertFalse(w.voice_switch.instate(["selected"]))
         with mock.patch.object(A.messagebox, "askyesno", return_value=True) as ask: w.voice_switch.invoke(); self.assertTrue(a.settings["voice"]); w.voice_switch.invoke(); self.assertFalse(a.settings["voice"]); self.assertEqual(ask.call_count, 1)

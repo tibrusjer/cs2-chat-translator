@@ -15,6 +15,11 @@ Needs a free Cloudflare account and Node.js. The address contains the account's 
 5. `npx wrangler deploy`
 6. Put the address it prints (`https://….workers.dev`) in `cs2trans/share_url.txt`. The option now shows in the app.
 
+## Chat for training
+
+Users who switch on "Send chat and voice transcripts to train the model" send to `/samples`, which has a table of its own. If your server is older than that, run steps 3 and 5 again: the schema only adds what is missing.
+`tools\phrases.py samples` fetches all of it into `trainer/data/samples.jsonl`. It is used for training a translation model and nothing else, as users were told. Never publish it.
+
 ## Adding what comes in
 
     .venv\Scripts\python tools\phrases.py get      makes phrases_review.csv, most seen first

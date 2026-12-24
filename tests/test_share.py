@@ -43,6 +43,37 @@ class Share(unittest.TestCase):
             say("Petr", "три четыре"); say("Anna", "oleg лох")
             self.assertEqual([w["message"] for w in a.sharer.waiting], ["три четыре"]); self.assertNotIn("Petr", (self.d / "w.json").read_text("utf-8"))
             a.set_share(False); self.assertEqual(a.sharer.waiting, []); self.assertTrue(A.load_settings()["share_asked"]); a.quit()
+    def test_training_needs_a_yes(self):
+        """Off by default; the switch explains and asks. Never from Discord, never with a name, and gone when it is switched off."""
+        class Fake:
+            source, target, doubt, guessed = "Russian", "English", None, False
+            def __init__(self, *_): pass
+            def translate(self, text, spoken=()): return "x"
+            def language_of(self, text): return "Russian"
+        with mock.patch.multiple(A, SETTINGS_FILE=self.d / "s.json", UNKNOWN_FILE=self.d / "u.csv", SHARE_FILE=self.d / "w.json", Translator=Fake, ASK_AFTER=10**8), \
+             mock.patch.object(A.obs, "installed", lambda: False), mock.patch.object(A.App, "run_tray", lambda s: None), mock.patch("cs2trans.share.share_url", lambda: "http://127.0.0.1:9"):
+            a = A.App(self.d / "none.log"); a.window.go("Settings"); self.assertFalse(a.settings["train"]); shown = []; a.hear_voice = lambda e: shown.append(1); a.read_chat = lambda e: shown.append(1)
+            def say(msg):
+                n = len(shown); a.incoming.put(msg); end = time.time() + 5
+                while time.time() < end and len(shown) == n: a.root.update(); time.sleep(.01)
+            chat = lambda n, t: say(ChatMessage("", "ALL", n, False, t)); voice = lambda n, t: say(A.VoiceMessage("", "VOICE", n, False, t))
+            chat("Oleg", "раз два"); self.assertEqual(a.samples.waiting, [])
+            with mock.patch.object(A.messagebox, "askyesno", return_value=False) as ask: a.window.train.invoke()
+            self.assertIn("train a custom model for translation and localization", ask.call_args[0][1]); self.assertFalse(a.settings["train"]); self.assertFalse(a.window.train.variable.get()); chat("Oleg", "раз три"); self.assertEqual(a.samples.waiting, [])
+            with mock.patch.object(A.messagebox, "askyesno", return_value=True): a.window.train.invoke()
+            self.assertTrue(A.load_settings()["train"]); self.assertFalse(a.settings["share"])
+            chat("Petr", "три четыре"); chat("Anna", "oleg лох"); chat("Anna", "gg"); chat("Anna", "пиши на www.site.ru мне"); voice("Teammate", "иди на базу"); voice("Discord", "это частный разговор")
+            self.assertEqual([(w["message"], w["why"], w["translation"]) for w in a.samples.waiting], [("три четыре", "chat", ""), ("иди на базу", "voice", "")]); self.assertEqual(a.sharer.waiting, [])
+            text = (self.d / "training_waiting.json").read_text("utf-8"); self.assertNotIn("Petr", text); self.assertNotIn("частный", text)
+            a.window.train.invoke(); self.assertEqual((a.samples.waiting, a.settings["train"]), ([], False)); chat("Petr", "пять шесть"); self.assertEqual(a.samples.waiting, []); a.quit()
+    def test_samples_on_the_server(self):
+        url = self.server(); s = Sharer(self.d / "1.json", url, "/samples")
+        for n in range(30): s.add(f"слово номер {n}", "Russian", "", "chat", "English")
+        s.send(); self.assertEqual(s.waiting, []); again = Sharer(self.d / "2.json", url, "/samples"); again.add("слово номер 3", "Russian", "word three", "chat corrected", "English"); again.send()
+        self.assertEqual(self.post(url + "/samples", b"nonsense"), 400); self.assertRaises(urllib.error.HTTPError, urllib.request.urlopen, url + "/samples")
+        with mock.patch.multiple(phrases, ROOT=self.d, share_url=lambda: url), mock.patch.dict(os.environ, CS2_ADMIN_TOKEN="test-only"): phrases.samples(); self.assertEqual(phrases.call("/phrases"), [])
+        got = [json.loads(l) for l in (self.d / "trainer/data/samples.jsonl").read_text("utf-8").splitlines()]
+        self.assertEqual(len(got), 30); self.assertNotEqual([g["message"] for g in got], sorted((g["message"] for g in got), key=lambda m: int(m.split()[-1]))); self.assertIn(("word three", 2), [(g["translation"], g["seen"]) for g in got]); self.assertNotIn("version", got[0])
     def test_whole_loop(self):
         url = self.server(); one, two = Sharer(self.d / "1.json", url), Sharer(self.d / "2.json", url)
         for s in (one, two): s.add("Зюзюка бамбука!", "Russian", "?", "unfamiliar", "English"); s.send(); self.assertEqual(s.waiting, [])
@@ -60,7 +91,8 @@ class Share(unittest.TestCase):
             phrases.write(rows); self.assertRaises(SystemExit, phrases.get)  # does not overwrite unfinished work
             with mock.patch.object(phrases.subprocess, "run", return_value=mock.Mock(returncode=1, stderr="bad")): self.assertRaises(SystemExit, phrases.apply)
             self.assertEqual((slang / "russian.json").read_bytes(), (phrases.ROOT / "cs2trans/slang/russian.json").read_bytes())
-            with mock.patch.object(phrases.subprocess, "run", return_value=ok): phrases.apply()
+            with mock.patch.object(phrases.subprocess, "run", return_value=ok), mock.patch.object(phrases.news, "make") as make: phrases.apply()
+            self.assertTrue(make.called)
             self.assertEqual({r["message"] for r in phrases.read()}, {"spam spam", "tere kuradi"})
             self.assertEqual(len(phrases.call("/phrases")), 2)
         new, old = json.loads((slang / "russian.json").read_text("utf-8")), json.loads((phrases.ROOT / "cs2trans/slang/russian.json").read_text("utf-8"))

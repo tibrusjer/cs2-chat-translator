@@ -3,6 +3,7 @@ import re
 import tkinter as tk
 from tkinter import ttk
 
+from . import rude
 from .history import chat_text
 from .lang import name as language_name, t
 from .overlay import screen_at
@@ -85,9 +86,10 @@ class ChatWindow:
         self.view["state"] = "disabled"
 
     def _add(self, entry):
-        msg, result = entry["msg"], entry["result"]
-        self._write([(f"{entry['time']}  ", "head"), (msg.name, "head", "name", "team" + msg.channel), (f"   {language_name(entry['language']) or '' if result else ''}\n", "head"),
-                     ((result or msg.text) + "\n",), *([(msg.text + "\n", "small")] if result else [])])
+        msg = entry["msg"]
+        name, text, result = rude.clean(self.settings["filter"], msg.name, msg.text, entry["result"], entry["language"], entry["target"])
+        self._write([(f"{entry['time']}  ", "head"), (name, "head", "name", "team" + msg.channel), (f"   {language_name(entry['language']) or '' if result else ''}\n", "head"),
+                     ((result or text) + "\n",), *([(text + "\n", "small")] if result else [])])
 
     def added(self, entry):
         """The newest is at the top. Someone who is reading further down is not moved."""

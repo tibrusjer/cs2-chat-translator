@@ -3,7 +3,7 @@ import ctypes
 
 from .lang import t
 
-DEFAULT = {"mute": "Ctrl+Alt+F7", "reply": "Ctrl+Alt+F8", "overlay": "Ctrl+Alt+F9", "move": "Ctrl+Alt+F10"}  # "" is switched off
+DEFAULT = {"mute": "Ctrl+Alt+F7", "reply": "Ctrl+Alt+F8", "overlay": "Ctrl+Alt+F9", "move": "Ctrl+Alt+F10", "panic": "Ctrl+Alt+F11"}  # "" is switched off
 MODS = {"Ctrl": 2, "Alt": 1, "Shift": 4}
 ALONE = {**{f"F{n}": 0x6F + n for n in range(1, 25)}, "Pause": 0x13, "Scroll Lock": 0x91, "Insert": 0x2D, "Home": 0x24, "End": 0x23, "Page Up": 0x21, "Page Down": 0x22}
 KEYS = {**ALONE, **{chr(c): c for c in (*range(0x30, 0x3A), *range(0x41, 0x5B))}, **{f"Num {n}": 0x60 + n for n in range(10)},

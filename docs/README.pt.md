@@ -14,7 +14,8 @@ Roda inteiramente no seu PC: sem Google, sem serviço de IA, sem conta.</p>
 - **Tradução em tempo real** do chat do jogo, para qualquer um de 202 idiomas.
 - **Fala o seu idioma.** O app está em inglês, alemão, polonês, português do Brasil, russo e turco.
 - **Funciona offline.** O modelo de tradução roda no seu processador. Seu chat não é enviado a nenhum serviço de tradução.
-- **Conhece as gírias dos jogadores** em 17 idiomas, incluindo russo escrito em letras latinas, além de posições, armas e frases como "2 no B, um com pouca vida".
+- **Conhece as gírias dos jogadores** em 20 idiomas, incluindo russo escrito em letras latinas, além de posições, armas e frases como "2 no B, um com pouca vida".
+- **Entende dialetos e expressões.** "Ka gjør du" (norueguês), "ich ha kei Gäld" (alemão suíço) ou "вешаешь лапшу" (em russo, "você está mentindo") são traduzidos pelo sentido, não palavra por palavra. As listas têm as palavras comuns, não todas as locais.
   Em inglês, alemão, polonês, português, russo e turco, sai do jeito que os jogadores falam.
 - **Responda no idioma deles.** Escreva no seu, e a tradução é copiada, pronta para colar no chat. Suas frases mais usadas ficam a uma tecla de distância.
 - **Silencie jogadores**, na sua tela e na sua transmissão, com um atalho.
@@ -64,6 +65,7 @@ Ao fechar a janela, o app continua rodando ao lado do relógio. Para sair, cliqu
 | Ctrl + Alt + F8 | Escreve uma resposta |
 | Ctrl + Alt + F9 | Mostra ou oculta o overlay |
 | Ctrl + Alt + F10 | Move o overlay |
+| Ctrl + Alt + F11 | Ocultar o chat da transmissão |
 
 Para mudar um deles, abra **Configurações > Atalhos**, clique nele e pressione as novas teclas. Backspace desativa, Esc cancela.
 
@@ -95,7 +97,7 @@ abra uma issue ou um pull request. Deixe como estão as palavras entre chaves, c
 
 ### Corrigir uma tradução
 
-A página **Texto** mostra as últimas 200 mensagens desde que você abriu o app. Se uma tradução estiver errada, clique em **Editar** ao lado dela e digite uma melhor. O app passa a usar a sua.
+A página **Texto** mostra as últimas 200 mensagens desde que você abriu o app. Se uma tradução estiver errada, clique em **Errado?** ao lado dela e digite uma melhor. O app passa a usar a sua.
 **Minhas traduções** lista todas e permite removê-las. O chat em si não é salvo: some quando você fecha o app.
 
 Se você não sabe o que uma mensagem quer dizer, clique em **Em dúvida**. Ela vai para o topo da lista de frases a traduzir depois, em **Configurações > Melhorar as traduções**. Clique de novo para desfazer.
@@ -117,6 +119,17 @@ Para frases que você usa muito, abra a janela de resposta e pressione de **F1**
 ### Silenciar
 
 Todos que escreveram aparecem na página **Texto**, em **Jogadores**. Desligue um jogador para ocultar o que ele escreve.
+
+### Ocultar ofensas e insultos
+
+Coloca *** no lugar das palavras: na tradução, no texto original e nos nomes dos jogadores. Fica desligado até você ligar, separadamente para você e para os espectadores:
+
+- **No jogo:** abra **Overlay**, depois **Mensagens**, e escolha **Discurso de ódio** ou **Ódio, insultos, palavrões** ao lado de **Ocultar ofensas e insultos**.
+- **Na transmissão:** a mesma escolha está na página **Transmissão**.
+
+O filtro conhece as palavras comuns em muitos idiomas, também escritas com números ou asteriscos, mas nenhum filtro pega tudo. As páginas **Texto** e **Voz** continuam mostrando tudo.
+
+Para silenciar quem não para, escolha uma quantidade ao lado de **Silenciar automaticamente**, em **Overlay** e **Mensagens**. Vale para uma partida, e você pode desfazer em **Jogadores** na página **Texto**.
 
 ### Chat de voz (teste)
 
@@ -148,6 +161,8 @@ O chat de voz pode ter uma caixa própria no overlay, com lugar e aparência pr�
 
 **Deixar idiomas de fora:** na página **Voz**, clique em **Escolher idiomas** ao lado de **Idiomas a deixar de fora** e marque quantos quiser, por exemplo o seu. O que é dito neles não é traduzido nem mostrado em lugar nenhum. O chat de texto continua igual.
 
+**Ouviu errado?** Na página **Voz**, clique em **Entendeu errado** ao lado da linha e escreva o que foi dito de verdade. A linha é traduzida de novo, e o app corrige as mesmas palavras a partir de agora. Isso fica no seu PC.
+
 **Discord:** ligue **Ouvir também o Discord** na página **Voz** para traduzir também uma chamada do Discord, enquanto o CS2 está aberto. O app ouve tudo o que o Discord toca, inclusive uma transmissão que você assiste lá, mas não você. O processador trabalha mais quando falam nos dois.
 O app encontra o Discord e o Vesktop sozinho. Se você usa outro, abra-o e escolha-o ao lado do botão.
 
@@ -158,6 +173,8 @@ O app encontra o Discord e o Vesktop sozinho. Se você usa outro, abra-o e escol
 3. Mova, redimensione, oculte ou exclua a camada como qualquer outra fonte. Para adicionar você mesmo: **Tools > Add CS2 chat translation to this scene**.
 
 **Escolha o que seus espectadores veem.** Na página **Transmissão**, clique em **Chat de texto** ou **Chat de voz** ao lado de **Mostrar na transmissão** para tirar ou trazer de volta. Funciona também durante a transmissão.
+
+**Algo ruim na tela?** Pressione Ctrl + Alt + F11 ou clique em **Ocultar** ao lado de **Ocultar o chat agora** na página **Transmissão**. Tudo some da transmissão na hora, até você pressionar de novo.
 
 **Separe texto e voz.** Ligue **Chat de voz em uma camada própria**. Em alguns segundos o OBS recebe uma segunda camada, chamada **CS2 Voice Translation**, em cada cena que tem a camada do chat. Mova, redimensione ou oculte cada uma no OBS.
 Com **Mesma aparência do jogo** desligado, cada uma tem seu estilo: escolha **Chat de texto** ou **Chat de voz** ao lado de **Configurações de**.
@@ -188,12 +205,14 @@ O app avisa quando há uma nova versão. Para verificar você mesmo, abra **Conf
 | A mensagem de teste funciona, mas o chat não | Confira a pasta do jogo em **Configurações > Avançado** |
 | Um atalho diz "Usado por outro programa" | Clique nele e pressione outras teclas |
 | A camada no OBS está vazia | Abra este app e espere uma mensagem no chat |
-| Algumas mensagens não são traduzidas | Clique em **Editar** ao lado delas na página **Texto** e adicione uma tradução |
+| Algumas mensagens não são traduzidas | Clique em **Traduzir** ao lado delas na página **Texto** e adicione uma tradução |
 | Outra coisa | Clique em **Relatar** em **Configurações > Sobre**. Abre um formulário no GitHub já com a versão do app e os erros recentes, sem mensagens do chat nem nomes |
 
 ## Melhorar as traduções
 
 As listas de gírias são arquivos de texto simples em [`cs2trans/slang`](../cs2trans/slang), um por idioma, e [`cs2trans/slang/said`](../cs2trans/slang/said) tem o jeito como os jogadores falam em outros idiomas além do inglês. Correções de falantes nativos são muito bem-vindas: abra uma issue ou um pull request.
+
+Gírias novas e corrigidas chegam uma vez por dia sem precisar de uma nova versão: o app baixa uma pequena lista desta página no GitHub. Você pode desligar isso em **Configurações > Melhorar as traduções > Baixar gírias novas todo dia**.
 
 O app pode enviar sozinho, depois de uma sessão, as frases que não entendeu, para entrarem em uma atualização. Ele pergunta antes e só faz isso se você aceitar: **Configurações > Melhorar as traduções > Enviar automaticamente após cada sessão**.
 São enviados a mensagem, os idiomas, a tradução do próprio app e a versão. Nenhum nome de jogador e nada sobre você; mensagens que pareçam conter links, endereços ou números longos ficam de fora.
@@ -201,6 +220,9 @@ São enviados a mensagem, os idiomas, a tradução do próprio app e a versão. 
 Você também pode enviá-las por conta própria: **Configurações > Melhorar as traduções > Enviar**. Isso abre uma issue preenchida aqui no GitHub. Você precisa de uma
 conta gratuita, e o que você envia é público, então revise antes. Nada é enviado até você confirmar.
 Como as listas funcionam, e como rodar ou compilar o app você mesmo, está em [DEVELOPING.md](DEVELOPING.md) (em inglês).
+
+**Ajude a treinar nosso próprio modelo de tradução (desligado por padrão).** Com **Configurações > Melhorar as traduções > Enviar chat e transcrições de voz para treinar o modelo**, o app coleta o chat do jogo e as transcrições de voz e os envia depois de uma sessão. Eles são usados para treinar um modelo próprio de tradução e localização, e para mais nada.
+O app explica isso antes e só começa depois que você concordar. Nenhum nome de jogador, nada do Discord, e mensagens que pareçam conter links, endereços ou números longos ficam de fora. É o que você e outros jogadores escreveram e disseram, e não pode ser retirado depois de enviado.
 
 ## Créditos e licenças
 

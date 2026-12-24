@@ -20,7 +20,7 @@ class Rules(unittest.TestCase):
         with mock.patch.object(H, "typed", lambda m, c: "@"): self.assertIn("@", bad("Ctrl+Alt+Q"))
     def test_settings_file(self):
         self.assertEqual(H.clean({}), H.DEFAULT); self.assertEqual(H.clean([1]), H.DEFAULT)
-        self.assertEqual(H.clean({"mute": "", "reply": "W", "overlay": "Alt+K", "move": "Alt+K"}), {"mute": "", "reply": "Ctrl+Alt+F8", "overlay": "Alt+K", "move": ""})
+        self.assertEqual(H.clean({"mute": "", "reply": "W", "overlay": "Alt+K", "move": "Alt+K"}), {"mute": "", "reply": "Ctrl+Alt+F8", "overlay": "Alt+K", "move": "", "panic": "Ctrl+Alt+F11"})
 
 class InApp(unittest.TestCase):
     def setUp(self):
