@@ -46,7 +46,7 @@ class StartTest(unittest.TestCase):
         from cs2trans.tray import look
         ticks, usable = 8, 1; there = []; asked = []
         with mock.patch.object(A.voice, "missing", lambda name: [] if name in there else [1]), mock.patch("cs2trans.share.share_url", lambda: "http://127.0.0.1:9"), mock.patch.object(A.messagebox, "askyesno", lambda *x, **k: asked.append(a.root.state()) or True):
-            a = A.App(self.log); a.voice.set = lambda *x: None; a.settings["guide_done"] = True; m = {i[0]: i for i in a.menu() if i}; a.root.update(); self.assertEqual([i and i[0] for i in a.menu()], ["Open", "Reply\u2026", None, "Show the overlay", "Translate voice chat", "Only gather data", None, "Quit"])
+            a = A.App(self.log); a.voice.set = lambda *x: None; a.settings["guide_done"] = True; m = {i[0]: i for i in a.menu() if i}; a.root.update(); self.assertEqual([i and i[0] for i in a.menu()], ["Open", "Reply\u2026", None, "Switched on", "Show the overlay", "Translate voice chat", "Only gather data", None, "Quit"])
             state = lambda: tuple(look(m[n]) for n in ("Show the overlay", "Translate voice chat", "Only gather data")); self.assertEqual((look(None), look(m["Quit"]), state()), (0x800, 0, (ticks, 0, 0)))
             def click(n):
                 m[n][1](); end = time.time() + .1
@@ -54,7 +54,8 @@ class StartTest(unittest.TestCase):
             click("Show the overlay"); self.assertEqual(state(), (0, 0, 0)); click("Show the overlay"); self.assertEqual(state(), (ticks, 0, 0))
             a.root.withdraw(); click("Translate voice chat"); self.assertEqual((a.settings["voice"], a.window.current, a.root.state()), (False, "Voice", "normal"))  # nothing downloaded yet
             there.append(a.settings["voice_model"]); a.root.withdraw(); click("Translate voice chat"); self.assertEqual((state(), asked), ((ticks, ticks, 0), ["normal"])); click("Translate voice chat"); a.root.withdraw(); click("Translate voice chat"); self.assertEqual((state()[1], len(asked), a.root.state()), (ticks, 1, "withdrawn"))
-            click("Only gather data"); self.assertEqual((state(), len(asked), a.settings["train"]), ((usable, ticks, ticks), 2, True)); a.root.withdraw(); click("Only gather data"); click("Only gather data"); self.assertEqual((state()[2], len(asked), a.root.state()), (ticks, 2, "withdrawn")); a.quit()
+            click("Only gather data"); self.assertEqual((state(), len(asked), a.settings["train"]), ((usable, ticks, ticks), 2, True)); a.root.withdraw(); click("Only gather data"); click("Only gather data"); self.assertEqual((state()[2], len(asked), a.root.state()), (ticks, 2, "withdrawn"))
+            on = lambda: look(m["Switched on"]); self.assertEqual(on(), ticks); click("Switched on"); self.assertEqual((on(), state()[0], state()[2], A.load_settings()["on"]), (0, usable, 0, False)); click("Only gather data"); self.assertEqual((on(), state()[2]), (ticks, ticks)); a.quit()
     def test_quick_replies(self):
         a = A.App(self.log); w = a.window; r = a.reply; sent = []; r.send = lambda *x: sent.append(x)
         self.assertEqual(a.quick(), QUICK); r.open(); a.root.update(); self.assertEqual([b["text"][:2] for b in r.ready.winfo_children()], [f"F{n}" for n in range(1, 9)]); r.entry.focus_force(); a.root.update()

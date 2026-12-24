@@ -54,7 +54,9 @@ Get either one from the [releases page](https://github.com/tibrusjer/cs2-chat-tr
 4. Click **Show test message** to see how it looks, and play. You find the steps again under **Settings > About**.
 
 Closing the window keeps the app running next to the clock. Right-click its icon to quit. That also stops the small helper that waits for CS2, until you open the app or start Windows again. Point at any setting with an ⓘ to read more about it.
-Right-click the icon next to the clock for quick switches: the overlay, voice chat and **Only gather data**. Your own messages are shown like everyone else's. To leave them out, switch off **Settings > Show my own messages**.
+Looking for something? Type it in the search field at the top of the menu, or press Ctrl + F: it finds every setting and takes you there.
+The switch at the top of the menu turns the whole app on or off, and its colour shows what the app is doing: green is translating, blue is only gathering data, orange is not ready yet, and red is off.
+Right-click the icon next to the clock for quick switches: the overlay, voice chat and **Only gather data**. Your own messages are shown like everyone else's. To leave them out, switch off **Settings > Chat > Show my own messages**.
 
 ## Using it
 
@@ -83,7 +85,7 @@ The **Overlay** page shows every change right away. Its settings are on four sho
 
 ### Chat on a second screen
 
-1. Open **Settings > Advanced** and switch on **Chat in its own window**.
+1. Open **Settings > Chat** and switch on **Chat in its own window**.
 2. Drag the window to your other screen and make it as large as you like. The next time it opens in the same place.
 3. If you do not want the overlay any more, press Ctrl + Alt + F9.
 
@@ -106,7 +108,7 @@ Click again to take it back.
 
 If the app took a short message for the wrong language:
 
-1. Open **Settings > Advanced** and switch on **Retry with another language**.
+1. Open **Settings > Chat** and switch on **Retry with another language**.
 2. On the **Text** page, click **Retry** next to the message and choose the right language. It is translated again.
 
 The app remembers the language for that message until you close it.

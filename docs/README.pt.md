@@ -54,7 +54,9 @@ Baixe qualquer uma na [página de versões](https://github.com/tibrusjer/cs2-cha
 4. Clique em **Mostrar teste** para ver como fica, e jogue. Você encontra os passos de novo em **Configurações > Sobre**.
 
 Ao fechar a janela, o app continua rodando ao lado do relógio. Para sair, clique no ícone com o botão direito. Isso também encerra o pequeno auxiliar que espera pelo CS2, até você abrir o app ou reiniciar o Windows. Passe o mouse sobre um ⓘ para ler mais sobre uma configuração.
-Clique com o botão direito no ícone ao lado do relógio para ligar e desligar rapidamente o overlay, o chat de voz e **Apenas coletar dados**. Suas próprias mensagens aparecem como as de todos. Para deixá-las de fora, desligue **Configurações > Mostrar minhas próprias mensagens**.
+Procurando algo? Digite no campo de busca no topo do menu ou pressione Ctrl + F: ele encontra qualquer opção e leva você até ela.
+O botão no topo do menu liga ou desliga o app inteiro, e a cor mostra o que ele está fazendo: verde traduz, azul só coleta dados, laranja ainda não está pronto e vermelho está desligado.
+Clique com o botão direito no ícone ao lado do relógio para ligar e desligar rapidamente o overlay, o chat de voz e **Apenas coletar dados**. Suas próprias mensagens aparecem como as de todos. Para deixá-las de fora, desligue **Configurações > Chat > Mostrar minhas próprias mensagens**.
 
 ## Como usar
 
@@ -83,7 +85,7 @@ A página **Overlay** mostra cada mudança na hora. As configurações ficam em 
 
 ### Chat em uma segunda tela
 
-1. Abra **Configurações > Avançado** e ligue **Chat em uma janela própria**.
+1. Abra **Configurações > Chat** e ligue **Chat em uma janela própria**.
 2. Arraste a janela para a outra tela e deixe-a do tamanho que quiser. Da próxima vez ela abre no mesmo lugar.
 3. Se não quiser mais o overlay, pressione Ctrl + Alt + F9.
 
@@ -105,7 +107,7 @@ Se você não sabe o que uma mensagem quer dizer, clique em **Em dúvida**. Ela 
 
 Se o app confundiu o idioma de uma mensagem curta:
 
-1. Abra **Configurações > Avançado** e ligue **Repetir com outro idioma**.
+1. Abra **Configurações > Chat** e ligue **Repetir com outro idioma**.
 2. Na página **Texto**, clique em **Repetir** ao lado da mensagem e escolha o idioma certo. Ela é traduzida de novo.
 
 O app se lembra do idioma dessa mensagem até você fechá-lo.

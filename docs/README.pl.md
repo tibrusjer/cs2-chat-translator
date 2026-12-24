@@ -54,7 +54,9 @@ Obie znajdziesz na [stronie wydań](https://github.com/tibrusjer/cs2-chat-transl
 4. Kliknij **Pokaż test**, żeby zobaczyć, jak to wygląda, i graj. Te kroki znajdziesz ponownie w **Ustawienia > O aplikacji**.
 
 Po zamknięciu okna aplikacja działa dalej obok zegara. Aby ją zakończyć, kliknij ikonę prawym przyciskiem. Zatrzymuje to też małego pomocnika, który czeka na CS2, do czasu otwarcia aplikacji lub ponownego uruchomienia Windows. Najedź na ⓘ, aby przeczytać więcej o ustawieniu.
-Kliknij prawym przyciskiem ikonę obok zegara, aby szybko przełączać nakładkę, czat głosowy i **Tylko zbieraj dane**. Twoje wiadomości są pokazywane tak jak wszystkie inne. Aby je pominąć, wyłącz **Ustawienia > Pokazuj moje wiadomości**.
+Szukasz czegoś? Wpisz to w polu wyszukiwania u góry menu lub naciśnij Ctrl + F: znajdzie każde ustawienie i cię tam zaprowadzi.
+Przełącznik u góry menu włącza lub wyłącza całą aplikację, a jego kolor pokazuje, co ona robi: zielony tłumaczy, niebieski tylko zbiera dane, pomarańczowy oznacza, że nie jest jeszcze gotowa, a czerwony, że jest wyłączona.
+Kliknij prawym przyciskiem ikonę obok zegara, aby szybko przełączać nakładkę, czat głosowy i **Tylko zbieraj dane**. Twoje wiadomości są pokazywane tak jak wszystkie inne. Aby je pominąć, wyłącz **Ustawienia > Czat > Pokazuj moje wiadomości**.
 
 ## Obsługa
 
@@ -83,7 +85,7 @@ Strona **Nakładka** od razu pokazuje każdą zmianę. Ustawienia są na czterec
 
 ### Czat na drugim ekranie
 
-1. Otwórz **Ustawienia > Zaawansowane** i włącz **Czat w osobnym oknie**.
+1. Otwórz **Ustawienia > Czat** i włącz **Czat w osobnym oknie**.
 2. Przeciągnij okno na drugi ekran i ustaw dowolny rozmiar. Następnym razem otworzy się w tym samym miejscu.
 3. Jeśli nie chcesz już nakładki, naciśnij Ctrl + Alt + F9.
 
@@ -105,7 +107,7 @@ Jeśli nie wiesz, co znaczy wiadomość, kliknij **Niepewne**. Trafi na począte
 
 Jeśli aplikacja źle rozpoznała język krótkiej wiadomości:
 
-1. Otwórz **Ustawienia > Zaawansowane** i włącz **Ponów w innym języku**.
+1. Otwórz **Ustawienia > Czat** i włącz **Ponów w innym języku**.
 2. Na stronie **Tekst** kliknij **Ponów** obok wiadomości i wybierz właściwy język. Zostanie przetłumaczona ponownie.
 
 Aplikacja pamięta język tej wiadomości, dopóki jej nie zamkniesz.

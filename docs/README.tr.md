@@ -54,7 +54,9 @@ Tamamen kendi bilgisayarında çalışır: Google yok, yapay zekâ servisi yok, 
 4. Nasıl göründüğünü görmek için **Test mesajı göster** düğmesine tıkla ve oyna. Adımları **Ayarlar > Hakkında** altında yeniden bulabilirsin.
 
 Pencereyi kapatınca uygulama saatin yanında çalışmaya devam eder. Çıkmak için simgesine sağ tıkla. Bu, uygulamayı açana ya da Windows'u yeniden başlatana kadar CS2'yi bekleyen küçük yardımcıyı da durdurur. Bir ayar hakkında daha fazlasını okumak için ⓘ simgesinin üzerine gel.
-Overlay'i, sesli sohbeti ve **Yalnızca veri topla** seçeneğini hızlıca açıp kapatmak için saatin yanındaki simgeye sağ tıkla. Kendi mesajların da herkesinki gibi gösterilir. Göstermemek için **Ayarlar > Kendi mesajlarımı göster** ayarını kapat.
+Bir şey mi arıyorsun? Menünün üstündeki arama alanına yaz ya da Ctrl + F tuşlarına bas: her ayarı bulur ve seni oraya götürür.
+Menünün üstündeki anahtar tüm uygulamayı açar veya kapatır, rengi de ne yaptığını gösterir: yeşil çeviriyor, mavi yalnızca veri topluyor, turuncu henüz hazır değil, kırmızı kapalı.
+Overlay'i, sesli sohbeti ve **Yalnızca veri topla** seçeneğini hızlıca açıp kapatmak için saatin yanındaki simgeye sağ tıkla. Kendi mesajların da herkesinki gibi gösterilir. Göstermemek için **Ayarlar > Sohbet > Kendi mesajlarımı göster** ayarını kapat.
 
 ## Kullanım
 
@@ -83,7 +85,7 @@ Maç sırasında fare imlecinin çıkması için önce Esc ile CS2 menüsünü a
 
 ### İkinci ekranda sohbet
 
-1. **Ayarlar > Gelişmiş** sayfasını aç ve **Sohbet kendi penceresinde** ayarını aç.
+1. **Ayarlar > Sohbet** sayfasını aç ve **Sohbet kendi penceresinde** ayarını aç.
 2. Pencereyi diğer ekranına sürükle ve istediğin boyuta getir. Bir dahaki sefere aynı yerde açılır.
 3. Overlay'i artık istemiyorsan Ctrl + Alt + F9 tuşlarına bas.
 
@@ -105,7 +107,7 @@ Bir mesajın ne anlama geldiğini bilmiyorsan **Emin değilim** bağlantısına 
 
 Uygulama kısa bir mesajın dilini yanlış anladıysa:
 
-1. **Ayarlar > Gelişmiş** sayfasını aç ve **Başka bir dille yeniden dene** ayarını aç.
+1. **Ayarlar > Sohbet** sayfasını aç ve **Başka bir dille yeniden dene** ayarını aç.
 2. **Metin** sayfasında mesajın yanındaki **Yeniden dene** bağlantısına tıkla ve doğru dili seç. Mesaj yeniden çevrilir.
 
 Uygulama, kapatana kadar bu mesajın dilini hatırlar.

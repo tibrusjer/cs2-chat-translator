@@ -199,6 +199,7 @@ class HistoryPage:
 
         # shown while the language of a message is being corrected
         self.chooser, self.retrying, self.right = ttk.Frame(page), None, tk.StringVar(page)
+        self.chooser.unlisted = lambda: True  # not a setting, so not in the search
         c = Card(self.chooser)
         c.box.pack_configure(padx=(0, round(EDGE * k)))
         self.asked = ttk.Label(c.box, style="Card.TLabel", wraplength=round(620 * k), justify="left")

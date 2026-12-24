@@ -210,6 +210,7 @@ def pages_bar(parent, names, chosen, show):
 
 def choose_box(parent, chosen, show):
     """Whose settings are shown: those of the text or those of the voice chat."""
+    parent.unlisted = lambda: True  # not in the search
     side = Card(parent).row(t("Settings for"), tip=t("You can also click a box in the live view."))
     for value, shown in (("text", t("Text chat")), ("voice", t("Voice chat"))):
         ttk.Radiobutton(side, text=shown, value=value, variable=chosen, style="Choice.TRadiobutton", command=show).pack(side="left", padx=(round(8 * parent._root().k) if value == "voice" else 0, 0))
@@ -258,6 +259,13 @@ class OverlayPage(Live):
         for n, value in enumerate(("text", "voice")):
             self.preview.tag_bind(f"box{n}", "<Button-1>", lambda _, value=value: self.pick_box(value))
         self.game = Tab(self.inside, settings["style"], self.changed, False, extra)
+
+        def open_part(name):
+            self.page_now.set(name)
+            self.part.set("text")
+            self.show_part()
+        for name, text, frame in (("place", t("Position"), self.place), *((name, t(text), self.game.parts[name]) for name, text in LOOKS)):
+            frame.where = text, lambda name=name: open_part(name)
         self.show_part()
 
     def toggle_apart(self):
@@ -285,6 +293,7 @@ class OverlayPage(Live):
                 self.choice.pack(fill="x")
             if apart and not self.voice:
                 self.voice = Tab(self.inside, self.settings["voice_style"], self.changed, False)
+                self.voice.frame.unlisted = lambda: True  # the search leads to the same setting of the text chat, with the choice above it
             tab = self.voice if apart and self.part.get() == "voice" else self.game
             tab.show(now)
             tab.frame.pack(fill="x")
@@ -329,6 +338,14 @@ class StreamLook(Live):
         for n, value in enumerate(("text", "voice")):
             self.preview.tag_bind(f"box{n}", "<Button-1>", lambda _, value=value: self.pick_box(value))
         self.stream = Tab(self.scroll.inside, settings["obs_style"], self.changed, True)
+        self.scroll.unlisted = self.same.get  # the look of the overlay is used, so there is nothing to find here
+
+        def open_part(name):
+            self.page_now.set(name)
+            self.part.set("text")
+            self.show_part()
+        for name, text in LOOKS:
+            self.stream.parts[name].where = t(text), lambda name=name: open_part(name)
         self.follow_same()
 
     def follow_same(self):
@@ -381,6 +398,7 @@ class StreamLook(Live):
             self.choice.pack(fill="x")
             if not self.voice:
                 self.voice = Tab(self.scroll.inside, self.settings["obs_voice_style"], self.changed, True)
+                self.voice.frame.unlisted = lambda: True
         tab = self.voice if split and self.part.get() == "voice" else self.stream
         tab.show(self.page_now.get())
         tab.frame.pack(fill="x")

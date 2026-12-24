@@ -54,7 +54,9 @@ Beides gibt es auf der [Release-Seite](https://github.com/tibrusjer/cs2-chat-tra
 4. Klicke auf **Testnachricht zeigen**, um zu sehen, wie es aussieht, und spiel los. Die Schritte findest du wieder unter **Einstellungen > Info**.
 
 Wenn du das Fenster schließt, läuft die App neben der Uhr weiter. Zum Beenden klicke mit rechts auf das Symbol. Das beendet auch den kleinen Helfer, der auf CS2 wartet, bis du die App öffnest oder Windows neu startest. Zeige auf ein ⓘ, um mehr über eine Einstellung zu lesen.
-Ein Rechtsklick auf das Symbol neben der Uhr zeigt schnelle Schalter: Overlay, Sprachchat und **Nur Daten sammeln**. Deine eigenen Nachrichten werden wie alle anderen gezeigt. Um sie wegzulassen, schalte **Einstellungen > Meine eigenen Nachrichten zeigen** aus.
+Du suchst etwas? Tippe es in das Suchfeld oben im Menü oder drücke Strg + F: Es findet jede Einstellung und bringt dich hin.
+Der Schalter oben im Menü schaltet die ganze App ein oder aus, und seine Farbe zeigt, was sie gerade tut: Grün übersetzt, Blau sammelt nur Daten, Orange ist noch nicht bereit, Rot ist aus.
+Ein Rechtsklick auf das Symbol neben der Uhr zeigt schnelle Schalter: Overlay, Sprachchat und **Nur Daten sammeln**. Deine eigenen Nachrichten werden wie alle anderen gezeigt. Um sie wegzulassen, schalte **Einstellungen > Chat > Meine eigenen Nachrichten zeigen** aus.
 
 ## Benutzung
 
@@ -83,7 +85,7 @@ Die Seite **Overlay** zeigt jede Änderung sofort. Die Einstellungen stehen auf 
 
 ### Chat auf dem zweiten Bildschirm
 
-1. Öffne **Einstellungen > Erweitert** und schalte **Chat in eigenem Fenster** ein.
+1. Öffne **Einstellungen > Chat** und schalte **Chat in eigenem Fenster** ein.
 2. Zieh das Fenster auf deinen anderen Bildschirm und mach es so groß, wie du willst. Beim nächsten Mal öffnet es sich an derselben Stelle.
 3. Wenn du das Overlay nicht mehr willst, drücke Strg + Alt + F9.
 
@@ -105,7 +107,7 @@ Weißt du nicht, was eine Nachricht bedeutet, klicke auf **Unsicher**. Sie kommt
 
 Wenn die App eine kurze Nachricht für die falsche Sprache gehalten hat:
 
-1. Öffne **Einstellungen > Erweitert** und schalte **Mit anderer Sprache wiederholen** ein.
+1. Öffne **Einstellungen > Chat** und schalte **Mit anderer Sprache wiederholen** ein.
 2. Klicke auf der Seite **Text** neben der Nachricht auf **Wiederholen** und wähle die richtige Sprache. Sie wird neu übersetzt.
 
 Die App merkt sich die Sprache für diese Nachricht, bis du sie schließt.

@@ -21,7 +21,7 @@ from .chatlog import ChatMessage, LogFollower, console_log, find_game, game_from
 from .corrections import Corrections, key
 from .lang import mark, name as language_name, t
 from .languages import LANGUAGES
-from .overlay import Overlay, VoiceSettings, only_gathering, place
+from .overlay import Overlay, VoiceSettings, only_gathering, place, silent
 from .paths import DATA, INSTALLED, NAME, ROOT
 from .reply import QUICK, ReplyWindow
 from .share import Sharer, safe_to_share
@@ -38,7 +38,7 @@ SHARE_FILE = DATA / "share_waiting.json"
 TRAIN_FILE = "training_waiting.json"  # next to it
 CORRECTIONS_FILE = "my_translations.json"  # next to the settings
 MISHEARD_FILE = "my_voice_corrections.json"
-DEFAULTS = {"language": "English", "app_language": "", "quick": None, "guide_done": False, "seconds": 14, "max_lines": 7, "style": {}, "obs_same": True, "obs_custom": False, "obs_style": {}, "obs_text": True, "obs_voice": True, "obs_split": False, "obs_filter": "", "filter": "", "auto_mute": 0, "obs_voice_style": {},
+DEFAULTS = {"on": True, "language": "English", "app_language": "", "quick": None, "guide_done": False, "seconds": 14, "max_lines": 7, "style": {}, "obs_same": True, "obs_custom": False, "obs_style": {}, "obs_text": True, "obs_voice": True, "obs_split": False, "obs_filter": "", "filter": "", "auto_mute": 0, "obs_voice_style": {},
             "only_translated": True, "log_unknown": True, "check_updates": True, "update_lists": True, "share": False, "share_asked": False, "train": False, "gather_only": False, "gather_voice": False, "ignore_name": "", "show_own": True, "game_folder": "", "muted": [],
             "reply_language": "Russian", "to_tray": True, "tray_explained": False, "hotkeys": {}, "x": 20, "right": 0, "bottom": 0, "top": 0, "grow_down": False, "voice": False, "voice_agreed": False, "voice_model": "parakeet", "voice_folder": "", "voice_apart": False, "voice_style": {}, "voice_place": {},
             "voice_discord": False, "voice_program": "", "voice_hidden": [], "retry": False, "chat_window": False, "chat_place": ""}
@@ -167,13 +167,13 @@ class App:
             self.show()
         threading.Thread(target=self.work, daemon=True).start()
         threading.Thread(target=self.run_tray, daemon=True).start()
-        threading.Thread(target=self.sharer.run, args=(lambda: self.settings["share"],), daemon=True).start()
-        threading.Thread(target=self.samples.run, args=(lambda: self.settings["train"],), daemon=True).start()
+        threading.Thread(target=self.sharer.run, args=(lambda: self.settings["on"] and self.settings["share"],), daemon=True).start()
+        threading.Thread(target=self.samples.run, args=(lambda: self.settings["on"] and self.settings["train"],), daemon=True).start()
         if self.settings["voice_model"] not in voice.MODELS and not (self.settings["voice_model"] == "own" and self.settings["voice_folder"]):
             self.settings["voice_model"] = DEFAULTS["voice_model"]
         self.voice_getting, self.voice_text, self.voice_stop = "", {}, threading.Event()  # the speech model being downloaded, and what to say about each
         threading.Thread(target=self.voice.run, daemon=True).start()
-        self.voice.set(self.settings["voice"], self.voice_name(), self.discord())
+        self.apply_voice()
         self.chat = None
         if self.settings["chat_window"]:
             self.set_chat_window(True)
@@ -314,8 +314,11 @@ class App:
     def set_voice(self, on):
         self.settings["voice"] = on
         self.save()
-        self.voice.set(on, self.voice_name(), self.discord())
+        self.apply_voice()
         self.window.sync()
+
+    def apply_voice(self):
+        self.voice.set(self.settings["on"] and self.settings["voice"], self.voice_name(), self.discord())
 
     def discord(self):
         """What the helper listens to besides the game: a program, "auto" for Discord, or None."""
@@ -674,10 +677,9 @@ class App:
         self.save()
         if on:
             self.gather_voice()
-            self.overlay.clear()
-            if self.overlay.partner:
-                self.overlay.partner.clear()
-            self.feed.clear()
+            if not self.settings["on"]:
+                self.set_on(True)
+            self.clear_screens()
         elif self.settings["gather_voice"]:
             self.settings["gather_voice"] = False
             self.set_voice(False)
@@ -691,10 +693,26 @@ class App:
             self.settings["voice_model"], self.settings["gather_voice"] = name, True
             self.set_voice(True)
 
+    def set_on(self, on):
+        """The switch at the top of the menu. Off: the chat is not read, translated, shown or sent, and nobody is listened to."""
+        self.settings["on"] = on
+        self.save()
+        if not on:
+            self.clear_screens()
+        self.apply_voice()
+        self.incoming.put(Gathering())  # the model may rest
+        self.ready()
+
+    def clear_screens(self):
+        self.overlay.clear()
+        if self.overlay.partner:
+            self.overlay.partner.clear()
+        self.feed.clear()
+
     def ready(self):
         """What the line on the Text page says when all is well."""
-        if self.said[0].startswith(("Ready", "Gathering", "Translation error")):
-            self.say(mark("Gathering chat - nothing is shown in the game") if only_gathering(self.settings) else mark("Ready - waiting for chat"))
+        if self.said[0].startswith(("Ready", "Gathering", "Off", "Translation error")):
+            self.say(mark("Off - the chat is not read") if not self.settings["on"] else mark("Gathering chat - nothing is shown in the game") if only_gathering(self.settings) else mark("Ready - waiting for chat"))
         self.window.sync()
 
     def sample(self, msg, entry, me):
@@ -815,7 +833,7 @@ class App:
             self.window.sync()
 
     def shown(self, msg, result, language):
-        if only_gathering(self.settings):
+        if silent(self.settings):
             return
         if not isinstance(msg, (TestMessage, VoiceMessage)):
             if msg.name in self.settings["muted"]:
@@ -895,7 +913,7 @@ class App:
         self.window.sync()
 
     def toggle_overlay(self):
-        if only_gathering(self.settings):
+        if silent(self.settings):
             return
         self.overlay.toggle()
         self.window.sync()
@@ -952,7 +970,7 @@ class App:
                 self.root.after(3000, self.look_for_log, log)
 
     def test(self, voice=False):
-        if only_gathering(self.settings):
+        if silent(self.settings):
             self.window.go("Text")  # says why nothing shows
             return
         if not self.overlay.visible:
@@ -968,7 +986,7 @@ class App:
         translator = self.load_model()
         spoken = {}  # player: the last three languages they were seen to write, while the app runs
         self.ui.put(lambda: (self.say(mark("Ready - waiting for chat")), self.ready()))
-        if only_gathering(self.settings):
+        if silent(self.settings):
             translator.rest()
         def answer(text, language):
             translator.target = self.settings["language"]
@@ -978,7 +996,7 @@ class App:
                 problems.note(e)
                 result = None
             self.ui.put(lambda t=text, r=result, l=language: self.replied(t, r, l))
-            if only_gathering(self.settings):
+            if silent(self.settings):
                 translator.rest()
 
         def again(entry, language):
@@ -1015,7 +1033,7 @@ class App:
                 answer(*msg)
                 continue
             if isinstance(msg, Gathering):
-                if only_gathering(self.settings):
+                if silent(self.settings):
                     translator.rest()
                 continue
             if isinstance(msg, NewLists):
@@ -1033,6 +1051,8 @@ class App:
                 continue
             quiet = only_gathering(self.settings)
             real, voice_chat = not isinstance(msg, (TestMessage, VoiceMessage)), isinstance(msg, VoiceMessage)
+            if not self.settings["on"]:
+                continue
             me = self.my_name()
             if real and me and msg.name == me and not self.settings["show_own"]:
                 continue
@@ -1088,7 +1108,8 @@ class App:
     def menu(self):
         s, later = self.settings, lambda do: lambda: self.root.after(10, do)  # they may ask something, and the chat goes on meanwhile
         return [(t("Open"), self.show), (t("Reply…"), self.reply.open), None,
-                (t("Show the overlay"), self.toggle_overlay, lambda: self.overlay.visible and not only_gathering(s), lambda: not only_gathering(s)),
+                (t("Switched on"), later(lambda: self.set_on(not s["on"])), lambda: s["on"]),
+                (t("Show the overlay"), self.toggle_overlay, lambda: self.overlay.visible and not silent(s), lambda: not silent(s)),
                 (t("Translate voice chat"), later(self.quick_voice), lambda: s["voice"]),
                 *([(t("Only gather data"), later(self.quick_gather), lambda: only_gathering(s))] if self.sharer.url else []), None,
                 (t("Quit"), self.quit_all)]

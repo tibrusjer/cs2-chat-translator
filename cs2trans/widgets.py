@@ -8,7 +8,7 @@ from tkinter import ttk
 from .lang import fold, t
 
 BACK, SIDE, CARD, LINE, FIELD, HOVER = "#0e1014", "#090a0d", "#16191f", "#272b34", "#1f232c", "#2a2f3a"
-TEXT, MUTED, ACCENT, ACCENT_HOVER, GOOD, BAD = "#f1f3f6", "#98a1b0", "#f5a524", "#ffb94a", "#4cc38a", "#f2665e"
+TEXT, MUTED, ACCENT, ACCENT_HOVER, GOOD, BAD, INFO = "#f1f3f6", "#98a1b0", "#f5a524", "#ffb94a", "#4cc38a", "#f2665e", "#62aef5"
 FONT, ICONS = "Segoe UI", "Segoe MDL2 Assets"
 
 
@@ -52,6 +52,7 @@ def picture(root, width, height, back, shapes, stretch=(0, 0)):
 def apply_theme(root):
     k = root.k = root.winfo_fpixels("1i") / 96  # Windows display scaling
     root.pictures = []
+    root.rows = []  # every row with a setting, for the search: (row, title, about, tip)
     root.configure(bg=BACK)
     s = ttk.Style(root)
     s.theme_use("clam")
@@ -80,7 +81,7 @@ def apply_theme(root):
     # buttons
     text = lambda element: [(element, {"sticky": "nsew", "children": [("Button.padding", {"sticky": "nsew", "children": [("Button.label", {"sticky": "nsew"})]})]})]
     for name, back, fill, line, over, ink in (("TButton", CARD, FIELD, LINE, HOVER, TEXT), ("Accent.TButton", CARD, ACCENT, None, ACCENT_HOVER, "#17120a"),
-                                              ("Page.TButton", BACK, FIELD, LINE, HOVER, TEXT), ("PageAccent.TButton", BACK, ACCENT, None, ACCENT_HOVER, "#17120a")):
+                                              ("Go.TButton", CARD, GOOD, None, "#6fd6a3", "#0b1a12"), ("Page.TButton", BACK, FIELD, LINE, HOVER, TEXT), ("PageAccent.TButton", BACK, ACCENT, None, ACCENT_HOVER, "#17120a")):
         box(name + ".box", back, fill, line, [("disabled", CARD, LINE), ("pressed", LINE, line), ("focus", over, ACCENT), ("active", over, line)])
         s.layout(name, text(name + ".box"))
         s.configure(name, foreground=ink, background=back, anchor="center", padding=(round(16 * k), round(7 * k)))
@@ -93,7 +94,7 @@ def apply_theme(root):
     s.map("Fold.TButton", foreground=[("focus", ACCENT), ("active", ACCENT)], background=[])
     box("Nav.box", SIDE, SIDE, None, [("selected", "#2b2110", None), ("focus", CARD, ACCENT), ("active", CARD, None)])
     s.layout("Nav.TRadiobutton", [("Nav.box", {"sticky": "nsew", "children": [("Radiobutton.padding", {"sticky": "nsew", "children": [("Radiobutton.label", {"sticky": "nsew"})]})]})])
-    s.configure("Nav.TRadiobutton", foreground=MUTED, background=SIDE, font=(FONT, 11), padding=(round(52 * k), round(12 * k), round(10 * k), round(12 * k)))
+    s.configure("Nav.TRadiobutton", foreground=MUTED, background=SIDE, font=(FONT, 11), padding=(round(52 * k), round(6 * k), round(10 * k), round(25 * k)))
     s.map("Nav.TRadiobutton", foreground=[("selected", ACCENT), ("active", TEXT)], background=[])
     # choices next to each other
     for name, back in (("Choice.TRadiobutton", CARD), ("PageChoice.TRadiobutton", BACK)):
@@ -104,10 +105,10 @@ def apply_theme(root):
     # switches
     w, h, gap = round(42 * k), round(22 * k), 3 * k
 
-    def switch(on, track, line=None):
+    def switch(on, track, line=None, back=CARD, knob=None):
         x = w - h + gap if on else gap
-        return picture(root, w, h, CARD, [(0, 0, w, h, h / 2, line or track), (1, 1, w - 1, h - 1, h / 2 - 1, track),
-                                          (x, gap, x + h - 2 * gap, h - gap, h / 2 - gap, "#17120a" if on else MUTED)])
+        return picture(root, w, h, back, [(0, 0, w, h, h / 2, line or track), (1, 1, w - 1, h - 1, h / 2 - 1, track),
+                                          (x, gap, x + h - 2 * gap, h - gap, h / 2 - gap, knob or ("#17120a" if on else MUTED))])
     s.element_create("Switch.knob", "image", switch(False, FIELD, LINE), (("selected", "focus"), switch(True, ACCENT_HOVER, TEXT)), ("selected", switch(True, ACCENT)),
                      ("focus", switch(False, HOVER, ACCENT)), ("active", switch(False, HOVER, LINE)), sticky="")
     s.layout("Switch.TCheckbutton", [("Switch.knob", {"sticky": ""})])
@@ -116,8 +117,17 @@ def apply_theme(root):
     s.layout("PageSwitch.TCheckbutton", [("Switch.knob", {"sticky": ""})])  # on the page itself instead of on a card
     s.configure("PageSwitch.TCheckbutton", background=BACK)
     s.map("PageSwitch.TCheckbutton", background=[])
+    # the switch for everything, at the top of the menu: green on, blue only gathering (user1), amber not ready (user2), red off
+    box("Power.box", SIDE, CARD, LINE, [("focus", CARD, ACCENT), ("active", HOVER, LINE)])
+    dark = "#17120a"
+    s.element_create("Power.knob", "image", switch(False, BAD, None, CARD, dark), ("user1", switch(True, INFO, None, CARD, dark)), ("user2", switch(True, ACCENT, None, CARD, dark)), ("selected", switch(True, GOOD, None, CARD, dark)), sticky="")
+    s.layout("Power.TCheckbutton", [("Power.box", {"sticky": "nsew", "children": [("Checkbutton.padding", {"sticky": "nsew", "children": [("Power.knob", {"side": "right", "sticky": ""}), ("Checkbutton.label", {"side": "left", "sticky": "w"})]})]})])
+    s.configure("Power.TCheckbutton", background=CARD, foreground=BAD, font=(FONT, 10, "bold"), padding=(round(12 * k), round(9 * k), round(10 * k), round(9 * k)))
+    s.map("Power.TCheckbutton", foreground=[("user1", INFO), ("user2", ACCENT), ("selected", GOOD)], background=[])
     # text fields and drop-downs
     box("Field.box", CARD, FIELD, LINE, [("focus", FIELD, ACCENT)])
+    box("SideField.box", SIDE, SIDE, LINE, [("focus", SIDE, ACCENT)])
+    s.layout("Side.TEntry", [("SideField.box", {"sticky": "nsew", "children": [("Entry.padding", {"sticky": "nsew", "children": [("Entry.textarea", {"sticky": "nsew"})]})]})])
     s.layout("TEntry", [("Field.box", {"sticky": "nsew", "children": [("Entry.padding", {"sticky": "nsew", "children": [("Entry.textarea", {"sticky": "nsew"})]})]})])
     a = round(5 * k)  # the theme's own arrow is a square block that covers the rounded outline
     s.element_create("Field.downarrow", "image", picture(root, 2 * a, a, FIELD, [(i, i, 2 * a - i, i + 1, 0, ACCENT) for i in range(a)]), sticky="")
@@ -126,6 +136,7 @@ def apply_theme(root):
     for name in ("TEntry", "TCombobox"):
         s.configure(name, foreground=TEXT, fieldbackground=FIELD, background=FIELD, arrowcolor=ACCENT, bordercolor=FIELD, lightcolor=FIELD, darkcolor=FIELD, gripsize=0, padding=(round(10 * k), round(7 * k)))
         s.map(name, fieldbackground=[], background=[], foreground=[], bordercolor=[], lightcolor=[], darkcolor=[])
+    s.configure("Side.TEntry", fieldbackground=SIDE, background=SIDE, padding=(round(32 * k), round(7 * k), round(8 * k), round(7 * k)))
     # sliders
     t, d = round(4 * k), round(16 * k)
     s.element_create("Slide.trough", "image", picture(root, t * 3, d, CARD, [(0, (d - t) / 2, t * 3, (d + t) / 2, t / 2, "#363c49")], (300, 0)), border=(t, 0), sticky="ew", width=3 * t)
@@ -217,6 +228,7 @@ class Card:
         r = ttk.Frame(self.box, style="In.TFrame", padding=(0, round(9 * k)))
         r.pack(fill="x")
         r.columnconfigure(0, weight=1)
+        root.rows.append((r, title, about, tip))
         words = ttk.Frame(r, style="In.TFrame")
         words.grid(row=0, column=0, sticky="w")
         head = ttk.Frame(words, style="In.TFrame")
@@ -244,7 +256,8 @@ class Card:
 class Fold(Card):
     """A card for things few people need: only its title shows until it is clicked."""
 
-    def __init__(self, parent, title):
+    def __init__(self, parent, title, about=""):
+        """about: a few words on what is inside, next to the title."""
         k = self.k = parent._root().k
         outer = ttk.Frame(parent, style="Card.TFrame", padding=(round(18 * k), round(6 * k)))
         outer.pack(fill="x", pady=(0, round(6 * k)))
@@ -252,11 +265,19 @@ class Fold(Card):
         self.head.pack(fill="x")
         self.arrow = tk.Label(self.head, text="\ue70d", bg=CARD, fg=MUTED, font=(ICONS, 9))
         self.arrow.place(relx=1, rely=0.5, anchor="e")
-        self.note = tk.Label(self.head, bg=CARD, fg=BAD, font=(FONT, 9))
+        self.about, self.note = about, tk.Label(self.head, bg=CARD, font=(FONT, 9))
+        self.say("")
         self.note.place(relx=1, x=-round(24 * k), rely=0.5, anchor="e")
         for part in (self.arrow, self.note):
             part.bind("<Button-1>", lambda _: self.clicked())
         self.box, self.rows, self.open = ttk.Frame(outer, style="In.TFrame"), 1, False
+        self.box.where, outer.head = (title, lambda: self.open or self.toggle()), self.head
+        outer.opens = self.box.where[1]
+        parent._root().rows.append((outer, title, about, ""))
+
+    def say(self, problem):
+        """In place of the description, as long as there is a problem."""
+        self.note.configure(text=problem or self.about, fg=BAD if problem else MUTED)
 
     def clicked(self):
         self.toggle()
@@ -427,12 +448,13 @@ class Scroll(ttk.Frame):
             self.view.yview_scroll(int(-delta * 0.6 * self._root().k), "units")
 
     def reveal(self, part):
-        """Glides down until all of this part of the page is in view. Of a part that is higher than the window, the top is what counts."""
+        """Glides until all of this part of the page is in view. Of a part that is higher than the window, the top is what counts."""
         self.update_idletasks()
         self.view.configure(scrollregion=(0, 0, self.inside.winfo_reqwidth(), self.inside.winfo_reqheight()))
         top, shown = part.winfo_rooty() - self.inside.winfo_rooty(), self.view.winfo_height()
         now = self.view.canvasy(0)
-        self._glide(round(max(now, min(top, top + part.winfo_height() + round(12 * self._root().k) - shown))))
+        low = top + part.winfo_height() + round(12 * self._root().k) - shown
+        self._glide(round(top if top < now else max(now, min(top, low))))
 
     def _glide(self, goal, last=None):
         if self.jump:

@@ -92,6 +92,29 @@ class Share(unittest.TestCase):
             self.assertEqual((a.overlay.items, a.overlay.partner.items, len(fed), a.overlay.visible), ([], [], 2, True)); self.assertNotIn("три четыре", did); self.assertEqual(w.current, "Text")
             self.assertEqual([x["message"] for x in a.samples.waiting], ["три четыре", "иди на базу"]); self.assertEqual((a.history[-1]["language"], a.history[-1]["result"]), ("Russian", None)); self.assertTrue(w.gather_box.winfo_manager()); self.assertTrue(a.said[0].startswith("Gathering"))
             w.go("Settings"); w.train.invoke(); self.assertFalse(a.settings["gather_only"]); self.assertTrue(a.said[0].startswith("Ready")); chat("пять шесть"); self.assertEqual((len(a.overlay.items), did[-1]), (1, "пять шесть")); w.go("Text"); self.assertFalse(w.gather_box.winfo_manager()); a.quit()
+    def test_switched_off(self):
+        """Nothing is read, translated, shown, listened to or collected, also after a restart. The menu shows it in colour."""
+        did, voices = [], []
+        class Fake:
+            source, target, doubt, guessed = "Russian", "English", None, False
+            def __init__(self, *_): pass
+            def translate(self, text, spoken=()): did.append(text); return "x"
+            def language_of(self, text): return "Russian"
+            def rest(self): did.append("rest")
+        with mock.patch.multiple(A, SETTINGS_FILE=self.d / "s.json", UNKNOWN_FILE=self.d / "u.csv", SHARE_FILE=self.d / "w.json", Translator=Fake, ASK_AFTER=10**8), mock.patch.object(A.Voice, "set", lambda s, on, *x: voices.append(on)), \
+             mock.patch.object(A.obs, "installed", lambda: False), mock.patch.object(A.App, "run_tray", lambda s: None), mock.patch("cs2trans.share.share_url", lambda: "http://127.0.0.1:9"), mock.patch.object(A.voice, "missing", lambda name: [1]):
+            def start():
+                a = A.App(self.d / "none.log"); a.window.go("Text"); wait(a, lambda: a.said[0].startswith(("Ready", "Off"))); return a
+            def wait(a, done, s=5):
+                end = time.time() + s
+                while time.time() < end and not done(): a.root.update(); time.sleep(.01)
+                a.root.update()
+            a = start(); w = a.window; look = lambda: (w.power["text"], w.power.instate(["selected"]), w.power.instate(["user1"]), w.power.instate(["user2"]), bool(w.off_box.winfo_manager()))
+            say = lambda text: a.incoming.put(ChatMessage("", "ALL", "Petr", False, text)); self.assertEqual(look(), ("Translating", True, False, False, False)); a.settings["voice"] = a.settings["train"] = True; say("раз два"); wait(a, lambda: a.overlay.items); self.assertEqual(len(a.overlay.items), 1)
+            w.power.invoke(); self.assertEqual((look(), a.overlay.items, voices[-1]), (("Off", False, False, False, True), [], False)); wait(a, lambda: did[-1] == "rest"); a.samples.waiting.clear(); say("два три"); a.incoming.put(A.VoiceMessage("", "VOICE", "Teammate", False, "иди")); a.test(); wait(a, lambda: False, .3)
+            self.assertEqual((did[-1], a.overlay.items, len(a.history), len(a.voices), a.samples.waiting), ("rest", [], 1, 0, [])); a.quit()
+            a = start(); w = a.window; self.assertEqual((look()[0], a.said[0][:3], voices[-1]), ("Off", "Off", False)); w.power.invoke(); self.assertEqual((look(), voices[-1]), (("Translating", True, False, False, False), True))
+            a.gather(True); self.assertEqual(look(), ("Gathering", True, True, False, False)); a.say("Loading the translation model…"); self.assertEqual(look()[:4], ("Loading…", True, False, True)); a.say("Ready - waiting for chat"); w.power.invoke(); a.gather(True); self.assertEqual(look()[0], "Gathering"); a.quit()
     def test_gathering_turns_on_voice(self):
         """Only with a speech model, and only until gathering ends, unless the user had it on or decides about it."""
         with mock.patch.multiple(A, SETTINGS_FILE=self.d / "s.json", UNKNOWN_FILE=self.d / "u.csv", SHARE_FILE=self.d / "w.json", ASK_AFTER=10**8), mock.patch.object(A.App, "work", lambda s: None), mock.patch.object(A.App, "run_tray", lambda s: None), \

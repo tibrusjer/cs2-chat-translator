@@ -55,7 +55,12 @@ class VoiceSettings:
 
 def only_gathering(settings):
     """The user wants nothing on screen: the chat is only collected for training. Counts only while they agree to that."""
-    return bool(settings["train"] and settings["gather_only"])
+    return bool(settings["on"] and settings["train"] and settings["gather_only"])
+
+
+def silent(settings):
+    """Nothing is translated or shown: the app is switched off, or it only gathers."""
+    return not settings["on"] or only_gathering(settings)
 
 
 class Overlay:
@@ -140,7 +145,7 @@ class Overlay:
         self._layout()
 
     def _show(self, make, seconds, player):
-        if only_gathering(self.settings):
+        if silent(self.settings):
             return
         frame = make()
         frame.pack(anchor=self._side(), pady=1)

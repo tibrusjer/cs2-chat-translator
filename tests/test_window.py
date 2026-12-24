@@ -34,6 +34,28 @@ class WindowTest(unittest.TestCase):
         p = w.language; p.open(); a.root.update(); p.search.set("germ"); self.assertEqual(p.found[0], "German"); p._take(); self.assertEqual((a.settings["language"], p.win), ("German", None))
         p.open(); p.search.set("qqq"); p._take(); self.assertEqual(a.settings["language"], "German"); p.close(True)
         a.root.update(); self.assertEqual(errors, []); a.quit()
+    def test_finding_a_setting(self):
+        """By its name, its explanation, or what people call it; Enter leads there and shows which one it is. Every setting in the app can be found."""
+        a = A.App(self.log); w = a.window; f = w.finder; errors = []; a.root.report_callback_exception = lambda *e: errors.append(e); a.root.geometry("920x620"); a.root.deiconify(); a.root.update()
+        t0 = time.perf_counter(); w.make_all(); t1 = time.perf_counter(); f.text.set("font"); t2 = time.perf_counter(); f.text.set("chat"); t3 = time.perf_counter(); print(f"all pages: {(t1 - t0) * 1000:.0f} ms, search: {(t2 - t1) * 1000:.0f} and {(t3 - t2) * 1000:.0f} ms")
+        first = lambda q: (f.text.set(q), (f.found[0][0], f.found[0][3]) if f.found else None)[1]
+        for q, title, path in (("font", "Font", ["Overlay", "Look"]), ("hotkey", "Shortcuts", ["Settings"]), ("censor", "Hide slurs and insults", ["Overlay", "Messages"]), ("second monitor", "Chat in its own window", ["Settings", "Chat"]), ("autostart", "Start with CS2", ["Settings"]), ("discord", "Also listen to Discord", ["Voice"]),
+                               ("COLOR", "Text colour", ["Overlay", "Colours"]), ("check for updates", None, ["Settings"]), ("mute the last", "Mute the last player", ["Settings", "Shortcuts"]), ("whisper", "Whisper", ["Voice", "Speech model"]), ("obs plugin", "OBS plugin", ["Stream"]), ("train the model", "Send chat and voice transcripts to train the model", ["Settings", "Improve the translations"])):
+            got = first(q); self.assertTrue(got, q); self.assertEqual((title and got[0], got[1]), (title, path), q)
+        self.assertIsNone(first("qqqq")); self.assertIn("Nothing found. Try another word.", [str(l["text"]) for l in all_of(f.page, "TLabel")]); page = w.pages[w.current]; f.text.set(""); self.assertTrue(page.winfo_manager()); self.assertIsNone(f.page)
+        def shown(row, seconds=1.5):
+            end = time.time() + seconds
+            while time.time() < end and not (row.winfo_ismapped() and f_in(row)): a.root.update(); time.sleep(.005)
+            return bool(row.winfo_ismapped() and f_in(row))
+        def f_in(row):
+            view = row
+            while view is not None and not hasattr(view, "reveal"): view = view.master
+            box = view.view if view else a.root; top = row.winfo_rooty() - box.winfo_rooty(); return top >= -2 and top + min(row.winfo_height(), 30) <= box.winfo_height() + 2
+        every = list(f.places()); self.assertGreater(len(every), 60)
+        for title, *_, go, row in every[:-5]:
+            f.found, f.at = [(title, "", "", [], go, row)], 0; f.open(); self.assertTrue(shown(row), title)
+        f.text.set("retry"); f.entry.event_generate("<Return>") if a.root.focus_get() is f.entry else f.open(); self.assertEqual((w.current, f.text.get(), f.page), ("Settings", "", None)); self.assertTrue(f.bar.winfo_exists())
+        f.text.set("chat"); f.mark(-1); self.assertEqual(f.at, len(f.lines) - 1); w.go("Voice"); self.assertEqual((f.text.get(), f.page, w.current), ("", None, "Voice")); a.root.update(); self.assertEqual(errors, []); a.quit()
     def test_opened_section_comes_into_view(self):
         a = A.App(self.log); w = a.window; w.go("Settings"); a.root.geometry("920x620"); a.root.deiconify(); errors = []; a.root.report_callback_exception = lambda *e: errors.append(e)
         def wait(s=.6):

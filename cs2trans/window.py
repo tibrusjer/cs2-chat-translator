@@ -4,13 +4,15 @@ import tkinter as tk
 from tkinter import ttk
 
 from . import __version__, autostart, hotkeys, model, obs, rude, update, voice
-from .overlay import only_gathering
+from .find import Finder
+from .overlay import only_gathering, silent
 from .history import EDGE, HistoryPage, VoiceList
 from .lang import APP_LANGUAGES, mark, name as language_name, names as language_names, t
 from .style import OverlayPage, StreamLook, filter_row
-from .widgets import ACCENT, BAD, CARD, FONT, GOOD, ICONS, MUTED, SIDE, TEXT, Card, Fold, Pick, PickMany, Scroll, apply_theme, dark_title
+from .widgets import ACCENT, BAD, CARD, FONT, GOOD, ICONS, INFO, MUTED, SIDE, TEXT, Card, Fold, Pick, PickMany, Scroll, apply_theme, dark_title
 
 PAGES = ((mark("Text"), "\ue8bd"), (mark("Voice"), "\ue720"), (mark("Overlay"), "\ue7f4"), (mark("Stream"), "\ue714"), (mark("Settings"), "\ue713"))  # the last one sits at the bottom
+ABOUT = {"Text": mark("Chat and players"), "Voice": mark("What is said"), "Overlay": mark("Look and position"), "Stream": mark("OBS and viewers"), "Settings": mark("Shortcuts and more")}  # what is on each page
 KEYS = (("mute", mark("Mute the last player"), mark("Hides everyone's messages from whoever wrote the last message on screen. Undo it on the Text page, under Players.")),
         ("reply", mark("Write a reply"), mark("Type in your language and get it translated and copied, ready to paste in the game chat.")),
         ("overlay", mark("Show or hide the overlay"), mark("Messages are still translated while the overlay is hidden.")),
@@ -107,6 +109,7 @@ class Window:
         root.geometry(f"{w}x{h}+{(root.winfo_screenwidth() - w) // 2}+{max(0, (root.winfo_screenheight() - h) // 2 - 20)}")
         root.minsize(round(860 * k), round(520 * k))
         root.bind_all("<MouseWheel>", self._wheel)
+        root.bind("<Control-f>", lambda _: self.finder.entry.focus_set())
         self.go("Text" if self.app.settings["guide_done"] else "Guide")
         dark_title(root)
 
@@ -115,15 +118,28 @@ class Window:
         side = self.side = tk.Frame(root, bg=SIDE, width=round(190 * k), padx=round(12 * k), pady=round(18 * k))
         side.pack(side="left", fill="y")
         side.pack_propagate(False)
-        tk.Label(side, text="CS2 Chat\nTranslator", bg=SIDE, fg="#f1f3f6", font=(FONT, 14, "bold"), justify="left").pack(anchor="w", padx=round(10 * k), pady=(0, round(18 * k)))
+        tk.Label(side, text="CS2 Chat\nTranslator", bg=SIDE, fg="#f1f3f6", font=(FONT, 14, "bold"), justify="left").pack(anchor="w", padx=round(10 * k), pady=(0, round(14 * k)))
+        self.power_on = tk.BooleanVar(root, value=self.app.settings["on"])
+        self.power = ttk.Checkbutton(side, variable=self.power_on, style="Power.TCheckbutton", command=lambda: self.app.set_on(self.power_on.get()))
+        self.power.pack(fill="x", pady=(0, round(14 * k)))
+        root.tip.add(t("Switches everything on or off. Off: the chat is not read, translated, shown or sent, and voice chat is not listened to. It stays off until you switch it on again.") + "\n\n" +
+                     t("Green: translating. Blue: only gathering data. Orange: not ready yet. Red: off."), self.power)
         self.chosen = tk.StringVar(root)
-        self.icons = {}
+        self.finder = Finder(self, side)
+        self.icons, self.dots, self.subs = {}, {}, {}
         for name, icon in PAGES:
             b = ttk.Radiobutton(side, text=t(name), value=name, variable=self.chosen, style="Nav.TRadiobutton", command=lambda n=name: self.go(n))
             b.pack(fill="x", pady=round(2 * k), side="bottom" if name == "Settings" else "top")
             i = self.icons[name] = tk.Label(b, text=icon, font=(ICONS, 12), bg=SIDE)
             i.place(x=round(18 * k), rely=0.5, anchor="w")
             i.bind("<Button-1>", lambda _, n=name: self.go(n))
+            about = self.subs[name] = tk.Label(b, text=t(ABOUT[name]), font=(FONT, 8), bg=SIDE, fg=MUTED, bd=0, padx=0, pady=0)
+            about.place(x=round(52 * k), rely=1, y=-round(6 * k), anchor="sw")
+            about.bind("<Button-1>", lambda _, n=name: self.go(n))
+            if name in ("Voice", "Overlay", "Stream"):
+                d = self.dots[name] = tk.Label(b, text="\u25cf", font=(FONT, 9), bg=SIDE)
+                d.place(relx=1, x=-round(12 * k), y=round(17 * k), anchor="e")  # beside the name, so that the words below it have room
+                d.bind("<Button-1>", lambda _, n=name: self.go(n))
             for event in ("<Enter>", "<Leave>"):
                 b.bind(event, lambda _: root.after_idle(self._color_icons))
         self.area = ttk.Frame(root, padding=(round(26 * k), round(20 * k), round(14 * k), round(14 * k)))
@@ -135,25 +151,55 @@ class Window:
             return
         page = self.current
         self.root.tip.hide()
+        self.finder.unpoint()
         for part in (self.side, self.area):
             part.destroy()
-        self.pages, self.current, self.watch = {}, None, []
+        self.pages, self.current, self.watch, self.root.rows = {}, None, [], []
         self._parts()
         self.go(page)
 
     def _color_icons(self):
         for name, i in self.icons.items():
             chosen, over = name == self.current, i.master.instate(["active"])
-            i.configure(bg="#2b2110" if chosen else CARD if over else SIDE, fg=ACCENT if chosen else TEXT if over else MUTED)
+            back = "#2b2110" if chosen else CARD if over else SIDE
+            i.configure(bg=back, fg=ACCENT if chosen else TEXT if over else MUTED)
+            self.subs[name].configure(bg=back)
+            if name in self.dots:
+                self.dots[name].configure(bg=back)
 
-    def go(self, name):
-        self.root.tip.hide()
+    def _menu_state(self):
+        """The colours in the menu. Dots: green is working, orange needs the user, grey is off."""
+        app, s = self.app, self.app.settings
+        said, gathering = app.said[0], only_gathering(s)
+        waiting = s["on"] and not said.startswith(("Ready", "Gathering", "Off"))
+        self.power_on.set(s["on"])
+        self.power.state(["user1" if gathering and not waiting else "!user1", "user2" if waiting else "!user2"])
+        self.power["text"] = t("Off") if not s["on"] else (t("Loading…") if said.startswith(("Loading", "Downloading")) else t("Not ready")) if waiting else t("Gathering") if gathering else t("Translating")
+        voice_state, quiet = app.voice.state, silent(s)
+        for name, color in (("Voice", MUTED if not voice_state else GOOD if voice_state in ("waiting", "listening") else ACCENT),
+                            ("Overlay", GOOD if app.overlay.visible and not quiet else MUTED),
+                            ("Stream", MUTED if quiet or not obs.installed() else ACCENT if app.feed.hidden else GOOD)):
+            self.dots[name]["fg"] = color
+
+    def make_all(self, most=9):
+        """Every page, for the search: a page is only built when it is first needed. Returns whether there were any left to build."""
+        todo = [name for name, _ in PAGES if name not in self.pages][:most]
+        for name in todo:
+            self._make(name)
+        return bool(todo)
+
+    def _make(self, name):
         if name not in self.pages:
             page = ttk.Frame(self.area)
             if name not in ("Text", "Voice"):  # have their status there
                 ttk.Label(page, text=t("Getting started") if name == "Guide" else t(name), style="Title.TLabel").pack(anchor="w", pady=(0, round(8 * self.k)))
             getattr(self, "_" + name.lower())(page)
             self.pages[name] = page
+
+    def go(self, name):
+        self.root.tip.hide()
+        self._make(name)
+        self.finder.text.set("")  # puts the results away
         if self.current:
             self.pages[self.current].pack_forget()
         self.current = name
@@ -163,7 +209,9 @@ class Window:
         self.pages[name].pack(fill="both", expand=True)
 
     def sync(self):
-        """Brings everything that can change by itself up to date on the open page."""
+        """Brings everything that can change by itself up to date: the menu and the open page."""
+        if self.current:
+            self._menu_state()
         for page, update_it in self.watch:
             if page == self.current:
                 update_it()
@@ -246,6 +294,7 @@ class Window:
         # only there when there is something to do
         notes = ttk.Frame(page)
         notes.pack(fill="x", padx=(0, round(EDGE * k)))
+        notes.unlisted = lambda: True  # not in the search
         ttk.Frame(notes, height=1).pack()  # an empty frame would keep its last height
         self.update_box = ttk.Frame(notes)
         self.update_button = ttk.Button(Card(self.update_box).row(t("A new version is ready"), "", t("Downloaded from GitHub and checked. Then the app closes, updates itself and starts again. Your settings are kept.")), style="Accent.TButton", command=app.get_update)
@@ -266,15 +315,17 @@ class Window:
         self.lost_box = ttk.Frame(notes)
         ttk.Button(Card(self.lost_box).row(t("Counter-Strike 2 was not found"), t("Choose the folder it is installed in.")), text=t("Choose"), style="Accent.TButton", command=app.choose_game).pack()
         self.hidden_box = ttk.Frame(notes)
-        ttk.Button(Card(self.hidden_box).row(t("The overlay is switched off")), text=t("Show it"), command=app.toggle_overlay).pack()
+        ttk.Button(Card(self.hidden_box).row(t("The overlay is switched off")), text=t("Show it"), style="Go.TButton", command=app.toggle_overlay).pack()
         self.gather_box = ttk.Frame(notes)
-        ttk.Button(Card(self.gather_box).row(t("Only gather data"), t("No overlay in the game, nothing on your stream, and no translating.")), text=t("Translate again"), command=lambda: app.gather(False)).pack()
+        ttk.Button(Card(self.gather_box).row(t("Only gather data"), t("No overlay in the game, nothing on your stream, and no translating.")), text=t("Resume translating"), style="Go.TButton", command=lambda: app.gather(False)).pack()
+        self.off_box = ttk.Frame(notes)
+        ttk.Button(Card(self.off_box).row(t("The app is switched off"), t("The chat is not read, translated or sent.")), text=t("Switch on"), style="Go.TButton", command=lambda: app.set_on(True)).pack()
 
         self.history = HistoryPage(page, app)
 
         def refresh():
             text = app.said[0]  # in English
-            dot["foreground"] = GOOD if text.startswith(("Ready", "Gathering")) else ACCENT if text.startswith(("Loading", "Downloading")) else BAD
+            dot["foreground"] = GOOD if text.startswith("Ready") else INFO if text.startswith("Gathering") else ACCENT if text.startswith(("Loading", "Downloading")) else BAD
             if app.new_version:
                 self.update_button.configure(text=app.update_text or self._get(app.new_version), state="disabled" if app.update_text else "normal")
             self._model_button(self.model_button)
@@ -282,7 +333,7 @@ class Window:
                 v.set(app.settings["language"])
             model_note["text"] = app.model_text
             model_note.pack(anchor="w", pady=(0, round(8 * k))) if app.model_text else model_note.pack_forget()
-            for box, on in ((self.update_box, app.new_version), (self.model_box, app.model_state), (self.help_card, app.log_missing), (self.lost_box, not app.game_found), (self.hidden_box, not app.overlay.visible and not only_gathering(app.settings)), (self.gather_box, only_gathering(app.settings))):
+            for box, on in ((self.update_box, app.new_version), (self.model_box, app.model_state), (self.help_card, app.log_missing), (self.lost_box, not app.game_found), (self.hidden_box, not app.overlay.visible and not silent(app.settings)), (self.off_box, not app.settings["on"]), (self.gather_box, only_gathering(app.settings))):
                 if bool(on) != bool(box.winfo_manager()):
                     box.pack(fill="x") if on else box.pack_forget()
             self.history.count()
@@ -417,18 +468,27 @@ class Window:
         self.app_language = Pick(c.row(t("App language"), tip=t("The language of the menus and buttons. The language that chat is translated to is on the Text page.")), v, ["", *APP_LANGUAGES], app.set_app_language,
                                  label=lambda code: APP_LANGUAGES.get(code) or t("Same as Windows"))
         self.app_language.pack()
-        self._my_name(c, "Settings")
-        self._switch(c, "show_own", t("Show my own messages"), t("Off: what you write yourself is left out everywhere in the app."))
         self.autostart = self._start_with_game(c, "Settings")
         self._switch(c, "to_tray", t("Keep running when I close the window"), t("Translation goes on in the background. Click the icon next to the clock to open the window again, or right-click it to quit."))
         if update.repo():
             self._updates(c)
 
-        self.shortcuts = f = Fold(page, t("Shortcuts"))
+        f = Fold(page, t("Chat"), t("Your name, second screen, retry"))
+        self._my_name(f, "Settings")
+        self._switch(f, "show_own", t("Show my own messages"), t("Off: what you write yourself is left out everywhere in the app."))
+        v2 = tk.BooleanVar(self.root, value=app.settings["chat_window"])
+        self.chat_switch = ttk.Checkbutton(f.row(t("Chat in its own window"), t("For a second screen."), t("A normal window with the whole chat and what was said, so that nothing has to cover the game. Drag it to any screen; it opens there again the next time. The letters are as large as in the overlay. "
+                                           "If you do not want the overlay any more, switch it off with its shortcut.")), variable=v2, style="Switch.TCheckbutton", command=lambda: app.set_chat_window(v2.get()))
+        self.chat_switch.pack()
+        v3 = tk.BooleanVar(self.root, value=app.settings["retry"])
+        self.retry_switch = ttk.Checkbutton(f.row(t("Retry with another language"), t("For short messages the app misjudged."), t("Puts a Retry button next to each message on the Text page. Choose the right language, and the message is translated again.")),
+                                            variable=v3, style="Switch.TCheckbutton", command=lambda: app.set_retry(v3.get()))
+        self.retry_switch.pack()
+        self.shortcuts = f = Fold(page, t("Shortcuts"), t("Overlay, reply, mute, stream"))
         self.keys = {action: KeyButton(f.row(t(text), tip=t(tip) + "\n\n" + t("To change the keys, click them and press the new ones. Choose keys you do not use in the game.")), app, action, text)
                      for action, text, tip in KEYS}
         self.reset_keys = ttk.Button(f.box, text=t("Reset shortcuts"), command=lambda: app.set_hotkeys(dict(hotkeys.DEFAULT)))
-        f = Fold(page, t("Quick replies"))
+        f = Fold(page, t("Quick replies"), t("Your own lines, ready to send"))
         ttk.Label(f.box, text=t("Lines you use a lot, in your own language. Open the reply window and press the key next to a line: it is translated and copied, ready to paste in the game chat."), style="Card.Muted.TLabel",
                   wraplength=round(540 * k), justify="left").pack(anchor="w", pady=(round(8 * k), round(4 * k)))
         lines = ttk.Frame(f.box, style="In.TFrame")
@@ -440,9 +500,9 @@ class Window:
             ttk.Entry(lines, textvariable=line).grid(row=n % 4, column=n // 4 * 2 + 1, sticky="ew", pady=round(3 * k))
             line.trace_add("write", lambda *_: self.filling or (app.set_quick([x.get()[:120] for x in self.quick]), self.sync()))
         self.reset_quick = ttk.Button(f.box, text=t("Reset quick replies"), command=lambda: (app.set_quick(None), self.sync()))
-        self._phrases(Fold(page, t("Improve the translations")))
+        self._phrases(Fold(page, t("Improve the translations"), t("New slang, help train the model")))
 
-        f = Fold(page, t("Advanced"))
+        f = Fold(page, t("Advanced"), t("Game folder, update check"))
         side = f.row(t("Counter-Strike 2 folder"), tip=t("Found through Steam by itself. Choose the folder yourself if you have more than one installation. The app only reads the chat log in it."))
         self.auto_button = ttk.Button(side, text=t("Find it for me"), command=app.auto_game)
         self.auto_button.pack(side="left", padx=(0, round(8 * k)))
@@ -452,15 +512,7 @@ class Window:
             self._switch(f, "check_updates", t("Look for new versions every day"), t("Asks GitHub for the newest version number. Nothing is installed until you click update."))
         if not app.game_found:
             f.toggle()
-        v2 = tk.BooleanVar(self.root, value=app.settings["chat_window"])
-        self.chat_switch = ttk.Checkbutton(f.row(t("Chat in its own window"), t("For a second screen."), t("A normal window with the whole chat and what was said, so that nothing has to cover the game. Drag it to any screen; it opens there again the next time. The letters are as large as in the overlay. "
-                                           "If you do not want the overlay any more, switch it off with its shortcut.")), variable=v2, style="Switch.TCheckbutton", command=lambda: app.set_chat_window(v2.get()))
-        self.chat_switch.pack()
-        v3 = tk.BooleanVar(self.root, value=app.settings["retry"])
-        self.retry_switch = ttk.Checkbutton(f.row(t("Retry with another language"), t("For short messages the app misjudged."), t("Puts a Retry button next to each message on the Text page. Choose the right language, and the message is translated again.")),
-                                            variable=v3, style="Switch.TCheckbutton", command=lambda: app.set_retry(v3.get()))
-        self.retry_switch.pack()
-        f = Fold(page, t("About"))
+        f = Fold(page, t("About"), t("Getting started, report a problem"))
         ttk.Button(f.row(t("Getting started")), text=t("Show"), command=lambda: self.go("Guide")).pack()
         if update.repo():
             ttk.Button(f.row(t("Something not working?"), t("Opens a form on GitHub with the app version and recent errors filled in. You see it first. No chat messages, no names.")), text=t("Report"), command=app.report_problem).pack()
@@ -485,7 +537,7 @@ class Window:
             if own != bool(self.reset_quick.winfo_manager()):
                 self.reset_quick.pack(anchor="w", pady=(0, round(8 * k))) if own else self.reset_quick.pack_forget()
             taken = [a for a in app.taken if app.settings["hotkeys"].get(a)]
-            self.shortcuts.note["text"] = t("Used by another program") if taken else ""
+            self.shortcuts.say(t("Used by another program") if taken else "")
             changed = app.settings["hotkeys"] != hotkeys.DEFAULT
             if changed != bool(self.reset_keys.winfo_manager()):
                 self.reset_keys.pack(anchor="w", pady=round(8 * k)) if changed else self.reset_keys.pack_forget()
@@ -536,6 +588,7 @@ class Window:
         def choose(open_it):
             self.voice_choosing = open_it
             self.sync()
+        models.inside.where = t("Speech model"), lambda: choose(True)
         numbers = lambda wrong, delay, memory: t("Wrong words: {wrong} of 100. Delay: {delay} s. Memory: {memory} MB.", wrong=wrong, delay=delay, memory=memory)
         about = lambda first, good, bad: f"{first}\n+  {good}\n\u2013  {bad}"
         tip = lambda source: t("Measured with read sentences in Russian, Polish and German and the sound of the game behind them. Real voice chat is harder. The delay starts when someone stops talking.") + "\n\n" + source
@@ -587,7 +640,7 @@ class Window:
             if last != (now, there := not voice.left(app.voice_name())):  # picked or downloaded: back to what is said
                 last, self.voice_choosing = (now, there), False
             line = {"missing": t("Download a speech model to start"), "waiting": t("Ready - waiting for CS2"), "loading": t("Loading the speech model…"), "listening": t("Listening to CS2"),
-                    "failed": t("Voice chat stopped: {error}", error=v.error)}.get(v.state) or t("Voice chat is off")
+                    "failed": t("Voice chat stopped: {error}", error=v.error)}.get(v.state) or (t("Voice chat is off") if app.settings["on"] else t("The app is switched off"))
             status["text"], dot["foreground"] = line, {"missing": BAD, "failed": BAD, "loading": ACCENT, "": MUTED}.get(v.state, GOOD)
             on.set(app.settings["voice"])
             about_hidden["text"] = ", ".join(map(language_name, app.settings["voice_hidden"])) or t("None: every language is shown.")
@@ -621,7 +674,7 @@ class Window:
 
     def _updates(self, c):
         app = self.app
-        self.check_button = ttk.Button(c.row(t("Version {version}", version=__version__)))
+        self.check_button = ttk.Button(c.row(t("Version {version}", version=__version__)), text=t("Check for updates"))
         self.check_button.pack()
         note = ttk.Label(c.box, style="Card.Muted.TLabel", wraplength=round(600 * self.k), justify="left")
 
