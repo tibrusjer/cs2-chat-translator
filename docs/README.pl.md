@@ -82,7 +82,7 @@ Strona **Nakładka** od razu pokazuje każdą zmianę. Ustawienia są na czterec
 
 ### Czat na drugim ekranie
 
-1. Otwórz **Ustawienia** i włącz **Czat w osobnym oknie**.
+1. Otwórz **Ustawienia > Zaawansowane** i włącz **Czat w osobnym oknie**.
 2. Przeciągnij okno na drugi ekran i ustaw dowolny rozmiar. Następnym razem otworzy się w tym samym miejscu.
 3. Jeśli nie chcesz już nakładki, naciśnij Ctrl + Alt + F9.
 
@@ -104,7 +104,7 @@ Jeśli nie wiesz, co znaczy wiadomość, kliknij **Niepewne**. Trafi na począte
 
 Jeśli aplikacja źle rozpoznała język krótkiej wiadomości:
 
-1. Otwórz **Ustawienia** i włącz **Ponów w innym języku**.
+1. Otwórz **Ustawienia > Zaawansowane** i włącz **Ponów w innym języku**.
 2. Na stronie **Tekst** kliknij **Ponów** obok wiadomości i wybierz właściwy język. Zostanie przetłumaczona ponownie.
 
 Aplikacja pamięta język tej wiadomości, dopóki jej nie zamkniesz.
@@ -223,6 +223,7 @@ Jak działają listy oraz jak samodzielnie uruchomić lub zbudować aplikację, 
 
 **Pomóż trenować nasz własny model tłumaczenia (domyślnie wyłączone).** Dzięki **Ustawienia > Ulepszanie tłumaczeń > Wysyłaj czat i zapisy rozmów głosowych do trenowania modelu** aplikacja zbiera czat gry i zapisy rozmów głosowych i wysyła je po sesji. Służą do trenowania własnego modelu do tłumaczenia i lokalizacji i do niczego innego.
 Aplikacja najpierw to wyjaśnia i zaczyna dopiero po twojej zgodzie. Bez nicków graczy, bez niczego z Discorda; wiadomości, które wyglądają, jakby zawierały linki, adresy lub długie liczby, są pomijane. To słowa twoje i innych graczy, a po wysłaniu nie da się ich usunąć.
+Przełącznik **Tylko zbieraj dane** tuż pod spodem wyłącza całą resztę: bez nakładki, bez niczego na streamie i bez tłumaczenia.
 
 ## Autorzy i licencje
 

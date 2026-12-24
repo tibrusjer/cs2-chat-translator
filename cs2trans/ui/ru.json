@@ -298,7 +298,6 @@
   "NLLB-200 by Meta, 202 languages, for non-commercial use (CC BY-NC 4.0).": "NLLB-200 от Meta, 202 языка, для некоммерческого использования (CC BY-NC 4.0).",
   "List messages the app may have misunderstood": "Записывать сообщения, которые могли быть поняты неверно",
   "Saved on this PC with the app's own translation and how often it was seen. Player names are never saved.": "Сохраняются на этом компьютере с переводом приложения и числом повторений. Имена игроков никогда не сохраняются.",
-  "The list": "Список",
   "Opening…": "Открывается…",
   "Nothing to send": "Нечего отправлять",
   "Translate to": "Переводить на",
@@ -382,7 +381,13 @@
   "Help train a better translation model?": "Помочь обучить лучшую модель перевода?",
   "May the app collect chat and voice transcripts and send them to the developers?\n\nWhat is sent: {what}\n\nYou can turn this off at any time. What is still waiting is then deleted.": "Можно ли приложению собирать чат и расшифровки голоса и отправлять их разработчикам?\n\nЧто отправляется: {what}\n\nЭто можно выключить в любой момент. Всё, что ещё не отправлено, будет удалено.",
   "Send chat and voice transcripts to train the model": "Отправлять чат и расшифровки голоса для обучения модели",
-  "Used to train a custom model for translation and localization. Off until you agree.": "Для обучения собственной модели перевода и локализации. Выключено, пока вы не согласитесь."
+  "Used to train a custom model for translation and localization. Off until you agree.": "Для обучения собственной модели перевода и локализации. Выключено, пока вы не согласитесь.",
+  "Only gather data": "Только собирать данные",
+  "No overlay in the game, nothing on your stream, and no translating.": "Без оверлея в игре, ничего на стриме и без перевода.",
+  "Translate again": "Снова переводить",
+  "Gathering chat - nothing is shown in the game": "Сбор чата - в игре ничего не показывается",
+  "not translated: only gathering data": "не переведено: только сбор данных",
+  "The app only reads the chat, and voice chat if you use it, and sends it for training. The translation model is taken out of memory, so the game has as much of the PC as possible. Messages still show up on the Text page, without a translation.\n\nNeeds the switch above.": "Приложение только читает чат, а также голосовой чат, если вы им пользуетесь, и отправляет их для обучения. Модель перевода выгружается из памяти, чтобы игре досталось как можно больше ресурсов ПК. Сообщения по-прежнему появляются на странице «Текст», без перевода.\n\nНужен включённый переключатель выше."
  },
  "languages": {
   "Awadhi": "Авадхи",

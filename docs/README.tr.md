@@ -82,7 +82,7 @@ Maç sırasında fare imlecinin çıkması için önce Esc ile CS2 menüsünü a
 
 ### İkinci ekranda sohbet
 
-1. **Ayarlar** sayfasını aç ve **Sohbet kendi penceresinde** ayarını aç.
+1. **Ayarlar > Gelişmiş** sayfasını aç ve **Sohbet kendi penceresinde** ayarını aç.
 2. Pencereyi diğer ekranına sürükle ve istediğin boyuta getir. Bir dahaki sefere aynı yerde açılır.
 3. Overlay'i artık istemiyorsan Ctrl + Alt + F9 tuşlarına bas.
 
@@ -104,7 +104,7 @@ Bir mesajın ne anlama geldiğini bilmiyorsan **Emin değilim** bağlantısına 
 
 Uygulama kısa bir mesajın dilini yanlış anladıysa:
 
-1. **Ayarlar** sayfasını aç ve **Başka bir dille yeniden dene** ayarını aç.
+1. **Ayarlar > Gelişmiş** sayfasını aç ve **Başka bir dille yeniden dene** ayarını aç.
 2. **Metin** sayfasında mesajın yanındaki **Yeniden dene** bağlantısına tıkla ve doğru dili seç. Mesaj yeniden çevrilir.
 
 Uygulama, kapatana kadar bu mesajın dilini hatırlar.
@@ -223,6 +223,7 @@ Listelerin nasıl çalıştığı ve uygulamayı kendin nasıl çalıştırıp d
 
 **Kendi çeviri modelimizi eğitmeye yardım et (varsayılan olarak kapalı).** **Ayarlar > Çevirileri geliştirme > Modeli eğitmek için sohbeti ve ses dökümlerini gönder** açıkken uygulama oyun sohbetini ve ses dökümlerini toplar ve oturumdan sonra gönderir. Çeviri ve yerelleştirme için özel bir model eğitmekte kullanılır, başka hiçbir şey için kullanılmaz.
 Uygulama önce bunu açıklar ve ancak sen kabul edince başlar. Oyuncu adı yok, Discord'dan hiçbir şey yok; bağlantı, adres ya da uzun sayı içeriyor gibi görünen mesajlar atlanır. Bunlar senin ve diğer oyuncuların yazıp söyledikleridir ve gönderildikten sonra çıkarılamaz.
+Hemen altındaki **Yalnızca veri topla** ile geri kalan her şey kapanır: overlay yok, yayında hiçbir şey yok ve çeviri yok.
 
 ## Emeği geçenler ve lisanslar
 

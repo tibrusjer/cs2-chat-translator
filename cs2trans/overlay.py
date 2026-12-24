@@ -53,6 +53,11 @@ class VoiceSettings:
         self.settings["voice_place"].update(place)
 
 
+def only_gathering(settings):
+    """The user wants nothing on screen: the chat is only collected for training. Counts only while they agree to that."""
+    return bool(settings["train"] and settings["gather_only"])
+
+
 class Overlay:
     def __init__(self, root, settings, on_moved, voice=False):
         self.settings, self.on_moved, self.voice = settings, on_moved, voice
@@ -135,6 +140,8 @@ class Overlay:
         self._layout()
 
     def _show(self, make, seconds, player):
+        if only_gathering(self.settings):
+            return
         frame = make()
         frame.pack(anchor=self._side(), pady=1)
         self.items.append([time.monotonic() + seconds, frame, player, make])

@@ -82,7 +82,7 @@ A página **Overlay** mostra cada mudança na hora. As configurações ficam em 
 
 ### Chat em uma segunda tela
 
-1. Abra **Configurações** e ligue **Chat em uma janela própria**.
+1. Abra **Configurações > Avançado** e ligue **Chat em uma janela própria**.
 2. Arraste a janela para a outra tela e deixe-a do tamanho que quiser. Da próxima vez ela abre no mesmo lugar.
 3. Se não quiser mais o overlay, pressione Ctrl + Alt + F9.
 
@@ -104,7 +104,7 @@ Se você não sabe o que uma mensagem quer dizer, clique em **Em dúvida**. Ela 
 
 Se o app confundiu o idioma de uma mensagem curta:
 
-1. Abra **Configurações** e ligue **Repetir com outro idioma**.
+1. Abra **Configurações > Avançado** e ligue **Repetir com outro idioma**.
 2. Na página **Texto**, clique em **Repetir** ao lado da mensagem e escolha o idioma certo. Ela é traduzida de novo.
 
 O app se lembra do idioma dessa mensagem até você fechá-lo.
@@ -223,6 +223,7 @@ Como as listas funcionam, e como rodar ou compilar o app você mesmo, está em [
 
 **Ajude a treinar nosso próprio modelo de tradução (desligado por padrão).** Com **Configurações > Melhorar as traduções > Enviar chat e transcrições de voz para treinar o modelo**, o app coleta o chat do jogo e as transcrições de voz e os envia depois de uma sessão. Eles são usados para treinar um modelo próprio de tradução e localização, e para mais nada.
 O app explica isso antes e só começa depois que você concordar. Nenhum nome de jogador, nada do Discord, e mensagens que pareçam conter links, endereços ou números longos ficam de fora. É o que você e outros jogadores escreveram e disseram, e não pode ser retirado depois de enviado.
+Com **Apenas coletar dados**, logo abaixo, todo o resto fica desligado: sem overlay, nada na stream e sem tradução.
 
 ## Créditos e licenças
 

@@ -298,7 +298,6 @@
   "NLLB-200 by Meta, 202 languages, for non-commercial use (CC BY-NC 4.0).": "Meta'dan NLLB-200, 202 dil, ticari olmayan kullanım için (CC BY-NC 4.0).",
   "List messages the app may have misunderstood": "Yanlış anlaşılmış olabilecek mesajları listele",
   "Saved on this PC with the app's own translation and how often it was seen. Player names are never saved.": "Uygulamanın çevirisi ve kaç kez görüldüğüyle birlikte bu bilgisayara kaydedilir. Oyuncu adları asla kaydedilmez.",
-  "The list": "Liste",
   "Opening…": "Açılıyor…",
   "Nothing to send": "Gönderilecek bir şey yok",
   "Translate to": "Çeviri dili",
@@ -382,7 +381,13 @@
   "Help train a better translation model?": "Daha iyi bir çeviri modelinin eğitilmesine yardım edilsin mi?",
   "May the app collect chat and voice transcripts and send them to the developers?\n\nWhat is sent: {what}\n\nYou can turn this off at any time. What is still waiting is then deleted.": "Uygulama sohbeti ve ses dökümlerini toplayıp geliştiricilere gönderebilir mi?\n\nGönderilenler: {what}\n\nBunu istediğiniz zaman kapatabilirsiniz. O sırada bekleyenler silinir.",
   "Send chat and voice transcripts to train the model": "Modeli eğitmek için sohbeti ve ses dökümlerini gönder",
-  "Used to train a custom model for translation and localization. Off until you agree.": "Çeviri ve yerelleştirme için özel bir model eğitmekte kullanılır. Siz kabul edene kadar kapalıdır."
+  "Used to train a custom model for translation and localization. Off until you agree.": "Çeviri ve yerelleştirme için özel bir model eğitmekte kullanılır. Siz kabul edene kadar kapalıdır.",
+  "Only gather data": "Yalnızca veri topla",
+  "No overlay in the game, nothing on your stream, and no translating.": "Oyunda overlay yok, yayında hiçbir şey yok ve çeviri yok.",
+  "Translate again": "Yeniden çevir",
+  "Gathering chat - nothing is shown in the game": "Sohbet toplanıyor - oyunda hiçbir şey gösterilmiyor",
+  "not translated: only gathering data": "çevrilmedi: yalnızca veri toplanıyor",
+  "The app only reads the chat, and voice chat if you use it, and sends it for training. The translation model is taken out of memory, so the game has as much of the PC as possible. Messages still show up on the Text page, without a translation.\n\nNeeds the switch above.": "Uygulama yalnızca sohbeti ve kullanıyorsanız sesli sohbeti okur ve eğitim için gönderir. Oyun bilgisayardan olabildiğince yararlansın diye çeviri modeli bellekten çıkarılır. Mesajlar çevirisiz olarak Metin sayfasında görünmeye devam eder.\n\nYukarıdaki anahtarın açık olması gerekir."
  },
  "languages": {
   "Acehnese (Arabic)": "Açece (Arap)",

@@ -320,6 +320,10 @@ class Translator:
         self.common = set(Path(__file__).with_name("russian_words.txt").read_text("utf-8").split())
         self.read_lists()
 
+    def rest(self):
+        """Takes the model out of memory. It comes back by itself when there is something to translate."""
+        self.model.unload_model()
+
     def read_lists(self):
         """At the start, and again when new slang came in. If the news does not fit, the lists that came with the app do."""
         lists.use()
@@ -341,6 +345,8 @@ class Translator:
 
     def _model(self, text, src, dst):
         """One sentence at a time, because the model likes to leave out the second one."""
+        if not self.model.model_is_loaded:
+            self.model.load_model()
         tokens = [[src] + self.sp.encode(part, out_type=str)[:200] + ["</s>"] for part in sentences(text)]
         done = self.model.translate_batch(tokens, target_prefix=[[dst]] * len(tokens), beam_size=2, no_repeat_ngram_size=3,
                                           max_decoding_length=min(200, 20 + 2 * max(map(len, tokens))),

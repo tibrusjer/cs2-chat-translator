@@ -298,7 +298,6 @@
   "NLLB-200 by Meta, 202 languages, for non-commercial use (CC BY-NC 4.0).": "NLLB-200 da Meta, 202 idiomas, para uso não comercial (CC BY-NC 4.0).",
   "List messages the app may have misunderstood": "Listar mensagens que podem ter sido mal entendidas",
   "Saved on this PC with the app's own translation and how often it was seen. Player names are never saved.": "Salvas neste PC com a tradução do app e quantas vezes apareceram. Os nomes dos jogadores nunca são salvos.",
-  "The list": "A lista",
   "Opening…": "Abrindo…",
   "Nothing to send": "Nada para enviar",
   "Translate to": "Traduzir para",
@@ -382,7 +381,13 @@
   "Help train a better translation model?": "Ajudar a treinar um modelo de tradução melhor?",
   "May the app collect chat and voice transcripts and send them to the developers?\n\nWhat is sent: {what}\n\nYou can turn this off at any time. What is still waiting is then deleted.": "O app pode coletar o chat e as transcrições de voz e enviá-los aos desenvolvedores?\n\nO que é enviado: {what}\n\nVocê pode desligar isso a qualquer momento. O que ainda estiver esperando é apagado.",
   "Send chat and voice transcripts to train the model": "Enviar chat e transcrições de voz para treinar o modelo",
-  "Used to train a custom model for translation and localization. Off until you agree.": "Usado para treinar um modelo próprio de tradução e localização. Desligado até você concordar."
+  "Used to train a custom model for translation and localization. Off until you agree.": "Usado para treinar um modelo próprio de tradução e localização. Desligado até você concordar.",
+  "Only gather data": "Apenas coletar dados",
+  "No overlay in the game, nothing on your stream, and no translating.": "Sem overlay no jogo, nada na sua stream e sem tradução.",
+  "Translate again": "Traduzir de novo",
+  "Gathering chat - nothing is shown in the game": "Coletando o chat - nada é mostrado no jogo",
+  "not translated: only gathering data": "não traduzida: apenas coletando dados",
+  "The app only reads the chat, and voice chat if you use it, and sends it for training. The translation model is taken out of memory, so the game has as much of the PC as possible. Messages still show up on the Text page, without a translation.\n\nNeeds the switch above.": "O app só lê o chat, e o chat de voz se você usar, e o envia para treinamento. O modelo de tradução é tirado da memória, para que o jogo tenha o máximo possível do PC. As mensagens continuam aparecendo na página Texto, sem tradução.\n\nPrecisa da opção acima ligada."
  },
  "languages": {
   "Acehnese (Arabic)": "Achém (árabe)",

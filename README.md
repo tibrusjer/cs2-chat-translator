@@ -83,7 +83,7 @@ The **Overlay** page shows every change right away. Its settings are on four sho
 
 ### Chat on a second screen
 
-1. Open **Settings** and switch on **Chat in its own window**.
+1. Open **Settings > Advanced** and switch on **Chat in its own window**.
 2. Drag the window to your other screen and make it as large as you like. The next time it opens in the same place.
 3. If you do not want the overlay any more, press Ctrl + Alt + F9.
 
@@ -106,7 +106,7 @@ Click again to take it back.
 
 If the app took a short message for the wrong language:
 
-1. Open **Settings** and switch on **Retry with another language**.
+1. Open **Settings > Advanced** and switch on **Retry with another language**.
 2. On the **Text** page, click **Retry** next to the message and choose the right language. It is translated again.
 
 The app remembers the language for that message until you close it.
@@ -225,6 +225,7 @@ How the lists work, and how to run or build the app yourself, is described in [d
 
 **Help train our own translation model (off by default).** With **Settings > Improve the translations > Send chat and voice transcripts to train the model** the app collects the game chat and voice transcripts and sends them in after a session. They are used to train a custom model for translation and localization, and for nothing else.
 The app explains this first and only starts after you agree. No player names, nothing from Discord, and messages that seem to contain links, addresses or long numbers are left out. It is what you and other players wrote and said, and it cannot be taken out again once it is sent.
+With **Only gather data** right below it, everything else is off: no overlay, nothing on your stream, and no translating.
 
 ## Credits and licences
 

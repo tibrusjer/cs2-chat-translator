@@ -4,6 +4,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from . import __version__, autostart, hotkeys, model, obs, rude, update, voice
+from .overlay import only_gathering
 from .history import EDGE, HistoryPage, VoiceList
 from .lang import APP_LANGUAGES, mark, name as language_name, names as language_names, t
 from .style import OverlayPage, StreamLook, filter_row
@@ -15,6 +16,8 @@ KEYS = (("mute", mark("Mute the last player"), mark("Hides everyone's messages f
         ("overlay", mark("Show or hide the overlay"), mark("Messages are still translated while the overlay is hidden.")),
         ("move", mark("Move the overlay"), mark("Drag the box to any place on any screen, then click Done or press the keys again. During a match, open the CS2 menu with Esc first to get a mouse pointer. Afterwards, clicks go straight through to the game.")),
         ("panic", mark("Hide the chat from your stream"), mark("Clears text and voice chat from your stream at once. Press it again to go on. Only works while the OBS plugin is installed.")))
+
+BESIDE = 350  # room for the words of a row that has a button and a switch
 
 
 class KeyButton(ttk.Button):
@@ -179,9 +182,9 @@ class Window:
         return s.inside
 
     # ---- rows that belong to a setting ----
-    def _switch(self, card, key, title, tip, about=""):
+    def _switch(self, card, key, title, tip, about="", words_width=430):
         v = tk.BooleanVar(self.root, value=self.app.settings[key])
-        b = ttk.Checkbutton(card.row(title, about, tip), variable=v, style="Switch.TCheckbutton", command=lambda: self.app.set(key, v.get()))
+        b = ttk.Checkbutton(card.row(title, about, tip, words_width=words_width), variable=v, style="Switch.TCheckbutton", command=lambda: self.app.set(key, v.get()))
         b.variable = v
         b.pack()
         return b
@@ -241,12 +244,14 @@ class Window:
         ttk.Button(Card(self.lost_box).row(t("Counter-Strike 2 was not found"), t("Choose the folder it is installed in.")), text=t("Choose"), style="Accent.TButton", command=app.choose_game).pack()
         self.hidden_box = ttk.Frame(notes)
         ttk.Button(Card(self.hidden_box).row(t("The overlay is switched off")), text=t("Show it"), command=app.toggle_overlay).pack()
+        self.gather_box = ttk.Frame(notes)
+        ttk.Button(Card(self.gather_box).row(t("Only gather data"), t("No overlay in the game, nothing on your stream, and no translating.")), text=t("Translate again"), command=lambda: app.gather(False)).pack()
 
         self.history = HistoryPage(page, app)
 
         def refresh():
             text = app.said[0]  # in English
-            dot["foreground"] = GOOD if text.startswith("Ready") else ACCENT if text.startswith(("Loading", "Downloading")) else BAD
+            dot["foreground"] = GOOD if text.startswith(("Ready", "Gathering")) else ACCENT if text.startswith(("Loading", "Downloading")) else BAD
             if app.new_version:
                 self.update_button.configure(text=app.update_text or self._get(app.new_version), state="disabled" if app.update_text else "normal")
             self._model_button(self.model_button)
@@ -254,7 +259,7 @@ class Window:
                 v.set(app.settings["language"])
             model_note["text"] = app.model_text
             model_note.pack(anchor="w", pady=(0, round(8 * k))) if app.model_text else model_note.pack_forget()
-            for box, on in ((self.update_box, app.new_version), (self.model_box, app.model_state), (self.help_card, app.log_missing), (self.lost_box, not app.game_found), (self.hidden_box, not app.overlay.visible)):
+            for box, on in ((self.update_box, app.new_version), (self.model_box, app.model_state), (self.help_card, app.log_missing), (self.lost_box, not app.game_found), (self.hidden_box, not app.overlay.visible and not only_gathering(app.settings)), (self.gather_box, only_gathering(app.settings))):
                 if bool(on) != bool(box.winfo_manager()):
                     box.pack(fill="x") if on else box.pack_forget()
             self.history.count()
@@ -380,14 +385,6 @@ class Window:
                               "Quit in the tray menu stops it until you open the app or start Windows again. Switching this off removes it. Steam and the game are not changed.")),
                         variable=on, style="Switch.TCheckbutton", command=lambda: on.set(app.set_autostart(on.get()))).pack()
         self._switch(c, "to_tray", t("Keep running when I close the window"), t("Translation goes on in the background. Click the icon next to the clock to open the window again, or right-click it to quit."))
-        v2 = tk.BooleanVar(self.root, value=app.settings["chat_window"])
-        self.chat_switch = ttk.Checkbutton(c.row(t("Chat in its own window"), t("For a second screen."), t("A normal window with the whole chat and what was said, so that nothing has to cover the game. Drag it to any screen; it opens there again the next time. The letters are as large as in the overlay. "
-                                           "If you do not want the overlay any more, switch it off with its shortcut.")), variable=v2, style="Switch.TCheckbutton", command=lambda: app.set_chat_window(v2.get()))
-        self.chat_switch.pack()
-        v3 = tk.BooleanVar(self.root, value=app.settings["retry"])
-        self.retry_switch = ttk.Checkbutton(c.row(t("Retry with another language"), t("For short messages the app misjudged."), t("Puts a Retry button next to each message on the Text page. Choose the right language, and the message is translated again.")),
-                                            variable=v3, style="Switch.TCheckbutton", command=lambda: app.set_retry(v3.get()))
-        self.retry_switch.pack()
         if update.repo():
             self._updates(c)
 
@@ -419,6 +416,14 @@ class Window:
             self._switch(f, "check_updates", t("Look for new versions every day"), t("Asks GitHub for the newest version number. Nothing is installed until you click update."))
         if not app.game_found:
             f.toggle()
+        v2 = tk.BooleanVar(self.root, value=app.settings["chat_window"])
+        self.chat_switch = ttk.Checkbutton(f.row(t("Chat in its own window"), t("For a second screen."), t("A normal window with the whole chat and what was said, so that nothing has to cover the game. Drag it to any screen; it opens there again the next time. The letters are as large as in the overlay. "
+                                           "If you do not want the overlay any more, switch it off with its shortcut.")), variable=v2, style="Switch.TCheckbutton", command=lambda: app.set_chat_window(v2.get()))
+        self.chat_switch.pack()
+        v3 = tk.BooleanVar(self.root, value=app.settings["retry"])
+        self.retry_switch = ttk.Checkbutton(f.row(t("Retry with another language"), t("For short messages the app misjudged."), t("Puts a Retry button next to each message on the Text page. Choose the right language, and the message is translated again.")),
+                                            variable=v3, style="Switch.TCheckbutton", command=lambda: app.set_retry(v3.get()))
+        self.retry_switch.pack()
         f = Fold(page, t("About"))
         ttk.Button(f.row(t("Getting started")), text=t("Show"), command=lambda: self.go("Guide")).pack()
         if update.repo():
@@ -598,13 +603,18 @@ class Window:
         self.watch.append(("Settings", refresh))
 
     def _phrases(self, c):
-        app = self.app
+        app, k = self.app, self.k
+
+        def beside(switch, text, do):
+            """A button to the left of a switch, in the same row."""
+            switch.pack_configure(side="right")
+            b = ttk.Button(switch.master, text=text, command=do)
+            b.pack(side="right", padx=(0, round(14 * k)))
+            return b
         if update.repo():
             self._switch(c, "update_lists", t("Get new slang every day"), t("Downloads new and corrected slang from this project's page on GitHub once a day, so you do not have to wait for a new version. Nothing about you or your chat is sent."))
-        self._switch(c, "log_unknown", t("List messages the app may have misunderstood"), t("Saved on this PC with the app's own translation and how often it was seen. Player names are never saved."))
-        side = c.row(t("The list"), tip=t("Opens in Excel or another spreadsheet program, with the most common phrases at the top. Close it again when you are done: while it is open, new phrases wait in memory."))
-        self.unknown_button = ttk.Button(side, command=app.open_unknown)
-        self.unknown_button.pack(side="right")
+        self.unknown_button = beside(self._switch(c, "log_unknown", t("List messages the app may have misunderstood"), t("Saved on this PC with the app's own translation and how often it was seen. Player names are never saved.") + "\n\n" +
+                                     t("Opens in Excel or another spreadsheet program, with the most common phrases at the top. Close it again when you are done: while it is open, new phrases wait in memory."), words_width=BESIDE), "", app.open_unknown)
         self.watch.append(("Settings", lambda: self.unknown_button.configure(text=t("Open ({count})", count=len(app.unknown)))))
         if update.repo():
             side = c.row(t("Send it to the developers"), t("Opens GitHub with your phrases filled in. What you send there is public."),
@@ -613,14 +623,21 @@ class Window:
             self.send_button = ttk.Button(side, text=t("Send"), command=self._send_list)
             self.send_button.pack()
         if app.sharer.url:
-            self.share = self._switch(c, "share", t("Send automatically after each session"), t(app.ABOUT_SHARE))
+            self.share = self._switch(c, "share", t("Send automatically after each session"), t(app.ABOUT_SHARE), words_width=BESIDE)
             self.share.configure(command=lambda: app.set_share(self.share.variable.get()))
-            self.watch.append(("Settings", lambda: self.share.variable.set(app.settings["share"])))
-            ttk.Button(c.row(t("What is sent?")), text=t("Show"), command=app.show_share).pack()
-            self.train = self._switch(c, "train", t("Send chat and voice transcripts to train the model"), t(app.ABOUT_TRAIN), t("Used to train a custom model for translation and localization. Off until you agree."))
+            beside(self.share, t("What is sent?"), app.show_share)
+            self.train = self._switch(c, "train", t("Send chat and voice transcripts to train the model"), t(app.ABOUT_TRAIN), t("Used to train a custom model for translation and localization. Off until you agree."), BESIDE)
             self.train.configure(command=lambda: self.train.variable.set(app.set_train(self.train.variable.get())))
-            self.watch.append(("Settings", lambda: self.train.variable.set(app.settings["train"])))
-            ttk.Button(c.row(t("What is sent?")), text=t("Show"), command=lambda: app.show_share(True)).pack()
+            beside(self.train, t("What is sent?"), lambda: app.show_share(True))
+            self.gather = self._switch(c, "gather_only", t("Only gather data"), t("The app only reads the chat, and voice chat if you use it, and sends it for training. The translation model is taken out of memory, so the game has as much of the PC as possible. "
+                                       "Messages still show up on the Text page, without a translation.\n\nNeeds the switch above."), t("No overlay in the game, nothing on your stream, and no translating."))
+            self.gather.configure(command=lambda: app.gather(self.gather.variable.get()))
+
+            def refresh():
+                for b, key in ((self.share, "share"), (self.train, "train"), (self.gather, "gather_only")):
+                    b.variable.set(app.settings[key])
+                self.gather.configure(state="normal" if app.settings["train"] else "disabled")
+            self.watch.append(("Settings", refresh))
 
     def _send_list(self):
         self.send_button["text"] = t("Opening…") if self.app.send_list() else t("Nothing to send")

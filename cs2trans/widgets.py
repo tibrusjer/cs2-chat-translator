@@ -221,7 +221,7 @@ class Card:
         words.grid(row=0, column=0, sticky="w")
         head = ttk.Frame(words, style="In.TFrame")
         head.pack(anchor="w")
-        name = ttk.Label(head, text=title, style="Card.TLabel")
+        name = ttk.Label(head, text=title, style="Card.TLabel", wraplength=0 if wide else round(words_width * k), justify="left")
         name.pack(side="left")
         hover = [words, head, name]
         if about:

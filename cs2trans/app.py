@@ -21,7 +21,7 @@ from .chatlog import ChatMessage, LogFollower, console_log, find_game, game_from
 from .corrections import Corrections, key
 from .lang import mark, name as language_name, t
 from .languages import LANGUAGES
-from .overlay import Overlay, VoiceSettings, place
+from .overlay import Overlay, VoiceSettings, only_gathering, place
 from .paths import DATA, INSTALLED, NAME, ROOT
 from .reply import QUICK, ReplyWindow
 from .share import Sharer, safe_to_share
@@ -39,7 +39,7 @@ TRAIN_FILE = "training_waiting.json"  # next to it
 CORRECTIONS_FILE = "my_translations.json"  # next to the settings
 MISHEARD_FILE = "my_voice_corrections.json"
 DEFAULTS = {"language": "English", "app_language": "", "quick": None, "guide_done": False, "seconds": 14, "max_lines": 7, "style": {}, "obs_same": True, "obs_custom": False, "obs_style": {}, "obs_text": True, "obs_voice": True, "obs_split": False, "obs_filter": "", "filter": "", "auto_mute": 0, "obs_voice_style": {},
-            "only_translated": True, "log_unknown": True, "check_updates": True, "update_lists": True, "share": False, "share_asked": False, "train": False, "ignore_name": "", "game_folder": "", "muted": [],
+            "only_translated": True, "log_unknown": True, "check_updates": True, "update_lists": True, "share": False, "share_asked": False, "train": False, "gather_only": False, "ignore_name": "", "game_folder": "", "muted": [],
             "reply_language": "Russian", "to_tray": True, "tray_explained": False, "hotkeys": {}, "x": 20, "right": 0, "bottom": 0, "top": 0, "grow_down": False, "voice": False, "voice_model": "parakeet", "voice_folder": "", "voice_apart": False, "voice_style": {}, "voice_place": {},
             "voice_discord": False, "voice_program": "", "voice_hidden": [], "retry": False, "chat_window": False, "chat_place": ""}
 
@@ -97,6 +97,10 @@ class Retry:
 
 class NewLists:
     """New slang came in: the translating thread reads the lists again."""
+
+
+class Gathering:
+    """Only gathering was switched on or off."""
 
 
 class Reheard(Retry):
@@ -612,8 +616,26 @@ class App:
         self.save()
         if not on:
             self.samples.forget()
-        self.window.sync()
+        self.gather(self.settings["gather_only"] and on)
         return on
+
+    def gather(self, on):
+        """Nothing on screen or on the stream, and no translating: the chat is only collected."""
+        self.settings["gather_only"] = on
+        self.save()
+        if on:
+            self.overlay.clear()
+            if self.overlay.partner:
+                self.overlay.partner.clear()
+            self.feed.clear()
+        self.incoming.put(Gathering())
+        self.ready()
+
+    def ready(self):
+        """What the line on the Text page says when all is well."""
+        if self.said[0].startswith(("Ready", "Gathering", "Translation error")):
+            self.say(mark("Gathering chat - nothing is shown in the game") if only_gathering(self.settings) else mark("Ready - waiting for chat"))
+        self.window.sync()
 
     def sample(self, msg, entry, me):
         """Keeps one message for the training collection, if it may."""
@@ -732,6 +754,8 @@ class App:
             self.window.sync()
 
     def shown(self, msg, result, language):
+        if only_gathering(self.settings):
+            return
         if not isinstance(msg, (TestMessage, VoiceMessage)):
             if msg.name in self.settings["muted"]:
                 return
@@ -808,6 +832,8 @@ class App:
         self.window.sync()
 
     def toggle_overlay(self):
+        if only_gathering(self.settings):
+            return
         self.overlay.toggle()
         self.window.sync()
 
@@ -863,6 +889,9 @@ class App:
                 self.root.after(3000, self.look_for_log, log)
 
     def test(self, voice=False):
+        if only_gathering(self.settings):
+            self.window.go("Text")  # says why nothing shows
+            return
         if not self.overlay.visible:
             self.toggle_overlay()
         russian = self.settings["language"] != "Russian"
@@ -875,7 +904,9 @@ class App:
     def work(self):
         translator = self.load_model()
         spoken = {}  # player: the last three languages they were seen to write, while the app runs
-        self.ui.put(lambda: self.say(mark("Ready - waiting for chat")))
+        self.ui.put(lambda: (self.say(mark("Ready - waiting for chat")), self.ready()))
+        if only_gathering(self.settings):
+            translator.rest()
         def answer(text, language):
             translator.target = self.settings["language"]
             try:
@@ -884,6 +915,8 @@ class App:
                 problems.note(e)
                 result = None
             self.ui.put(lambda t=text, r=result, l=language: self.replied(t, r, l))
+            if only_gathering(self.settings):
+                translator.rest()
 
         def again(entry, language):
             msg, translator.target = entry["msg"], entry["target"]
@@ -918,6 +951,10 @@ class App:
             if isinstance(msg, tuple):  # a reply to translate
                 answer(*msg)
                 continue
+            if isinstance(msg, Gathering):
+                if only_gathering(self.settings):
+                    translator.rest()
+                continue
             if isinstance(msg, NewLists):
                 translator.read_lists()
                 rude.read_lists()
@@ -925,10 +962,13 @@ class App:
                 continue
             if isinstance(msg, Reheard):
                 once_more(msg.entry, msg.language)
+                self.incoming.put(Gathering())  # the model may rest again
                 continue
             if isinstance(msg, Retry):
                 again(msg.entry, msg.language)
+                self.incoming.put(Gathering())
                 continue
+            quiet = only_gathering(self.settings)
             real, voice_chat = not isinstance(msg, (TestMessage, VoiceMessage)), isinstance(msg, VoiceMessage)
             me = self.settings["ignore_name"].strip()
             if real and me and msg.name == me:
@@ -946,6 +986,8 @@ class App:
             try:
                 if fixed:
                     result, source = fixed["translation"], fixed["language"] or None
+                elif quiet:
+                    result, source = None, translator.language_of(msg.text)
                 else:
                     result = translator.translate(msg.text, spoken.get(msg.name, ()))
                     source, doubt = translator.source, translator.doubt
@@ -968,7 +1010,7 @@ class App:
                 self.ui.put(lambda m=msg, l=source: self.heard(m, l))
                 if self.settings["auto_mute"] and rude.slur(msg.text, result, source, target):
                     self.ui.put(lambda n=msg.name: self.slur_by(n))  # before it is shown
-            shown = "" if result else mark("shown as it is") if not self.settings["only_translated"] else \
+            shown = "" if result else mark("not translated: only gathering data") if quiet else mark("shown as it is") if not self.settings["only_translated"] else \
                 mark("not shown: language not recognised") if doubt and not source else mark("not shown: nothing to translate")
             entry = {"msg": msg, "result": result, "language": source, "target": target, "fixed": bool(fixed), "why": shown}
             if self.settings["train"] and (real or voice_chat and msg.name != "Discord"):  # what is said on Discord is private

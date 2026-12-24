@@ -82,7 +82,7 @@ Die Seite **Overlay** zeigt jede Änderung sofort. Die Einstellungen stehen auf 
 
 ### Chat auf dem zweiten Bildschirm
 
-1. Öffne **Einstellungen** und schalte **Chat in eigenem Fenster** ein.
+1. Öffne **Einstellungen > Erweitert** und schalte **Chat in eigenem Fenster** ein.
 2. Zieh das Fenster auf deinen anderen Bildschirm und mach es so groß, wie du willst. Beim nächsten Mal öffnet es sich an derselben Stelle.
 3. Wenn du das Overlay nicht mehr willst, drücke Strg + Alt + F9.
 
@@ -104,7 +104,7 @@ Weißt du nicht, was eine Nachricht bedeutet, klicke auf **Unsicher**. Sie kommt
 
 Wenn die App eine kurze Nachricht für die falsche Sprache gehalten hat:
 
-1. Öffne **Einstellungen** und schalte **Mit anderer Sprache wiederholen** ein.
+1. Öffne **Einstellungen > Erweitert** und schalte **Mit anderer Sprache wiederholen** ein.
 2. Klicke auf der Seite **Text** neben der Nachricht auf **Wiederholen** und wähle die richtige Sprache. Sie wird neu übersetzt.
 
 Die App merkt sich die Sprache für diese Nachricht, bis du sie schließt.
@@ -223,6 +223,7 @@ Wie die Listen funktionieren und wie du die App selbst startest oder baust, steh
 
 **Hilf mit, unser eigenes Übersetzungsmodell zu trainieren (standardmäßig aus).** Mit **Einstellungen > Übersetzungen verbessern > Chat und Sprachchat-Mitschriften zum Trainieren des Modells senden** sammelt die App den Spielchat und Mitschriften des Sprachchats und sendet sie nach einer Sitzung. Damit wird ein eigenes Modell für Übersetzung und Lokalisierung trainiert, sonst nichts.
 Die App erklärt das vorher und beginnt erst, wenn du zustimmst. Keine Spielernamen, nichts aus Discord, und Nachrichten, die Links, Adressen oder lange Zahlen zu enthalten scheinen, werden ausgelassen. Es ist, was du und andere Spieler geschrieben und gesagt haben, und lässt sich nach dem Senden nicht mehr entfernen.
+Mit **Nur Daten sammeln** direkt darunter ist alles andere aus: kein Overlay, nichts im Stream und keine Übersetzung.
 
 ## Danksagung und Lizenzen
 
