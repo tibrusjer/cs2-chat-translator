@@ -57,9 +57,17 @@ def quit_running_app():
         user32.PostMessageW(hwnd, QUIT_EVENT, 0, 0)
 
 
+def look(item):
+    """How Windows draws this item of the menu."""
+    if not item:
+        return 0x0800
+    ticked, usable = (*item[2:], None, None)[:2]
+    return (8 if ticked and ticked() else 0) | (1 if usable and not usable() else 0)
+
+
 class Tray:
     def __init__(self, icon_path, call, show, quit_app, menu, keys, on_keys):
-        """call(fn) runs fn on the tkinter thread. menu: [(text, fn)]. 
+        """call(fn) runs fn on the tkinter thread. menu: [(text, fn)], or (text, fn, ticked, usable) with functions that tell how it is right now; None is a line.
 
         keys: [(modifiers, key code, fn)]. on_keys(keys, taken) tells which numbers in that list another program already has."""
         self.quit_app = quit_app
@@ -114,15 +122,16 @@ class Tray:
 
     def _popup(self, hwnd):
         menu = user32.CreatePopupMenu()
-        for i, (text, _) in enumerate(self.menu, 1):
-            user32.AppendMenuW(menu, 0, i, text)
+        items = self.menu
+        for i, item in enumerate(items, 1):
+            user32.AppendMenuW(menu, look(item), i, item[0] if item else None)
         at = wintypes.POINT()
         user32.GetCursorPos(ctypes.byref(at))
         user32.SetForegroundWindow(hwnd)
         chosen = user32.TrackPopupMenu(menu, 0x0100 | 0x0002, at.x, at.y, 0, hwnd, None)  # return the choice
         user32.DestroyMenu(menu)
         if chosen:
-            self.call(self.menu[chosen - 1][1])
+            self.call(items[chosen - 1][1])
 
     def balloon(self, title, text):
         if self.ready:

@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import cs2trans.app as A
-from cs2trans.chatlog import GAME, find_game, game_from_choice
+from cs2trans.chatlog import GAME, find_game, game_from_choice, steam_name
 
 def install(library, manifest=True):
     (library / GAME / "game" / "csgo").mkdir(parents=True)
@@ -15,6 +15,14 @@ class Game(unittest.TestCase):
     def setUp(self):
         t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); self.d = Path(t.name)
         self.steam = self.d / "Steam"; (self.steam / "steamapps").mkdir(parents=True)
+    def test_name_on_steam(self):
+        """Whoever is logged in; else who was last. Never the account name."""
+        self.assertEqual(steam_name([self.steam, self.d], 5), ""); (self.steam / "config").mkdir(); f = self.steam / "config" / "loginusers.vdf"
+        user = lambda n, name, auto, at: f'\t"{76561197960265728 + n}"\n\t{{\n\t\t"AccountName"\t\t"secret{n}"\n\t\t"PersonaName"\t\t"{name}"\n\t\t"AutoLogin"\t\t"{auto}"\n\t\t"timestamp"\t\t"{at}"\n\t}}\n'
+        write = lambda *u: f.write_text('"users"\n{\n' + "".join(u) + "}\n", "utf-8")
+        write(user(5, 'Ærlig } "\\"x\\" ', 0, 10).replace('} "', "} "), user(6, "Иван", 1, 20), user(7, "Newest", 0, 30))
+        self.assertEqual([steam_name([self.d, self.steam], n) for n in (5, 6, 0, 99)], ['Ærlig } "x"', "Иван", "Иван", "Иван"]); write(user(6, "Old", 0, 20), user(7, "Newest", 0, 30)); self.assertEqual(steam_name([self.steam], 0), "Newest")
+        write(user(6, "", 1, 20)); self.assertEqual(steam_name([self.steam], 0), ""); f.write_text("garbage"); self.assertEqual(steam_name([self.steam], 6), "")
     def test_moved_game_wins_over_leftover_folder(self):
         install(self.steam, manifest=False); other = install(self.d / "Lib Æ")
         path = str(self.d / "Lib Æ").replace("\\", "\\\\")

@@ -17,7 +17,7 @@ from tkinter import filedialog, messagebox
 
 from . import __version__, autostart, heard, hotkeys, lang, lists, model, obs, problems, report, rude, said, update, voice
 from .chatwindow import ChatWindow
-from .chatlog import ChatMessage, LogFollower, console_log, find_game, game_from_choice
+from .chatlog import ChatMessage, LogFollower, console_log, find_game, game_from_choice, steam_name
 from .corrections import Corrections, key
 from .lang import mark, name as language_name, t
 from .languages import LANGUAGES
@@ -39,8 +39,8 @@ TRAIN_FILE = "training_waiting.json"  # next to it
 CORRECTIONS_FILE = "my_translations.json"  # next to the settings
 MISHEARD_FILE = "my_voice_corrections.json"
 DEFAULTS = {"language": "English", "app_language": "", "quick": None, "guide_done": False, "seconds": 14, "max_lines": 7, "style": {}, "obs_same": True, "obs_custom": False, "obs_style": {}, "obs_text": True, "obs_voice": True, "obs_split": False, "obs_filter": "", "filter": "", "auto_mute": 0, "obs_voice_style": {},
-            "only_translated": True, "log_unknown": True, "check_updates": True, "update_lists": True, "share": False, "share_asked": False, "train": False, "gather_only": False, "ignore_name": "", "game_folder": "", "muted": [],
-            "reply_language": "Russian", "to_tray": True, "tray_explained": False, "hotkeys": {}, "x": 20, "right": 0, "bottom": 0, "top": 0, "grow_down": False, "voice": False, "voice_model": "parakeet", "voice_folder": "", "voice_apart": False, "voice_style": {}, "voice_place": {},
+            "only_translated": True, "log_unknown": True, "check_updates": True, "update_lists": True, "share": False, "share_asked": False, "train": False, "gather_only": False, "gather_voice": False, "ignore_name": "", "show_own": True, "game_folder": "", "muted": [],
+            "reply_language": "Russian", "to_tray": True, "tray_explained": False, "hotkeys": {}, "x": 20, "right": 0, "bottom": 0, "top": 0, "grow_down": False, "voice": False, "voice_agreed": False, "voice_model": "parakeet", "voice_folder": "", "voice_apart": False, "voice_style": {}, "voice_place": {},
             "voice_discord": False, "voice_program": "", "voice_hidden": [], "retry": False, "chat_window": False, "chat_place": ""}
 
 
@@ -52,6 +52,8 @@ def load_settings():
         saved = {"language": mine, "reply_language": "English" if mine == "Russian" else "Russian"}
     else:
         saved.setdefault("guide_done", True)  # knows the app from an earlier version
+        saved.setdefault("show_own", not saved.get("ignore_name"))  # in earlier versions, a name there meant: leave my messages out
+        saved.setdefault("voice_agreed", bool(saved.get("voice")) and not saved.get("gather_voice"))
     s = {**DEFAULTS, **{k: v for k, v in saved.items() if k in DEFAULTS}}
     if saved.get("log_path") and not s["game_folder"]:  # setting used by earlier versions
         s["game_folder"] = str(game_from_choice(saved["log_path"]) or "")
@@ -124,6 +126,7 @@ class App:
         self.quick_for = None
         self.taken, self.before = set(), None  # shortcuts another program has; what to go back to if a new one is taken
         self.restyle_timer = None
+        self.steam_name = steam_name()
         self.players, self.players_lock = {}, threading.Lock()  # everyone who has written, newest last
         self.last_shown = self.last_language = None
         self.unknown = UnknownLog(UNKNOWN_FILE)
@@ -242,11 +245,52 @@ class App:
         self.save()
 
     def ask_voice(self, on):
-        """The switch. Says first what it costs. Returns whether it is on now."""
+        """The switch on the Voice page. Says first what it costs. Returns whether it is on now."""
         on = on and messagebox.askyesno(t("Turn on voice chat?"), t("This may hurt the performance of your game.\n\nUnderstanding speech uses your processor while someone talks, and 400 to 2000 MB of memory while CS2 runs, depending on the speech model. "
                                         "On a PC that is already working hard, the game can stutter or lose frames. If you notice that, switch it off again.\n\nTurn it on?"), icon="warning")
+        self.settings["voice_agreed"] = self.settings["voice_agreed"] or on
+        self.settings["gather_voice"] = False  # the user decided it: it stays like this after gathering
         self.set_voice(on)
         return on
+
+    def quick_voice(self):
+        """In the tray menu: asks only the first time, and leads to the Voice page when there is no speech model yet."""
+        on = not self.settings["voice"]
+        there = on and self.downloaded_voice()
+        if on and not there:
+            self.show()
+            self.window.go("Voice")
+            return
+        if on:
+            self.settings["voice_model"] = there
+            if not self.settings["voice_agreed"]:
+                self.show()
+                self.ask_voice(True)
+                return
+        self.settings["gather_voice"] = False
+        self.set_voice(on)
+
+    def quick_gather(self):
+        on = not only_gathering(self.settings)
+        if on and not self.settings["train"]:  # there is a question to answer first
+            self.show()
+        self.gather(on)
+
+    def downloaded_voice(self):
+        """The chosen speech model if it is there, or else another one that is."""
+        chosen = self.settings["voice_model"]
+        for name in (chosen, *(m for m in voice.MODELS if m != chosen)):
+            if (name != "own" or self.settings["voice_folder"]) and not voice.missing(self.voice_name(name)):
+                return name
+        return None
+
+    def my_name(self):
+        """What the user is called in the game: as they typed it, or else as in Steam."""
+        return self.settings["ignore_name"].strip() or self.steam_name
+
+    def set_my_name(self, name):
+        name = name.strip()
+        self.set("ignore_name", "" if name == self.steam_name else name)
 
     def voice_name(self, key=None):
         """How voice.py knows a speech model: by its key, or the user's own one by its folder."""
@@ -373,6 +417,8 @@ class App:
             if not text:
                 self.settings["voice_model"] = name
                 self.set_voice(self.settings["voice"])
+                if only_gathering(self.settings):
+                    self.gather_voice()
             self.window.sync()
 
         def get():
@@ -620,16 +666,30 @@ class App:
         return on
 
     def gather(self, on):
-        """Nothing on screen or on the stream, and no translating: the chat is only collected."""
+        """Nothing on screen or on the stream, and no translating: the chat is only collected. Asks for the yes to that first, if there is none yet."""
         self.settings["gather_only"] = on
+        if on and not self.settings["train"]:
+            self.set_train(True)  # comes back here with the answer
+            return
         self.save()
         if on:
+            self.gather_voice()
             self.overlay.clear()
             if self.overlay.partner:
                 self.overlay.partner.clear()
             self.feed.clear()
+        elif self.settings["gather_voice"]:
+            self.settings["gather_voice"] = False
+            self.set_voice(False)
         self.incoming.put(Gathering())
         self.ready()
+
+    def gather_voice(self):
+        """Voice chat too, if there is a speech model for it. Only until gathering ends, when it was off before."""
+        name = not self.settings["voice"] and self.downloaded_voice()
+        if name:
+            self.settings["voice_model"], self.settings["gather_voice"] = name, True
+            self.set_voice(True)
 
     def ready(self):
         """What the line on the Text page says when all is well."""
@@ -749,7 +809,8 @@ class App:
             self.players[msg.name] = True
             if len(self.players) > 200:
                 del self.players[next(iter(self.players))]
-        self.last_language = language or self.last_language
+        if msg.name != self.my_name():  # nobody answers themselves
+            self.last_language = language or self.last_language
         if new:
             self.window.sync()
 
@@ -759,7 +820,8 @@ class App:
         if not isinstance(msg, (TestMessage, VoiceMessage)):
             if msg.name in self.settings["muted"]:
                 return
-            self.last_shown = msg.name
+            if msg.name != self.my_name():
+                self.last_shown = msg.name
         spoken, language = language, language_name(language) if result else None
         name, text, translation = rude.clean(self.settings["filter"], msg.name, msg.text, result, spoken, self.settings["language"])
         (self.overlay.partner if msg.channel == "VOICE" and self.overlay.partner else self.overlay).add(dataclasses.replace(msg, name=name, text=text), translation, language, msg.name)
@@ -786,6 +848,7 @@ class App:
             os.startfile(problems.link(text))
 
     def game_state(self, old, new):
+        self.steam_name = steam_name()  # it may have been changed, or another account
         if new == "MAINMENU":  # a match is over
             self.sharer.match_over(self.known_players())
             self.samples.match_over(self.known_players())
@@ -970,8 +1033,8 @@ class App:
                 continue
             quiet = only_gathering(self.settings)
             real, voice_chat = not isinstance(msg, (TestMessage, VoiceMessage)), isinstance(msg, VoiceMessage)
-            me = self.settings["ignore_name"].strip()
-            if real and me and msg.name == me:
+            me = self.my_name()
+            if real and me and msg.name == me and not self.settings["show_own"]:
                 continue
             if real and msg.name in self.settings["muted"]:
                 self.ui.put(lambda m=msg: self.heard(m, None))
@@ -1008,7 +1071,7 @@ class App:
                 result = None
             if real:
                 self.ui.put(lambda m=msg, l=source: self.heard(m, l))
-                if self.settings["auto_mute"] and rude.slur(msg.text, result, source, target):
+                if self.settings["auto_mute"] and msg.name != me and rude.slur(msg.text, result, source, target):
                     self.ui.put(lambda n=msg.name: self.slur_by(n))  # before it is shown
             shown = "" if result else mark("not translated: only gathering data") if quiet else mark("shown as it is") if not self.settings["only_translated"] else \
                 mark("not shown: language not recognised") if doubt and not source else mark("not shown: nothing to translate")
@@ -1023,7 +1086,12 @@ class App:
                 self.ui.put(lambda m=msg, r=result, l=source: self.shown(m, r, l))
 
     def menu(self):
-        return [(t("Open"), self.show), (t("Reply…"), self.reply.open), (t("Show/hide overlay"), self.toggle_overlay), (t("Quit"), self.quit_all)]
+        s, later = self.settings, lambda do: lambda: self.root.after(10, do)  # they may ask something, and the chat goes on meanwhile
+        return [(t("Open"), self.show), (t("Reply…"), self.reply.open), None,
+                (t("Show the overlay"), self.toggle_overlay, lambda: self.overlay.visible and not only_gathering(s), lambda: not only_gathering(s)),
+                (t("Translate voice chat"), later(self.quick_voice), lambda: s["voice"]),
+                *([(t("Only gather data"), later(self.quick_gather), lambda: only_gathering(s))] if self.sharer.url else []), None,
+                (t("Quit"), self.quit_all)]
 
     def run_tray(self):
         self.tray = Tray(ROOT / "cs2trans" / "icon.ico", self.ui.put, self.show, self.quit,

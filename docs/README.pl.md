@@ -48,12 +48,13 @@ Obie znajdziesz na [stronie wydań](https://github.com/tibrusjer/cs2-chat-transl
 
 ## Pierwsze kroki
 
-1. **Włącz log czatu.** W Steam kliknij prawym przyciskiem Counter-Strike 2, wybierz **Właściwości** i w **Opcjach uruchamiania** wpisz `-condebug`. Gra zapisuje wtedy konsolę, razem z czatem, do pliku tekstowego, który czyta aplikacja.
-2. **Ustaw pełny ekran w oknie** w ustawieniach wideo CS2. Nad zwykłym pełnym ekranem nie da się niczego pokazać.
-3. **Uruchom CS2 Chat Translator.** Za pierwszym razem przeprowadzi cię przez te kroki i zapyta o język. Wersja przenośna poprosi też o pobranie modelu tłumaczącego.
+1. **Uruchom CS2 Chat Translator.** Za pierwszym razem jedna strona ustawia wszystko: język, twoją nazwę (pobraną ze Steam), log czatu, model tłumaczenia i miejsce nakładki.
+2. **Włącz log czatu.** Kliknij na tej stronie **Kopiuj i otwórz Steam** i wklej `-condebug` w **Opcjach uruchamiania**. Możesz też zrobić to samodzielnie: w Steam kliknij prawym przyciskiem Counter-Strike 2 i wybierz **Właściwości**. Gra zapisuje wtedy konsolę, razem z czatem, do pliku tekstowego, który czyta aplikacja.
+3. **Ustaw pełny ekran w oknie** w ustawieniach wideo CS2. Nad zwykłym pełnym ekranem nie da się niczego pokazać.
 4. Kliknij **Pokaż test**, żeby zobaczyć, jak to wygląda, i graj. Te kroki znajdziesz ponownie w **Ustawienia > O aplikacji**.
 
 Po zamknięciu okna aplikacja działa dalej obok zegara. Aby ją zakończyć, kliknij ikonę prawym przyciskiem. Zatrzymuje to też małego pomocnika, który czeka na CS2, do czasu otwarcia aplikacji lub ponownego uruchomienia Windows. Najedź na ⓘ, aby przeczytać więcej o ustawieniu.
+Kliknij prawym przyciskiem ikonę obok zegara, aby szybko przełączać nakładkę, czat głosowy i **Tylko zbieraj dane**. Twoje wiadomości są pokazywane tak jak wszystkie inne. Aby je pominąć, wyłącz **Ustawienia > Pokazuj moje wiadomości**.
 
 ## Obsługa
 
@@ -223,7 +224,7 @@ Jak działają listy oraz jak samodzielnie uruchomić lub zbudować aplikację, 
 
 **Pomóż trenować nasz własny model tłumaczenia (domyślnie wyłączone).** Dzięki **Ustawienia > Ulepszanie tłumaczeń > Wysyłaj czat i zapisy rozmów głosowych do trenowania modelu** aplikacja zbiera czat gry i zapisy rozmów głosowych i wysyła je po sesji. Służą do trenowania własnego modelu do tłumaczenia i lokalizacji i do niczego innego.
 Aplikacja najpierw to wyjaśnia i zaczyna dopiero po twojej zgodzie. Bez nicków graczy, bez niczego z Discorda; wiadomości, które wyglądają, jakby zawierały linki, adresy lub długie liczby, są pomijane. To słowa twoje i innych graczy, a po wysłaniu nie da się ich usunąć.
-Przełącznik **Tylko zbieraj dane** tuż pod spodem wyłącza całą resztę: bez nakładki, bez niczego na streamie i bez tłumaczenia.
+Dzięki **Ustawienia > Tylko zbieraj dane**, na samej górze strony, aplikacja robi tylko to: bez nakładki, bez niczego na streamie i bez tłumaczenia. Czat głosowy też jest zapisywany, jeśli pobrano model mowy.
 
 ## Autorzy i licencje
 

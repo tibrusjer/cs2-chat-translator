@@ -76,20 +76,33 @@ class Share(unittest.TestCase):
             def language_of(self, text): return "Russian"
             def rest(self): did.append("rest")
         with mock.patch.multiple(A, SETTINGS_FILE=self.d / "s.json", UNKNOWN_FILE=self.d / "u.csv", SHARE_FILE=self.d / "w.json", Translator=Fake, ASK_AFTER=10**8), \
-             mock.patch.object(A.obs, "installed", lambda: False), mock.patch.object(A.App, "run_tray", lambda s: None), mock.patch("cs2trans.share.share_url", lambda: "http://127.0.0.1:9"):
+             mock.patch.object(A.obs, "installed", lambda: False), mock.patch.object(A.App, "run_tray", lambda s: None), mock.patch("cs2trans.share.share_url", lambda: "http://127.0.0.1:9"), mock.patch.object(A.voice, "missing", lambda name: [1]):
             a = A.App(self.d / "none.log"); w = a.window; w.go("Settings"); a.set_voice_apart(True); fed = []; a.feed.add = lambda *x: fed.append(x)
             def say(msg):
                 n = len(a.history) + len(a.voices); a.incoming.put(msg); end = time.time() + 5
                 while time.time() < end and len(a.history) + len(a.voices) == n: a.root.update(); time.sleep(.01)
                 a.root.update()
-            chat = lambda t: say(ChatMessage("", "ALL", "Petr", False, t)); self.assertTrue(w.gather.instate(["disabled"])); chat("раз два"); self.assertEqual((len(a.overlay.items), len(fed)), (1, 1))
+            chat = lambda t: say(ChatMessage("", "ALL", "Petr", False, t)); chat("раз два"); self.assertEqual((len(a.overlay.items), len(fed)), (1, 1))
             a.settings["gather_only"] = True; chat("два три"); self.assertEqual(len(a.overlay.items), 2); a.settings["gather_only"] = False  # means nothing without the yes
-            with mock.patch.object(A.messagebox, "askyesno", return_value=True): w.train.invoke()
-            self.assertFalse(w.gather.instate(["disabled"])); w.gather.invoke(); self.assertTrue(A.load_settings()["gather_only"]); self.assertEqual(a.overlay.items, []); did.clear()
+            with mock.patch.object(A.messagebox, "askyesno", return_value=False): w.gather.invoke()
+            self.assertEqual((a.settings["gather_only"], a.settings["train"], w.gather.variable.get()), (False, False, False))
+            with mock.patch.object(A.messagebox, "askyesno", return_value=True): w.gather.invoke()
+            self.assertEqual((a.settings["train"], w.gather.variable.get(), w.train.variable.get(), a.settings["voice"]), (True, True, True, False)); self.assertTrue(A.load_settings()["gather_only"]); self.assertEqual(a.overlay.items, []); did.clear()
             chat("три четыре"); say(A.VoiceMessage("", "VOICE", "Teammate", False, "иди на базу")); a.overlay.notice("x"); a.toggle_overlay(); a.test(True)
             self.assertEqual((a.overlay.items, a.overlay.partner.items, len(fed), a.overlay.visible), ([], [], 2, True)); self.assertNotIn("три четыре", did); self.assertEqual(w.current, "Text")
             self.assertEqual([x["message"] for x in a.samples.waiting], ["три четыре", "иди на базу"]); self.assertEqual((a.history[-1]["language"], a.history[-1]["result"]), ("Russian", None)); self.assertTrue(w.gather_box.winfo_manager()); self.assertTrue(a.said[0].startswith("Gathering"))
             w.go("Settings"); w.train.invoke(); self.assertFalse(a.settings["gather_only"]); self.assertTrue(a.said[0].startswith("Ready")); chat("пять шесть"); self.assertEqual((len(a.overlay.items), did[-1]), (1, "пять шесть")); w.go("Text"); self.assertFalse(w.gather_box.winfo_manager()); a.quit()
+    def test_gathering_turns_on_voice(self):
+        """Only with a speech model, and only until gathering ends, unless the user had it on or decides about it."""
+        with mock.patch.multiple(A, SETTINGS_FILE=self.d / "s.json", UNKNOWN_FILE=self.d / "u.csv", SHARE_FILE=self.d / "w.json", ASK_AFTER=10**8), mock.patch.object(A.App, "work", lambda s: None), mock.patch.object(A.App, "run_tray", lambda s: None), \
+             mock.patch("cs2trans.share.share_url", lambda: "http://127.0.0.1:9"), mock.patch.object(A.messagebox, "askyesno", return_value=True), mock.patch.object(A.voice, "missing", lambda name: [] if name in there else [1]):
+            there = []; a = A.App(self.d / "none.log"); a.voice.set = lambda *x: None; s = a.settings; now = lambda: (s["voice"], s["voice_model"]); first = s["voice_model"]; other = next(m for m in A.voice.MODELS if m != first)
+            a.gather(True); self.assertEqual(now(), (False, first)); a.gather(False)
+            there.append(first); a.gather(True); self.assertEqual(now(), (True, first)); a.gather(False); self.assertFalse(s["voice"])
+            a.set_voice(True); a.gather(True); a.gather(False); self.assertTrue(s["voice"]); a.set_voice(False)          # was on before
+            a.gather(True); a.ask_voice(False); self.assertFalse(s["voice"]); a.ask_voice(True); a.gather(False); self.assertTrue(s["voice"]); a.set_voice(False)  # the user's own choice
+            a.gather(True); a.set_train(False); self.assertEqual((s["voice"], s["gather_only"]), (False, False))
+            there[:] = [other]; a.gather(True); self.assertEqual(now(), (True, other)); a.quit()
     def test_samples_on_the_server(self):
         url = self.server(); s = Sharer(self.d / "1.json", url, "/samples")
         for n in range(30): s.add(f"слово номер {n}", "Russian", "", "chat", "English")

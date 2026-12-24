@@ -1,5 +1,5 @@
 """The first start, quick replies, and slang in languages other than English."""
-import json, re, sys, tempfile, unittest
+import json, re, sys, tempfile, time, unittest
 from pathlib import Path
 from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT))
@@ -36,6 +36,25 @@ class StartTest(unittest.TestCase):
         a.set("language", "Russian"); self.assertEqual(a.settings["reply_language"], "English"); a.set("language", "English"); self.assertEqual(a.settings["reply_language"], "Russian")
         w.go("Guide"); a.set("language", "Polish"); w.go("Text"); self.assertIn("Polish", w.language["text"]); a.root.update(); self.assertEqual(errors, []); a.quit()
         b = A.App(self.log); self.assertEqual(b.window.current, "Text"); b.quit()
+    def test_guide_sets_up_everything(self):
+        with mock.patch.object(A, "steam_name", lambda: "Steamy"), mock.patch.object(A.App, "set_autostart", lambda s, on: on):
+            a = A.App(self.log); w = a.window; a.root.update(); self.assertEqual(w.guide_name.get(), "Steamy"); opened = []
+            with mock.patch("cs2trans.window.os.startfile", opened.append): w.guide_log.invoke()
+            self.assertEqual((opened, a.root.clipboard_get()), (["steam://gameproperties/730"], "-condebug")); w.guide_move.invoke(); self.assertTrue(a.overlay.moving); w.guide_move.invoke(); self.assertTrue(a.overlay.moving); a.overlay.toggle_move(); a.quit()
+    def test_tray_switches(self):
+        """What the menu next to the clock shows and does. It never leads into a question behind the game: the window opens first."""
+        from cs2trans.tray import look
+        ticks, usable = 8, 1; there = []; asked = []
+        with mock.patch.object(A.voice, "missing", lambda name: [] if name in there else [1]), mock.patch("cs2trans.share.share_url", lambda: "http://127.0.0.1:9"), mock.patch.object(A.messagebox, "askyesno", lambda *x, **k: asked.append(a.root.state()) or True):
+            a = A.App(self.log); a.voice.set = lambda *x: None; a.settings["guide_done"] = True; m = {i[0]: i for i in a.menu() if i}; a.root.update(); self.assertEqual([i and i[0] for i in a.menu()], ["Open", "Reply\u2026", None, "Show the overlay", "Translate voice chat", "Only gather data", None, "Quit"])
+            state = lambda: tuple(look(m[n]) for n in ("Show the overlay", "Translate voice chat", "Only gather data")); self.assertEqual((look(None), look(m["Quit"]), state()), (0x800, 0, (ticks, 0, 0)))
+            def click(n):
+                m[n][1](); end = time.time() + .1
+                while time.time() < end: a.root.update()
+            click("Show the overlay"); self.assertEqual(state(), (0, 0, 0)); click("Show the overlay"); self.assertEqual(state(), (ticks, 0, 0))
+            a.root.withdraw(); click("Translate voice chat"); self.assertEqual((a.settings["voice"], a.window.current, a.root.state()), (False, "Voice", "normal"))  # nothing downloaded yet
+            there.append(a.settings["voice_model"]); a.root.withdraw(); click("Translate voice chat"); self.assertEqual((state(), asked), ((ticks, ticks, 0), ["normal"])); click("Translate voice chat"); a.root.withdraw(); click("Translate voice chat"); self.assertEqual((state()[1], len(asked), a.root.state()), (ticks, 1, "withdrawn"))
+            click("Only gather data"); self.assertEqual((state(), len(asked), a.settings["train"]), ((usable, ticks, ticks), 2, True)); a.root.withdraw(); click("Only gather data"); click("Only gather data"); self.assertEqual((state()[2], len(asked), a.root.state()), (ticks, 2, "withdrawn")); a.quit()
     def test_quick_replies(self):
         a = A.App(self.log); w = a.window; r = a.reply; sent = []; r.send = lambda *x: sent.append(x)
         self.assertEqual(a.quick(), QUICK); r.open(); a.root.update(); self.assertEqual([b["text"][:2] for b in r.ready.winfo_children()], [f"F{n}" for n in range(1, 9)]); r.entry.focus_force(); a.root.update()

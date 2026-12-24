@@ -48,12 +48,13 @@ Beides gibt es auf der [Release-Seite](https://github.com/tibrusjer/cs2-chat-tra
 
 ## Erste Schritte
 
-1. **Schalte das Chat-Log ein.** Klicke in Steam mit rechts auf Counter-Strike 2, wähle **Eigenschaften** und gib unter **Startoptionen** `-condebug` ein. Das Spiel schreibt dann seine Konsole samt Chat in eine Textdatei, die die App liest.
-2. **Nutze randloses Vollbild** in den Videoeinstellungen von CS2. Über echtem Vollbild lässt sich nichts anzeigen.
-3. **Starte CS2 Chat Translator.** Beim ersten Mal führt er dich durch diese Schritte und fragt nach deiner Sprache. Die portable Version bittet dich auch, das Übersetzungsmodell zu laden.
+1. **Starte CS2 Chat Translator.** Beim ersten Mal richtet eine Seite alles ein: deine Sprache, deinen Namen (aus Steam übernommen), das Chat-Log, das Übersetzungsmodell und den Platz des Overlays.
+2. **Schalte das Chat-Log ein.** Klicke auf dieser Seite auf **Kopieren und Steam öffnen** und füge `-condebug` unter **Startoptionen** ein. Oder von Hand: Klicke in Steam mit rechts auf Counter-Strike 2 und wähle **Eigenschaften**. Das Spiel schreibt dann seine Konsole samt Chat in eine Textdatei, die die App liest.
+3. **Nutze randloses Vollbild** in den Videoeinstellungen von CS2. Über echtem Vollbild lässt sich nichts anzeigen.
 4. Klicke auf **Testnachricht zeigen**, um zu sehen, wie es aussieht, und spiel los. Die Schritte findest du wieder unter **Einstellungen > Info**.
 
 Wenn du das Fenster schließt, läuft die App neben der Uhr weiter. Zum Beenden klicke mit rechts auf das Symbol. Das beendet auch den kleinen Helfer, der auf CS2 wartet, bis du die App öffnest oder Windows neu startest. Zeige auf ein ⓘ, um mehr über eine Einstellung zu lesen.
+Ein Rechtsklick auf das Symbol neben der Uhr zeigt schnelle Schalter: Overlay, Sprachchat und **Nur Daten sammeln**. Deine eigenen Nachrichten werden wie alle anderen gezeigt. Um sie wegzulassen, schalte **Einstellungen > Meine eigenen Nachrichten zeigen** aus.
 
 ## Benutzung
 
@@ -223,7 +224,7 @@ Wie die Listen funktionieren und wie du die App selbst startest oder baust, steh
 
 **Hilf mit, unser eigenes Übersetzungsmodell zu trainieren (standardmäßig aus).** Mit **Einstellungen > Übersetzungen verbessern > Chat und Sprachchat-Mitschriften zum Trainieren des Modells senden** sammelt die App den Spielchat und Mitschriften des Sprachchats und sendet sie nach einer Sitzung. Damit wird ein eigenes Modell für Übersetzung und Lokalisierung trainiert, sonst nichts.
 Die App erklärt das vorher und beginnt erst, wenn du zustimmst. Keine Spielernamen, nichts aus Discord, und Nachrichten, die Links, Adressen oder lange Zahlen zu enthalten scheinen, werden ausgelassen. Es ist, was du und andere Spieler geschrieben und gesagt haben, und lässt sich nach dem Senden nicht mehr entfernen.
-Mit **Nur Daten sammeln** direkt darunter ist alles andere aus: kein Overlay, nichts im Stream und keine Übersetzung.
+Mit **Einstellungen > Nur Daten sammeln**, ganz oben auf der Seite, macht die App nur das: kein Overlay, nichts im Stream und keine Übersetzung. Der Sprachchat wird mitgeschrieben, wenn du ein Sprachmodell heruntergeladen hast.
 
 ## Danksagung und Lizenzen
 

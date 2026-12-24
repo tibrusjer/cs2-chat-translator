@@ -204,6 +204,29 @@ class Window:
         slid(self.app.settings[key])
         return slider
 
+    def _my_name(self, card, page, number=""):
+        """The name field, filled in with the name on Steam until the user types another one."""
+        app = self.app
+        v = tk.StringVar(self.root, value=app.my_name())
+        field = ttk.Entry(card.row(number + t("My name in the game"), tip=t("Taken from Steam, so that the app knows which messages are yours. If you use another name in the game, write it here exactly as it is there. Empty the field to use the name from Steam again. Your name is never sent anywhere.")), textvariable=v, width=24)
+        field.pack()
+        v.trace_add("write", lambda *_: v.get().strip() != app.my_name() and app.set_my_name(v.get()))
+
+        def refresh():
+            if v.get().strip() != app.my_name() and self.root.focus_get() is not field:
+                v.set(app.my_name())
+        field.bind("<FocusOut>", lambda _: self.root.after_idle(refresh))
+        self.watch.append((page, refresh))
+        return field
+
+    def _start_with_game(self, card, page, number=""):
+        on = tk.BooleanVar(self.root, value=autostart.enabled())
+        ttk.Checkbutton(card.row(number + t("Start with CS2"), tip=t("Opens in the tray when the game starts, and closes with it. A small helper starts with Windows and looks every few seconds whether CS2 is running. "
+                              "Quit in the tray menu stops it until you open the app or start Windows again. Switching this off removes it. Steam and the game are not changed.")),
+                        variable=on, style="Switch.TCheckbutton", command=lambda: on.set(self.app.set_autostart(on.get()))).pack()
+        self.watch.append((page, lambda: on.set(autostart.enabled())))
+        return on
+
     # ---- pages ----
     def _text(self, page):
         app, k = self.app, self.k
@@ -272,31 +295,42 @@ class Window:
     def _get(self, new):
         return t("Update to {version}", version=new["version"])
 
-    def _copy_option(self, button):
+    def _copy_option(self, button, steam=False):
+        """steam: also opens the page of Steam where it is pasted."""
+        if steam:
+            try:
+                os.startfile("steam://gameproperties/730")
+            except OSError:
+                pass  # the steps are written next to the button
         self.root.clipboard_clear()
         self.root.clipboard_append("-condebug")
         button["text"] = t("Copied")
-        self.root.after(1500, lambda: button.winfo_exists() and button.configure(text=t("Copy  -condebug")))
+        self.root.after(1500, lambda: button.winfo_exists() and button.configure(text=t("Copy and open Steam") if steam else t("Copy  -condebug")))
 
     def _guide(self, page):
-        """Shown at the first start, and from Settings > About. Each step ticks itself off."""
+        """Shown at the first start, and from Settings > About. One page for everything the app needs. Each step ticks itself off."""
         app, k, tick = self.app, self.k, "\u2713  "
         page = self._scroll(page)
         c = Card(page)
         v = tk.StringVar(self.root, value=app.settings["language"])
         self.guide_language = Pick(c.row("1.  " + t("Your language"), t("Chat in other languages is translated to this one.")), v, language_names(), lambda x: app.set("language", x), label=language_name)
         self.guide_language.pack()
-        side = c.row("2.  " + t("Turn on the chat log in CS2"), t("In Steam: right-click Counter-Strike 2, Properties, and paste this under Launch options. Then start the game."),
+        self.guide_name = self._my_name(c, "Guide", "2.  ")
+        side = c.row("3.  " + t("Turn on the chat log in CS2"), t("In Steam: right-click Counter-Strike 2, Properties, and paste this under Launch options. Then start the game."),
                      t("With -condebug, CS2 writes its console, including the chat, to a text file. The app only reads that file. It does not touch the game."), words_width=365)
         self.guide_log = ttk.Button(side)
         log_done = ttk.Label(side, text=tick + t("Done"), style="Card.TLabel", foreground=GOOD)
-        self.guide_model = ttk.Button(c.row("3.  " + t("Translation model"), t("Needed once. After that, translating works without internet."),
+        self.guide_model = ttk.Button(c.row("4.  " + t("Translation model"), t("Needed once. After that, translating works without internet."),
                                             t("NLLB-200 by Meta, for non-commercial use, from huggingface.co, and the language detector Lingua, from pypi.org. Both are checked. You can stop and go on later.")), command=app.get_model)
         model_done = ttk.Label(self.guide_model.master, style="Card.TLabel")
         note = ttk.Label(c.box, style="Card.Muted.TLabel", wraplength=round(560 * k), justify="left")
-        c.row("4.  " + t("Fullscreen Windowed"), t("Choose this display mode in the video settings of CS2. Windows cannot show anything on top of real fullscreen."))
-        self.guide_test = ttk.Button(c.row("5.  " + t("Try it"), t("Shows two example messages at the left side of your screen, translated.")), text=t("Show test message"), command=app.test)
-        self.guide_test.pack()
+        c.row("5.  " + t("Fullscreen Windowed"), t("Choose this display mode in the video settings of CS2. Windows cannot show anything on top of real fullscreen."))
+        side = c.row("6.  " + t("Place the overlay"), t("Drag it anywhere, on any screen. A test message shows what it looks like."), words_width=300)
+        self.guide_test = ttk.Button(side, text=t("Show test message"), command=app.test)
+        self.guide_test.pack(side="left", padx=(0, round(8 * k)))
+        self.guide_move = ttk.Button(side, text=t("Move"), command=lambda: app.overlay.moving or app.overlay.toggle_move())
+        self.guide_move.pack(side="left")
+        self._start_with_game(c, "Guide", "7.  ")
 
         def finish():
             app.settings["guide_done"] = True
@@ -316,7 +350,7 @@ class Window:
             if v.get() != app.settings["language"]:
                 v.set(app.settings["language"])
             if app.game_found:
-                self.guide_log.configure(text=t("Copy  -condebug"), style="Accent.TButton", command=lambda: self._copy_option(self.guide_log))
+                self.guide_log.configure(text=t("Copy and open Steam"), style="Accent.TButton", command=lambda: self._copy_option(self.guide_log, True))
             else:
                 self.guide_log.configure(text=t("Choose the Counter-Strike 2 folder"), style="Accent.TButton", command=app.choose_game)
             put(self.guide_log, log_done, app.game_found and not app.log_missing)
@@ -373,17 +407,19 @@ class Window:
     def _settings(self, page):
         app, k, page = self.app, self.k, self._scroll(page)
         c = Card(page)
+        if app.sharer.url:
+            self.gather = self._switch(c, "gather_only", t("Only gather data"), t("The app only reads the chat and sends it for training. It explains what is sent and asks you first. The translation model is taken out of memory, so the game has as much of the PC as possible. Messages still show up on the Text page, without a translation.") + "\n\n" +
+                                       t("Voice chat in the game is transcribed too, if you have downloaded a speech model on the Voice page. That uses your processor while someone talks, and may hurt the performance of your game. You can switch it off on the Voice page. If it was off before, it goes off again when you stop gathering."),
+                                       t("Helps to train a better translation model. No overlay, nothing on your stream and no translating."))
+            self.gather.configure(command=lambda: app.gather(self.gather.variable.get()))
+            self.watch.append(("Settings", lambda: self.gather.variable.set(app.settings["gather_only"])))
         v = tk.StringVar(self.root, value=app.settings["app_language"])
         self.app_language = Pick(c.row(t("App language"), tip=t("The language of the menus and buttons. The language that chat is translated to is on the Text page.")), v, ["", *APP_LANGUAGES], app.set_app_language,
                                  label=lambda code: APP_LANGUAGES.get(code) or t("Same as Windows"))
         self.app_language.pack()
-        v = tk.StringVar(self.root, value=app.settings["ignore_name"])
-        ttk.Entry(c.row(t("My name in the game"), tip=t("Your own messages are left out. Write it exactly as it is in the game. Leave it empty to see your own messages as well.")), textvariable=v, width=24).pack()
-        v.trace_add("write", lambda *_: app.set("ignore_name", v.get()))
-        on = self.autostart = tk.BooleanVar(self.root, value=autostart.enabled())
-        ttk.Checkbutton(c.row(t("Start with CS2"), tip=t("Opens in the tray when the game starts, and closes with it. A small helper starts with Windows and looks every few seconds whether CS2 is running. "
-                              "Quit in the tray menu stops it until you open the app or start Windows again. Switching this off removes it. Steam and the game are not changed.")),
-                        variable=on, style="Switch.TCheckbutton", command=lambda: on.set(app.set_autostart(on.get()))).pack()
+        self._my_name(c, "Settings")
+        self._switch(c, "show_own", t("Show my own messages"), t("Off: what you write yourself is left out everywhere in the app."))
+        self.autostart = self._start_with_game(c, "Settings")
         self._switch(c, "to_tray", t("Keep running when I close the window"), t("Translation goes on in the background. Click the icon next to the clock to open the window again, or right-click it to quit."))
         if update.repo():
             self._updates(c)
@@ -629,14 +665,10 @@ class Window:
             self.train = self._switch(c, "train", t("Send chat and voice transcripts to train the model"), t(app.ABOUT_TRAIN), t("Used to train a custom model for translation and localization. Off until you agree."), BESIDE)
             self.train.configure(command=lambda: self.train.variable.set(app.set_train(self.train.variable.get())))
             beside(self.train, t("What is sent?"), lambda: app.show_share(True))
-            self.gather = self._switch(c, "gather_only", t("Only gather data"), t("The app only reads the chat, and voice chat if you use it, and sends it for training. The translation model is taken out of memory, so the game has as much of the PC as possible. "
-                                       "Messages still show up on the Text page, without a translation.\n\nNeeds the switch above."), t("No overlay in the game, nothing on your stream, and no translating."))
-            self.gather.configure(command=lambda: app.gather(self.gather.variable.get()))
 
             def refresh():
-                for b, key in ((self.share, "share"), (self.train, "train"), (self.gather, "gather_only")):
+                for b, key in ((self.share, "share"), (self.train, "train")):
                     b.variable.set(app.settings[key])
-                self.gather.configure(state="normal" if app.settings["train"] else "disabled")
             self.watch.append(("Settings", refresh))
 
     def _send_list(self):

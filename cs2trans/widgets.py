@@ -248,15 +248,23 @@ class Fold(Card):
         k = self.k = parent._root().k
         outer = ttk.Frame(parent, style="Card.TFrame", padding=(round(18 * k), round(6 * k)))
         outer.pack(fill="x", pady=(0, round(6 * k)))
-        self.head = ttk.Button(outer, text=title, style="Fold.TButton", command=self.toggle)
+        self.head = ttk.Button(outer, text=title, style="Fold.TButton", command=self.clicked)
         self.head.pack(fill="x")
         self.arrow = tk.Label(self.head, text="\ue70d", bg=CARD, fg=MUTED, font=(ICONS, 9))
         self.arrow.place(relx=1, rely=0.5, anchor="e")
         self.note = tk.Label(self.head, bg=CARD, fg=BAD, font=(FONT, 9))
         self.note.place(relx=1, x=-round(24 * k), rely=0.5, anchor="e")
         for part in (self.arrow, self.note):
-            part.bind("<Button-1>", lambda _: self.toggle())
+            part.bind("<Button-1>", lambda _: self.clicked())
         self.box, self.rows, self.open = ttk.Frame(outer, style="In.TFrame"), 1, False
+
+    def clicked(self):
+        self.toggle()
+        page = self.box.master
+        while page and not isinstance(page, Scroll):
+            page = page.master
+        if self.open and page:
+            page.reveal(self.box.master)
 
     def toggle(self):
         self.open = not self.open
@@ -411,8 +419,30 @@ class Scroll(ttk.Frame):
         self.inside = ttk.Frame(self.view)
         item = self.view.create_window(0, 0, window=self.inside, anchor="nw")
         self.inside.bind("<Configure>", lambda e: self.view.configure(scrollregion=(0, 0, e.width, e.height)))
+        self.jump = None
         self.view.bind("<Configure>", lambda e: self.view.itemconfigure(item, width=min(e.width - round(12 * self._root().k), round(900 * self._root().k))))
 
     def wheel(self, delta):
         if self.inside.winfo_height() > self.view.winfo_height():
             self.view.yview_scroll(int(-delta * 0.6 * self._root().k), "units")
+
+    def reveal(self, part):
+        """Glides down until all of this part of the page is in view. Of a part that is higher than the window, the top is what counts."""
+        self.update_idletasks()
+        self.view.configure(scrollregion=(0, 0, self.inside.winfo_reqwidth(), self.inside.winfo_reqheight()))
+        top, shown = part.winfo_rooty() - self.inside.winfo_rooty(), self.view.winfo_height()
+        now = self.view.canvasy(0)
+        self._glide(round(max(now, min(top, top + part.winfo_height() + round(12 * self._root().k) - shown))))
+
+    def _glide(self, goal, last=None):
+        if self.jump:
+            self.after_cancel(self.jump)
+            self.jump = None
+        now = round(self.view.canvasy(0))
+        if now == goal or last is not None and now != last:  # there, or the user turned the wheel meanwhile
+            return
+        step = goal - now
+        self.view.yview_scroll(round(step / 3) or (1 if step > 0 else -1), "units")
+        after = round(self.view.canvasy(0))
+        if after != now:  # not at the end of the page
+            self.jump = self.after(15, self._glide, goal, after)

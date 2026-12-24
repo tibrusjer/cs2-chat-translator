@@ -101,11 +101,16 @@ class Page(unittest.TestCase):
         with mock.patch.object(report, "repo", lambda: "a/b"): self.assertEqual(len(report.read(report.make(a.unknown.rows.values(), "English")[1])), 2)
         self.click(h, "Unsure", 1); self.assertEqual(saved()["derp"]["why"], "language not recognised"); a.quit()
     def test_test_message_is_not_a_player(self):
-        a = self.a; a.window.go("Text"); a.settings["muted"].append("Test"); a.settings["ignore_name"] = "Test"; a.test(); end = time.time() + 5
+        a = self.a; a.window.go("Text"); a.settings["muted"].append("Test"); a.settings.update(ignore_name="Test", show_own=False); a.test(); end = time.time() + 5
         while len(a.overlay.items) < 2: self.assertLess(time.time(), end); a.root.update(); time.sleep(.005)
         for _ in range(20): a.root.update(); time.sleep(.005)
         self.assertEqual((dict(a.players), len(a.history), a.last_shown, a.unknown.rows), ({}, 0, None, {}))
         a.settings["muted"].clear(); a.settings["ignore_name"] = ""; self.say("привет", "Test"); self.assertIn("Test", a.players); self.assertEqual(a.last_shown, "Test"); a.quit()  # a real player with that name
+    def test_own_messages(self):
+        """Shown like the others, but nobody mutes or answers themselves. Left out if the user wants that, as before for who had typed a name in an earlier version."""
+        a = self.a; a.settings["ignore_name"] = "Me"; self.say("спасибо", "Me"); self.assertEqual((len(a.history), a.last_shown, a.last_language), (1, None, None)); self.say("привет", "Ivan"); self.assertEqual((a.last_shown, a.last_language), ("Ivan", "Russian"))
+        a.settings["show_own"] = False; a.incoming.put(ChatMessage("", "ALL", "Me", False, "спасибо")); self.say("привет", "Oleg"); self.assertEqual([e["msg"].name for e in a.history], ["Me", "Ivan", "Oleg"]); a.quit()
+        for saved, own in (({"ignore_name": "Me"}, False), ({"ignore_name": ""}, True), ({"ignore_name": "Me", "show_own": True}, True), ({}, True)): A.SETTINGS_FILE.write_text(json.dumps(saved)); self.assertEqual(A.load_settings()["show_own"], own)
     def test_many_messages(self):
         a = self.a; a.window.go("Text"); h = a.window.history; T = []
         for i in range(260):

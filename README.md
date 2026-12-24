@@ -48,13 +48,13 @@ Get either one from the [releases page](https://github.com/tibrusjer/cs2-chat-tr
 
 ## Getting started
 
-1. **Turn on the chat log.** In Steam, right-click Counter-Strike 2, choose **Properties**, and type `-condebug` under **Launch options**. This makes the game write its
-   console, including the chat, to a text file that the app reads.
-2. **Use Fullscreen Windowed** in the CS2 video settings. Nothing can be shown on top of exclusive fullscreen.
-3. **Start CS2 Chat Translator.** The first time, it takes you through these steps and lets you choose your language. The portable version also asks you to download the translation model.
+1. **Start CS2 Chat Translator.** The first time, one page sets up everything: your language, your name (filled in from Steam), the chat log, the translation model and the place of the overlay.
+2. **Turn on the chat log.** Click **Copy and open Steam** on that page and paste `-condebug` under **Launch options**. Or do it yourself: in Steam, right-click Counter-Strike 2 and choose **Properties**. This makes the game write its console, including the chat, to a text file that the app reads.
+3. **Use Fullscreen Windowed** in the CS2 video settings. Nothing can be shown on top of exclusive fullscreen.
 4. Click **Show test message** to see how it looks, and play. You find the steps again under **Settings > About**.
 
 Closing the window keeps the app running next to the clock. Right-click its icon to quit. That also stops the small helper that waits for CS2, until you open the app or start Windows again. Point at any setting with an ⓘ to read more about it.
+Right-click the icon next to the clock for quick switches: the overlay, voice chat and **Only gather data**. Your own messages are shown like everyone else's. To leave them out, switch off **Settings > Show my own messages**.
 
 ## Using it
 
@@ -225,7 +225,7 @@ How the lists work, and how to run or build the app yourself, is described in [d
 
 **Help train our own translation model (off by default).** With **Settings > Improve the translations > Send chat and voice transcripts to train the model** the app collects the game chat and voice transcripts and sends them in after a session. They are used to train a custom model for translation and localization, and for nothing else.
 The app explains this first and only starts after you agree. No player names, nothing from Discord, and messages that seem to contain links, addresses or long numbers are left out. It is what you and other players wrote and said, and it cannot be taken out again once it is sent.
-With **Only gather data** right below it, everything else is off: no overlay, nothing on your stream, and no translating.
+With **Settings > Only gather data**, at the top of the page, the app does nothing but that: no overlay, nothing on your stream, and no translating. Voice chat is transcribed too, if you have downloaded a speech model.
 
 ## Credits and licences
 

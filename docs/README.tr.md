@@ -48,12 +48,13 @@ Tamamen kendi bilgisayarında çalışır: Google yok, yapay zekâ servisi yok, 
 
 ## Başlarken
 
-1. **Sohbet günlüğünü aç.** Steam'de Counter-Strike 2'ye sağ tıkla, **Özellikler**'i seç ve **Başlatma seçenekleri**'ne `-condebug` yaz. Oyun böylece konsolunu, sohbetle birlikte, uygulamanın okuduğu bir metin dosyasına yazar.
-2. CS2'nin video ayarlarında **pencereli tam ekranı kullan**. Gerçek tam ekranın üstünde hiçbir şey gösterilemez.
-3. **CS2 Chat Translator'ı başlat.** İlk seferinde seni bu adımlardan geçirir ve dilini sorar. Taşınabilir sürüm ayrıca çeviri modelini indirmeni ister.
+1. **CS2 Chat Translator'ı başlat.** İlk seferinde tek bir sayfa her şeyi ayarlar: dilin, adın (Steam'den alınır), sohbet günlüğü, çeviri modeli ve overlay'in yeri.
+2. **Sohbet günlüğünü aç.** O sayfada **Kopyala ve Steam'i aç** düğmesine tıkla ve `-condebug` ifadesini **Başlatma seçenekleri**'ne yapıştır. Ya da kendin yap: Steam'de Counter-Strike 2'ye sağ tıkla ve **Özellikler**'i seç. Oyun böylece konsolunu, sohbetle birlikte, uygulamanın okuduğu bir metin dosyasına yazar.
+3. CS2'nin video ayarlarında **pencereli tam ekranı kullan**. Gerçek tam ekranın üstünde hiçbir şey gösterilemez.
 4. Nasıl göründüğünü görmek için **Test mesajı göster** düğmesine tıkla ve oyna. Adımları **Ayarlar > Hakkında** altında yeniden bulabilirsin.
 
 Pencereyi kapatınca uygulama saatin yanında çalışmaya devam eder. Çıkmak için simgesine sağ tıkla. Bu, uygulamayı açana ya da Windows'u yeniden başlatana kadar CS2'yi bekleyen küçük yardımcıyı da durdurur. Bir ayar hakkında daha fazlasını okumak için ⓘ simgesinin üzerine gel.
+Overlay'i, sesli sohbeti ve **Yalnızca veri topla** seçeneğini hızlıca açıp kapatmak için saatin yanındaki simgeye sağ tıkla. Kendi mesajların da herkesinki gibi gösterilir. Göstermemek için **Ayarlar > Kendi mesajlarımı göster** ayarını kapat.
 
 ## Kullanım
 
@@ -223,7 +224,7 @@ Listelerin nasıl çalıştığı ve uygulamayı kendin nasıl çalıştırıp d
 
 **Kendi çeviri modelimizi eğitmeye yardım et (varsayılan olarak kapalı).** **Ayarlar > Çevirileri geliştirme > Modeli eğitmek için sohbeti ve ses dökümlerini gönder** açıkken uygulama oyun sohbetini ve ses dökümlerini toplar ve oturumdan sonra gönderir. Çeviri ve yerelleştirme için özel bir model eğitmekte kullanılır, başka hiçbir şey için kullanılmaz.
 Uygulama önce bunu açıklar ve ancak sen kabul edince başlar. Oyuncu adı yok, Discord'dan hiçbir şey yok; bağlantı, adres ya da uzun sayı içeriyor gibi görünen mesajlar atlanır. Bunlar senin ve diğer oyuncuların yazıp söyledikleridir ve gönderildikten sonra çıkarılamaz.
-Hemen altındaki **Yalnızca veri topla** ile geri kalan her şey kapanır: overlay yok, yayında hiçbir şey yok ve çeviri yok.
+Sayfanın en üstündeki **Ayarlar > Yalnızca veri topla** ile uygulama yalnızca bunu yapar: overlay yok, yayında hiçbir şey yok ve çeviri yok. Bir konuşma modeli indirdiysen sesli sohbet de yazıya dökülür.
 
 ## Emeği geçenler ve lisanslar
 

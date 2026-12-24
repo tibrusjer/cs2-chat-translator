@@ -47,6 +47,33 @@ def _steam_folders():
     yield Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "Steam"
 
 
+def steam_name(folders=None, account=None):
+    """The name of whoever is logged in to Steam, or else was last, from Steam's own list of accounts on this PC. "" if there is none. Nothing else in that list is used."""
+    if account is None:
+        import winreg
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam\ActiveProcess") as k:
+                account = winreg.QueryValueEx(k, "ActiveUser")[0]
+        except OSError:
+            account = 0
+    for steam in folders or _steam_folders():
+        try:
+            lines = (steam / "config" / "loginusers.vdf").read_text("utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+        users, one = {}, {}
+        for line in lines:
+            if m := re.fullmatch(r'\s*"(\d{17})"\s*', line):
+                one = users[int(m[1])] = {}
+            elif m := re.fullmatch(r'\s*"(\w+)"\s+"((?:[^"\\]|\\.)*)"\s*', line):
+                one[m[1].lower()] = re.sub(r"\\(.)", r"\1", m[2])
+        now = users.get(account + 76561197960265728) if account else None
+        now = now or max(users.values(), key=lambda u: (u.get("mostrecent") == "1" or u.get("autologin") == "1", int(u.get("timestamp") or 0) if (u.get("timestamp") or "0").isdigit() else 0), default={})
+        if now.get("personaname", "").strip():
+            return now["personaname"].strip()
+    return ""
+
+
 def find_game(steam_folders=None):
     """CS2's install folder, or None. Looks through every Steam library."""
     leftovers = []

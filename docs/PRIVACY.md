@@ -5,6 +5,7 @@ CS2 Chat Translator translates Counter-Strike 2 chat on your own PC. It does not
 ## What stays on your PC
 
 - **Game chat:** the app reads Counter-Strike 2's `console.log` text file while it runs. Up to 200 messages are kept in memory for the **Text** page and are discarded as soon as you close the app. Chat logs and player names are not saved to disk by the app.
+- **Your name in the game:** the app reads the name of the account you use from Steam's own list on this PC (`config/loginusers.vdf`), to know which messages are yours. It uses nothing else in that file. The name is not saved unless you type one yourself, and it is never sent.
 - **Local files:** your settings, your own translation edits (`my_translations.json`), what you corrected in voice chat (`my_voice_corrections.json`, never sent anywhere), recent error locations (`problems.json`, storing only timestamps, error types and line numbers in the app's code — never error text, chat messages or folder paths), and phrases the app probably did not understand (`unknown_phrases.csv`, without player names) are stored on your PC:
   - Installed version: `%LOCALAPPDATA%\CS2ChatTranslator`
   - Portable version: the `data` folder next to `CS2 Chat Translator.exe`
@@ -32,6 +33,7 @@ The app makes network connections only for the purposes listed below:
    - **Used for:** training a custom model for translation and localization, and nothing else.
    - **Sent:** the text (at most 200 characters), its language, your target language, your own correction if you made one, whether it was written or said, and the app version. These are the words of you and of other players.
    - **Never sent:** player names, your name, Steam details, dates, match details, any user identifier, sound, or anything from Discord. The filters of point 3 are used here too. They are not perfect: a name that is misspelled or said out loud can slip through.
+   - **Settings > Only gather data** asks for the same agreement. It also turns on voice transcripts if a speech model has been downloaded, and turns them off again afterwards if they were off before.
    - What waits to be sent is in `training_waiting.json`, and **What is sent?** shows it. Turning the setting off deletes it.
    - What has been sent cannot be linked to you, so it cannot be found and removed for you later.
 6. **Opening forms on GitHub in your browser (only when clicked):**

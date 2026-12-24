@@ -48,12 +48,13 @@ Baixe qualquer uma na [página de versões](https://github.com/tibrusjer/cs2-cha
 
 ## Primeiros passos
 
-1. **Ative o log do chat.** Na Steam, clique com o botão direito em Counter-Strike 2, escolha **Propriedades** e digite `-condebug` nas **Opções de inicialização**. Assim o jogo grava o console, incluindo o chat, em um arquivo de texto que o app lê.
-2. **Use tela cheia em janela** nas configurações de vídeo do CS2. Nada pode ser mostrado por cima da tela cheia exclusiva.
-3. **Abra o CS2 Chat Translator.** Na primeira vez, ele guia você por estes passos e pergunta seu idioma. A versão portátil também pede para baixar o modelo de tradução.
+1. **Abra o CS2 Chat Translator.** Na primeira vez, uma única página configura tudo: seu idioma, seu nome (obtido da Steam), o log do chat, o modelo de tradução e o lugar do overlay.
+2. **Ative o log do chat.** Clique em **Copiar e abrir a Steam** nessa página e cole `-condebug` nas **Opções de inicialização**. Ou faça você mesmo: na Steam, clique com o botão direito em Counter-Strike 2 e escolha **Propriedades**. Assim o jogo grava o console, incluindo o chat, em um arquivo de texto que o app lê.
+3. **Use tela cheia em janela** nas configurações de vídeo do CS2. Nada pode ser mostrado por cima da tela cheia exclusiva.
 4. Clique em **Mostrar teste** para ver como fica, e jogue. Você encontra os passos de novo em **Configurações > Sobre**.
 
 Ao fechar a janela, o app continua rodando ao lado do relógio. Para sair, clique no ícone com o botão direito. Isso também encerra o pequeno auxiliar que espera pelo CS2, até você abrir o app ou reiniciar o Windows. Passe o mouse sobre um ⓘ para ler mais sobre uma configuração.
+Clique com o botão direito no ícone ao lado do relógio para ligar e desligar rapidamente o overlay, o chat de voz e **Apenas coletar dados**. Suas próprias mensagens aparecem como as de todos. Para deixá-las de fora, desligue **Configurações > Mostrar minhas próprias mensagens**.
 
 ## Como usar
 
@@ -223,7 +224,7 @@ Como as listas funcionam, e como rodar ou compilar o app você mesmo, está em [
 
 **Ajude a treinar nosso próprio modelo de tradução (desligado por padrão).** Com **Configurações > Melhorar as traduções > Enviar chat e transcrições de voz para treinar o modelo**, o app coleta o chat do jogo e as transcrições de voz e os envia depois de uma sessão. Eles são usados para treinar um modelo próprio de tradução e localização, e para mais nada.
 O app explica isso antes e só começa depois que você concordar. Nenhum nome de jogador, nada do Discord, e mensagens que pareçam conter links, endereços ou números longos ficam de fora. É o que você e outros jogadores escreveram e disseram, e não pode ser retirado depois de enviado.
-Com **Apenas coletar dados**, logo abaixo, todo o resto fica desligado: sem overlay, nada na stream e sem tradução.
+Com **Configurações > Apenas coletar dados**, no topo da página, o app faz só isso: sem overlay, nada na stream e sem tradução. O chat de voz também é transcrito, se você tiver baixado um modelo de fala.
 
 ## Créditos e licenças
 
