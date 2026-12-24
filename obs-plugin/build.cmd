@@ -15,7 +15,7 @@ where cl >nul 2>nul
 if %ERRORLEVEL%==0 (
   lib /nologo /machine:x64 /def:"%HERE%obs.def" /out:"%WORK%\obs.lib" || exit /b 1
   lib /nologo /machine:x64 /def:"%HERE%obs-frontend-api.def" /out:"%WORK%\obs-frontend-api.lib" || exit /b 1
-  cl /nologo /O2 /W4 /LD /MD "%HERE%plugin.c" /Fe:"%HERE%cs2-chat-translator.dll" /Fo:"%WORK%\plugin.obj" /link /implib:"%WORK%\plugin.lib" "%WORK%\obs.lib" "%WORK%\obs-frontend-api.lib" || exit /b 1
+  cl /nologo /O2 /W4 /LD /MD "%HERE%plugin.c" /Fe:"%HERE%cs2-chat-translator.dll" /Fo:"%WORK%\plugin.obj" /link /implib:"%WORK%\plugin.lib" "%WORK%\obs.lib" "%WORK%\obs-frontend-api.lib" user32.lib || exit /b 1
   exit /b 0
 )
 echo Neither MinGW gcc nor MSVC cl was found on PATH. 1>&2

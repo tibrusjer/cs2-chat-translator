@@ -40,5 +40,11 @@ class Translate(unittest.TestCase):
     def test_model(self):
         self.assertIn("cheater", self.t.translate("у вас читер в команде").lower())
         self.assertIn("awp", self.t.translate("скинь авп пожалуйста").lower())
+    def test_told(self):
+        """The user says which language it is: also for a message that was left alone, in Latin letters, and only for that message."""
+        t = Translator(); self.assertIsNone(t.translate("ty gde")) if t.detect("ty gde")[0] is None else None
+        t.tell("ty gde", "Russian"); self.assertIn("where", t.translate("ty gde").lower()); self.assertEqual(t.source, "Russian")
+        self.assertIsNone(t.translate("nice shot")); t.tell("Dobra", "Polish"); self.assertTrue(t.translate("dobra")); self.assertEqual(t.source, "Polish")
+        t.tell("nice shot", "English"); self.assertIsNone(t.translate("nice shot")); self.assertIsNone(t.doubt)
 
 unittest.main()

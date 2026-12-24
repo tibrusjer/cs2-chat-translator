@@ -116,7 +116,7 @@ class Sharer:
             return bool(self.waiting)
 
     def run(self, allowed):
-        """Thread: sends after each match, while allowed()."""
+        """Thread: sends after each session (back in the main menu, or QUIET), while allowed()."""
         while True:
             while allowed() and (self.due or time.monotonic() - self.last > self.QUIET) and self.send():
                 pass

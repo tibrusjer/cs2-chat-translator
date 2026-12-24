@@ -7,7 +7,7 @@ Runs entirely on your own PC: no Google, no AI service, no account.</p>
 
 ![Chat messages in Russian, Turkish and Polish on the left, their translations in the overlay on the right](docs/demo.gif)
 
-![The Chat page](docs/chat.png)
+![The Text page](docs/chat.png)
 
 ## Features
 
@@ -18,8 +18,10 @@ Runs entirely on your own PC: no Google, no AI service, no account.</p>
   It comes out the way players say it in English, German, Polish, Portuguese, Russian and Turkish.
 - **Reply in their language.** Type in yours, and the translation is copied, ready to paste in the chat. Lines you use a lot are one key away.
 - **Mute players**, on your screen and on your stream, with one shortcut.
-- **OBS plugin.** Shows the translated chat to your viewers, also when you only capture the game window.
+- **Voice chat too (trial).** What teammates say becomes translated text, on your own PC. You choose the speech model, and it can listen to Discord as well.
+- **OBS plugin.** Shows the translated chat to your viewers, also when you only capture the game window. Text and voice can each be switched off, or have their own layer.
 - **Put it anywhere**, on any of your screens.
+- **A chat window for your second screen**, if you do not want anything on top of the game.
 - **Read back the chat** and correct wrong translations. The app remembers yours.
 - **Make it yours.** Font, size, colours, background and layout, with a live view. Your stream can have its own look.
 - **Shortcuts you can change**, which work while you play.
@@ -34,7 +36,7 @@ You need 64-bit Windows 10 (version 1809) or 11, and about 1.2 GB of disk space.
 | | Installer | Portable |
 |---|---|---|
 | File | `CS2-Chat-Translator-Setup-….exe` | `CS2-Chat-Translator-Portable-….zip` |
-| Set-up | Run it. No administrator rights needed | Unpack it anywhere and start `CS2 Chat Translator.exe` |
+| Set-up | Run it and choose a folder. No administrator rights needed | Unpack it anywhere and start `CS2 Chat Translator.exe` |
 | Translation model | Downloaded once during installation (800 MB) | Downloaded once with a button in the app (800 MB) |
 | Settings are kept in | `%LOCALAPPDATA%\CS2ChatTranslator` | The `data` folder next to the program, together with the model |
 | New versions | Installed from inside the app | Installed from inside the app (from 1.4 on) |
@@ -73,9 +75,17 @@ During a match, open the CS2 menu with Esc first, so that you have a mouse point
 
 ### Changing the look
 
-The **Overlay** page shows every change right away. Colours, layout and what to show are under **More options**.
+The **Overlay** page shows every change right away. Its settings are on four short pages: **Position**, **Look**, **Messages** and **Colours**.
 
 ![The Overlay page with its live view](docs/overlay.png)
+
+### Chat on a second screen
+
+1. Open **Settings** and switch on **Chat in its own window**.
+2. Drag the window to your other screen and make it as large as you like. The next time it opens in the same place.
+3. If you do not want the overlay any more, press Ctrl + Alt + F9.
+
+The window shows the whole chat and what was said, the newest at the top. Its letters are as large as in the overlay: change them on the **Overlay** page under **Look**.
 
 ### The language of the app
 
@@ -86,11 +96,18 @@ open an issue or a pull request. Leave words in curly brackets, such as `{keys}`
 
 ### Correcting a translation
 
-The **Chat** page shows the last 200 messages since you started the app. If a translation is wrong, click **Edit** next to it and type a better one. The app uses yours
+The **Text** page shows the last 200 messages since you started the app. If a translation is wrong, click **Edit** next to it and type a better one. The app uses yours
 from then on. **My translations** lists them, and lets you remove them. The chat itself is not saved: it is gone when you close the app.
 
 If you do not know what a message means, click **Unsure**. It goes to the top of the list of phrases to translate later, under **Settings > Improve the translations**.
 Click again to take it back.
+
+If the app took a short message for the wrong language:
+
+1. Open **Settings** and switch on **Retry with another language**.
+2. On the **Text** page, click **Retry** next to the message and choose the right language. It is translated again.
+
+The app remembers the language for that message until you close it.
 
 ### Replying
 
@@ -101,13 +118,51 @@ For lines you use a lot, open the reply window and press **F1** to **F8**: that 
 
 ### Muting
 
-Everyone who has written is on the **Chat** page, under **Players**. Switch a player off to hide what they write.
+Everyone who has written is on the **Text** page, under **Players**. Switch a player off to hide what they write.
+
+### Voice chat (trial)
+
+The app can also show what teammates say in other languages. It is off until you turn it on:
+
+1. Open the **Voice** page and choose a speech model. **Parakeet** is the best one for most people, **GigaAM** if you mostly meet Russians.
+2. Click **Download** and wait until it says **In use**.
+3. Switch on **Translate voice chat**.
+4. Play. What was said in another language appears in the overlay with [VOICE] in front of it, and on the **Voice** page.
+
+It can make the game run slower, as it uses the processor while someone talks and 400 MB to 2 GB of memory, depending on the model. If you notice that, switch it off again.
+The app is not larger because of it: nothing is downloaded before you ask. It listens only to the sound of CS2, and to Discord if you want, on your PC, and records nothing. It cannot tell who is speaking.
+
+| Model | Download | Wrong words of 100 | Delay | Memory | Good to know |
+|---|---|---|---|---|---|
+| Parakeet v3 | 694 MB | 10 | 0.3 s | 1000 MB | The best one for most people. 25 European languages, not Turkish |
+| Parakeet Ultra | 692 MB | 11 | 0.6 s | 1050 MB | Better in Russian, weaker in Polish and German |
+| GigaAM | 269 MB | 6 (Russian) | 0.2 s | 400 MB | The best one for Russian. Only Russian and English |
+| Whisper tiny | 126 MB | more than 70 | 0.5 s | 400 MB | Most sentences come out wrong |
+| Whisper base | 183 MB | 40 | 0.8 s | 650 MB | 99 languages. Weak in Polish and Turkish |
+| Whisper small | 397 MB | 24 | 3 s | 1300 MB | 99 languages. Late, and heavy on the processor |
+| Whisper turbo | 1059 MB | 9 | 4 s | 2000 MB | The most accurate one, and the best for Turkish. Late, and the heaviest on the processor |
+| Omnilingual | 314 MB | 34 | 0.8 s | 700 MB | 1600 languages. Every third word is wrong |
+| Vosk | 68 to 180 MB | 23 to 46 | 0.3 s | 650 MB | 23 languages, one at a time. Light on the processor |
+
+Measured with read sentences with the sound of the game behind them. Real voice chat is harder.
+Models with several versions have a drop-down. With **Your own model** you can use one that you already have: choose the folder with the unpacked files of a model for sherpa-onnx or Vosk.
+Voice chat can have its own box in the overlay, with its own place and look: open the **Overlay** page and switch on **Voice chat in its own box**.
+
+**Discord:** switch on **Also listen to Discord** on the **Voice** page to translate a Discord call too, while CS2 runs. It hears everything Discord plays, also a stream you watch there, but not you. The processor has more to do when people talk in both.
+The app finds Discord and Vesktop by itself. If you use something else, open it and choose it next to the switch.
 
 ### Streaming with OBS
 
 1. Close OBS, open the **Stream** page and click **Add to OBS**. You need OBS 28 or newer.
 2. Start OBS. Every scene with a game or window capture gets a layer called **CS2 Chat Translation**.
 3. Move, resize, hide or delete it like any other source. To add it yourself: **Tools > Add CS2 chat translation to this scene**.
+
+**Choose what your viewers see.** On the **Stream** page, click **Text chat** or **Voice chat** next to **Show on stream** to leave it out or bring it back. That also works while you are live.
+
+**Split text and voice.** Switch on **Voice chat in its own layer**. Within a few seconds OBS gets a second layer called **CS2 Voice Translation** in every scene that has the chat layer. Move, resize or hide each one in OBS.
+With **Same look as in the game** switched off, each has its own style: choose **Text chat** or **Voice chat** next to **Settings for**.
+
+If you added the plugin with an earlier version, close OBS, start this app, and then start OBS again.
 
 Switch off **Same look as in the game** to give your stream its own style, for example with an outline and no background.
 Keep the app running while you stream. If you use display capture, the normal overlay is already visible and you do not need the plugin.
@@ -129,18 +184,18 @@ The app tells you when there is a new version. To look yourself, open **Settings
 | Problem | Try |
 |---|---|
 | "Turn on the chat log in CS2" | Add `-condebug` to the launch options and start CS2 once |
-| No messages in the game | The **Chat** page shows every message, and why it is not on screen. By default only messages in other languages are shown; change that on the **Overlay** page. Also use Fullscreen Windowed |
+| No messages in the game | The **Text** page shows every message, and why it is not on screen. By default only messages in other languages are shown; change that on the **Overlay** page. Also use Fullscreen Windowed |
 | The test message works, but the chat does not | Check the game folder under **Settings > Advanced** |
 | A shortcut says "Used by another program" | Click it and press other keys |
 | The OBS layer is empty | Start this app, and wait for a chat message |
-| Some messages are not translated | Click **Edit** next to them on the **Chat** page and add a translation |
+| Some messages are not translated | Click **Edit** next to them on the **Text** page and add a translation |
 | Something else | Click **Report** under **Settings > About**. It opens a form on GitHub with the app version and recent errors filled in, without chat messages or names |
 
 ## Improving the translations
 
 Slang lists are plain text files in [`cs2trans/slang`](cs2trans/slang), one for each language, and [`cs2trans/slang/said`](cs2trans/slang/said) has how players say things in languages other than English. Corrections from native speakers are very welcome: open an issue or a pull request.
 
-The app can send the phrases it did not understand by itself after a match, for an update. It asks first, and is off until you say yes: **Settings > Improve the translations > Send automatically after each match**.
+The app can send the phrases it did not understand by itself after a session, for an update. It asks first, and is off until you say yes: **Settings > Improve the translations > Send automatically after each session**.
 It sends the message, the languages, its own translation and the app version. No player names and nothing about you, and messages that seem to contain links, addresses or long numbers are left out.
 
 You can also send them yourself: **Settings > Improve the translations > Send**. It opens a filled-in issue here on GitHub. You need a free
@@ -153,5 +208,6 @@ How the lists work, and how to run or build the app yourself, is described in [d
 - Translation model: [NLLB-200](https://github.com/facebookresearch/fairseq/tree/nllb) by Meta AI, [converted](https://huggingface.co/JustFrederik/nllb-200-distilled-600M-ct2-int8) by JustFrederik.
   [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): **for non-commercial use only**.
 - Built with [CTranslate2](https://github.com/OpenNMT/CTranslate2), [SentencePiece](https://github.com/google/sentencepiece) and [Lingua](https://github.com/pemistahl/lingua-py).
+- Voice chat, downloaded only if you choose it: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) and [Vosk](https://alphacephei.com/vosk/) (Apache 2.0), [Silero VAD](https://github.com/snakers4/silero-vad) and [Whisper](https://github.com/openai/whisper) by OpenAI (MIT), [Parakeet](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) by NVIDIA ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), [Parakeet Ultra](https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8) (Moondream, CC BY 4.0), [GigaAM](https://github.com/salute-developers/GigaAM) (MIT), [Omnilingual ASR](https://github.com/facebookresearch/omnilingual-asr) (Meta, Apache 2.0).
 - Not made by or connected to Valve. Counter-Strike is a trademark of Valve Corporation. The logo is original and uses none of Valve's artwork.
 - [Privacy policy](docs/PRIVACY.md) · [Code signing policy](docs/CODE_SIGNING.md)

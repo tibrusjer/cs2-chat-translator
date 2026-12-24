@@ -13,13 +13,14 @@
 <script>
   // The translator app rewrites messages.js next to this page; it calls feed(). Text is only ever inserted as text, never as HTML.
   let data = { messages: [], style: {} }, drawn = "";
+  const voice = location.pathname.endsWith("/voice.html");  // this page is installed twice; the second one is the layer for voice chat
   const box = document.getElementById("box");
   function feed(d) { data = d; }
   function part(parent, cls, text) { const e = document.createElement(cls === "o" ? "div" : "span"); e.className = cls; e.textContent = text; parent.append(e); }
   function draw() {
     if (!data.seconds) return;
-    const now = Date.now() / 1000, live = data.messages.filter(m => now - m.time < data.seconds).slice(-data.max_lines);
-    const s = data.style, key = JSON.stringify([live, s, innerHeight]);
+    const now = Date.now() / 1000, live = data.messages.filter(m => now - m.time < data.seconds && (data.split ? (m.channel === "VOICE") === voice : !voice)).slice(-data.max_lines);
+    const s = voice ? data.voice_style : data.style, key = JSON.stringify([live, s, innerHeight]);
     if (key === drawn) return;
     drawn = key;
     box.className = s.align;

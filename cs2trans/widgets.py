@@ -113,11 +113,16 @@ def apply_theme(root):
     s.layout("Switch.TCheckbutton", [("Switch.knob", {"sticky": ""})])
     s.configure("Switch.TCheckbutton", background=CARD)
     s.map("Switch.TCheckbutton", background=[])
+    s.layout("PageSwitch.TCheckbutton", [("Switch.knob", {"sticky": ""})])  # on the page itself instead of on a card
+    s.configure("PageSwitch.TCheckbutton", background=BACK)
+    s.map("PageSwitch.TCheckbutton", background=[])
     # text fields and drop-downs
     box("Field.box", CARD, FIELD, LINE, [("focus", FIELD, ACCENT)])
     s.layout("TEntry", [("Field.box", {"sticky": "nsew", "children": [("Entry.padding", {"sticky": "nsew", "children": [("Entry.textarea", {"sticky": "nsew"})]})]})])
-    s.layout("TCombobox", [("Field.box", {"sticky": "nsew", "children": [("Combobox.downarrow", {"side": "right", "sticky": "ns"}),
-                           ("Combobox.padding", {"expand": 1, "sticky": "nsew", "children": [("Combobox.textarea", {"sticky": "nsew"})]})]})])
+    a = round(5 * k)  # the theme's own arrow is a square block that covers the rounded outline
+    s.element_create("Field.downarrow", "image", picture(root, 2 * a, a, FIELD, [(i, i, 2 * a - i, i + 1, 0, ACCENT) for i in range(a)]), sticky="")
+    s.layout("TCombobox", [("Field.box", {"sticky": "nsew", "children": [("Combobox.padding", {"sticky": "nsew", "children": [
+        ("Field.downarrow", {"side": "right", "sticky": ""}), ("Combobox.textarea", {"expand": 1, "sticky": "nsew"})]})]})])
     for name in ("TEntry", "TCombobox"):
         s.configure(name, foreground=TEXT, fieldbackground=FIELD, background=FIELD, arrowcolor=ACCENT, bordercolor=FIELD, lightcolor=FIELD, darkcolor=FIELD, gripsize=0, padding=(round(10 * k), round(7 * k)))
         s.map(name, fieldbackground=[], background=[], foreground=[], bordercolor=[], lightcolor=[], darkcolor=[])
@@ -231,7 +236,8 @@ class Card:
         side.grid(row=0, column=1, sticky="e", padx=(round(16 * k), 0))
         if wide:
             side.configure(width=round(280 * k))
-            side.columnconfigure(0, weight=1, minsize=round(280 * k))
+            side.columnconfigure(0, weight=1, minsize=round(240 * k))
+            side.columnconfigure(1, minsize=round(56 * k))  # the number, so that all sliders are the same
         return side
 
 
@@ -259,11 +265,12 @@ class Fold(Card):
 
 
 class Pick(ttk.Button):
-    """A drop-down with a search field. label(value) is what it shows for a value. chosen(value) is called on click or Enter, and with live also while moving with the arrow keys."""
+    """A drop-down with a search field. label(value) is what it shows for a value. chosen(value) is called on click or Enter, and with live also while moving with the arrow keys. options: a list, or a function that gives one each time it opens."""
 
     def __init__(self, parent, variable, options, chosen=None, live=False, width=22, label=str):
         super().__init__(parent, command=self.open, width=width)
-        self.variable, self.options, self.chosen, self.live, self.win, self.label = variable, options, chosen, live, None, label
+        self.variable, self.chosen, self.live, self.win, self.label = variable, chosen, live, None, label
+        self.look, self.options = (options, []) if callable(options) else (None, options)
         self.trace = variable.trace_add("write", lambda *_: self._label())
         self.bind("<Destroy>", lambda e: e.widget is self and variable.trace_remove("write", self.trace), add="+")
         self._label()
@@ -277,6 +284,8 @@ class Pick(ttk.Button):
             self.close()
             return
         root, k = self._root(), self._root().k
+        if self.look:
+            self.options = self.look()
         self.before = self.variable.get()
         self.win = tk.Toplevel(root, bg=LINE, padx=1, pady=1)
         self.win.overrideredirect(True)

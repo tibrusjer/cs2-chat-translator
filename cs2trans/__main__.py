@@ -13,6 +13,10 @@ elif "--quit" in sys.argv:  # used by the installer
 elif "--replace" in sys.argv:  # an update of the portable version
     from cs2trans.update import replace
     replace(sys.argv[sys.argv.index("--replace") + 1])
+elif "--voice" in sys.argv:  # listens to the sound of the game, and of Discord if the user wants that; see voice.py
+    from cs2trans.voice import listen
+    at = sys.argv.index("--voice")
+    listen(int(sys.argv[at + 1]), sys.argv[at + 2], sys.argv[at + 4] if sys.argv[at + 3:at + 4] == ["--discord"] else None)
 elif "--stop-autostart" in sys.argv:  # used by the uninstaller
     from cs2trans.autostart import enabled, set_enabled
     if enabled():

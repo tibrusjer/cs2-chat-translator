@@ -40,21 +40,54 @@ for _f in (k32.Process32FirstW, k32.Process32NextW):
 INVALID_HANDLE = wintypes.HANDLE(-1).value
 
 
-def game_running(name="cs2.exe"):
-    """Looks at the list of running programs only; the game itself is never opened."""
+DISCORD = {"discord.exe", "discordptb.exe", "discordcanary.exe", "vesktop.exe"}
+NOT_FOR_TALKING = {"cs2.exe", "cs2 chat translator.exe", "explorer.exe", "applicationframehost.exe", "textinputhost.exe", "systemsettings.exe", "shellexperiencehost.exe", "searchhost.exe", "startmenuexperiencehost.exe"}
+
+
+def game_pid(name="cs2.exe"):
+    """Its number, or 0. Looks at the list of running programs only; the game itself is never opened."""
+    return next((pid for exe, pid, _ in _programs() if exe == name), 0)
+
+
+def discord_pid(name=""):
+    """The number of the Discord that started all the others (its windows, and the one that plays the sound), or 0. name: of the program the user chose instead."""
+    found = {pid: parent for exe, pid, parent in _programs() if exe in ({name.lower()} if name else DISCORD)}
+    return next((pid for pid, parent in found.items() if parent not in found), 0)
+
+
+def open_programs():
+    """Names of the programs with a window, to choose from. Asks Windows for its list of windows; no program is opened."""
+    user32, pids = ctypes.WinDLL("user32"), set()
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def look(window, _):
+        if user32.IsWindowVisible(wintypes.HWND(window)) and user32.GetWindowTextLengthW(wintypes.HWND(window)):
+            pid = wintypes.DWORD()
+            user32.GetWindowThreadProcessId(wintypes.HWND(window), ctypes.byref(pid))
+            pids.add(pid.value)
+        return True
+    user32.EnumWindows(look, 0)
+    everything = list(_programs())
+    return sorted({exe for exe, pid, _ in everything if (pid in pids or exe in DISCORD) and exe not in NOT_FOR_TALKING and pid != os.getpid()})
+
+
+def _programs():
+    """(name, number, number of the program that started it) of everything that runs."""
     snapshot = k32.CreateToolhelp32Snapshot(2, 0)
     if not snapshot or snapshot == INVALID_HANDLE:
-        return False
+        return
     entry = _Process(size=ctypes.sizeof(_Process))
     try:
         more = k32.Process32FirstW(snapshot, ctypes.byref(entry))
         while more:
-            if entry.exe.lower() == name:
-                return True
+            yield entry.exe.lower(), entry.pid, entry.parent
             more = k32.Process32NextW(snapshot, ctypes.byref(entry))
     finally:
         k32.CloseHandle(snapshot)
-    return False
+
+
+def game_running(name="cs2.exe"):
+    return bool(game_pid(name))
 
 
 def _command():
@@ -99,7 +132,7 @@ def watch(start=lambda: launch("--with-game"), pause=3):
         if now and not before:
             start()
         before = now
-        if k32.WaitForSingleObject(stop, int(pause * 1000)) == 0:
+        if k32.WaitForSingleObject(stop, int(pause * (4 if now else 1) * 1000)) == 0:  # during a game there is only its end to notice, so look less often
             break
     k32.CloseHandle(stop)
     k32.CloseHandle(mutex)

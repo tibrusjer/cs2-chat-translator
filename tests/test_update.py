@@ -38,7 +38,7 @@ class Update(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, mock.patch.multiple(A, SETTINGS_FILE=Path(d) / "s.json", UNKNOWN_FILE=Path(d) / "u.csv", SHARE_FILE=Path(d) / "w.json", INSTALLED=True,
                 Translator=mock.Mock(side_effect=RuntimeError("no"))), mock.patch.object(A.obs, "installed", lambda: False), mock.patch.object(A.App, "run_tray", lambda s: None), \
              mock.patch.object(A.autostart, "game_running", lambda: False), mock.patch.object(update, "install") as install:
-            a = A.App(Path(d) / "x.log"); a.window.go("Chat")
+            a = A.App(Path(d) / "x.log"); a.window.go("Text")
             def until(f):
                 end = time.time() + 10
                 while not f():

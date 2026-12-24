@@ -7,7 +7,7 @@ Działa w całości na twoim komputerze: bez Google, bez usług AI, bez konta.</
 
 ![Wiadomości na czacie po rosyjsku, turecku i polsku, a obok ich tłumaczenia w nakładce](demo.gif)
 
-![Strona Czat](chat.png)
+![Strona Tekst](chat.png)
 
 ## Funkcje
 
@@ -18,8 +18,10 @@ Działa w całości na twoim komputerze: bez Google, bez usług AI, bez konta.</
   Po angielsku, niemiecku, polsku, portugalsku, rosyjsku i turecku brzmi to tak, jak mówią gracze.
 - **Odpowiadaj w ich języku.** Piszesz w swoim, a tłumaczenie jest kopiowane, gotowe do wklejenia na czacie. Częste teksty masz pod jednym klawiszem.
 - **Wyciszanie graczy** na ekranie i na streamie, jednym skrótem.
-- **Wtyczka do OBS.** Pokazuje widzom przetłumaczony czat, także gdy przechwytujesz tylko okno gry.
+- **Także czat głosowy (próba).** To, co mówią koledzy z drużyny, zamienia się na twoim komputerze w przetłumaczony tekst. Sam wybierasz model mowy, a aplikacja może słuchać też Discorda.
+- **Wtyczka do OBS.** Pokazuje widzom przetłumaczony czat, także gdy przechwytujesz tylko okno gry. Tekst i głos można osobno wyłączyć albo umieścić na własnych warstwach.
 - **Ustaw nakładkę gdziekolwiek**, na dowolnym ekranie.
+- **Okno czatu na drugi ekran**, jeśli nic nie ma zasłaniać gry.
 - **Przeglądaj czat** i poprawiaj błędne tłumaczenia. Aplikacja zapamięta twoje.
 - **Dopasuj wygląd.** Czcionka, rozmiar, kolory, tło i układ, z podglądem na żywo. Stream może wyglądać inaczej.
 - **Skróty, które możesz zmienić**, działające w trakcie gry.
@@ -34,7 +36,7 @@ Potrzebujesz 64-bitowego Windows 10 (wersja 1809) lub 11 i około 1,2 GB miejsca
 | | Instalator | Wersja przenośna |
 |---|---|---|
 | Plik | `CS2-Chat-Translator-Setup-….exe` | `CS2-Chat-Translator-Portable-….zip` |
-| Instalacja | Uruchom. Bez uprawnień administratora | Rozpakuj gdziekolwiek i uruchom `CS2 Chat Translator.exe` |
+| Instalacja | Uruchom i wybierz folder. Bez uprawnień administratora | Rozpakuj gdziekolwiek i uruchom `CS2 Chat Translator.exe` |
 | Model tłumaczący | Pobierany raz podczas instalacji (800 MB) | Pobierany raz przyciskiem w aplikacji (800 MB) |
 | Ustawienia są w | `%LOCALAPPDATA%\CS2ChatTranslator` | Folderze `data` obok programu, razem z modelem |
 | Nowe wersje | Instalowane z poziomu aplikacji | Instalowane z poziomu aplikacji (od 1.4) |
@@ -72,9 +74,17 @@ W trakcie meczu otwórz najpierw menu CS2 klawiszem Esc, żeby mieć kursor mysz
 
 ### Zmiana wyglądu
 
-Strona **Nakładka** od razu pokazuje każdą zmianę. Kolory, układ i zawartość są w **Więcej opcji**.
+Strona **Nakładka** od razu pokazuje każdą zmianę. Ustawienia są na czterech krótkich stronach: **Pozycja**, **Wygląd**, **Wiadomości** i **Kolory**.
 
 ![Strona Nakładka z podglądem na żywo](overlay.png)
+
+### Czat na drugim ekranie
+
+1. Otwórz **Ustawienia** i włącz **Czat w osobnym oknie**.
+2. Przeciągnij okno na drugi ekran i ustaw dowolny rozmiar. Następnym razem otworzy się w tym samym miejscu.
+3. Jeśli nie chcesz już nakładki, naciśnij Ctrl + Alt + F9.
+
+Okno pokazuje cały czat i to, co zostało powiedziane, najnowsze na górze. Litery są takie duże jak w nakładce: zmienisz je na stronie **Nakładka** w części **Wygląd**.
 
 ### Język aplikacji
 
@@ -85,10 +95,17 @@ otwórz issue albo pull request. Słowa w nawiasach klamrowych, takie jak `{keys
 
 ### Poprawianie tłumaczenia
 
-Strona **Czat** pokazuje ostatnie 200 wiadomości od uruchomienia aplikacji. Jeśli tłumaczenie jest złe, kliknij obok **Edytuj** i wpisz lepsze. Od tej pory aplikacja używa twojego.
+Strona **Tekst** pokazuje ostatnie 200 wiadomości od uruchomienia aplikacji. Jeśli tłumaczenie jest złe, kliknij obok **Edytuj** i wpisz lepsze. Od tej pory aplikacja używa twojego.
 Lista jest w **Moje tłumaczenia**, tam możesz je też usunąć. Sam czat nie jest zapisywany: znika po zamknięciu aplikacji.
 
 Jeśli nie wiesz, co znaczy wiadomość, kliknij **Niepewne**. Trafi na początek listy zwrotów do późniejszego przetłumaczenia w **Ustawienia > Ulepszanie tłumaczeń**. Drugie kliknięcie to cofa.
+
+Jeśli aplikacja źle rozpoznała język krótkiej wiadomości:
+
+1. Otwórz **Ustawienia** i włącz **Ponów w innym języku**.
+2. Na stronie **Tekst** kliknij **Ponów** obok wiadomości i wybierz właściwy język. Zostanie przetłumaczona ponownie.
+
+Aplikacja pamięta język tej wiadomości, dopóki jej nie zamkniesz.
 
 ### Odpowiadanie
 
@@ -99,13 +116,51 @@ Dla częstych tekstów otwórz okno odpowiedzi i naciśnij **F1** do **F8**: tek
 
 ### Wyciszanie
 
-Wszyscy, którzy coś napisali, są na stronie **Czat** w zakładce **Gracze**. Wyłącz gracza, aby ukryć to, co pisze.
+Wszyscy, którzy coś napisali, są na stronie **Tekst** w zakładce **Gracze**. Wyłącz gracza, aby ukryć to, co pisze.
+
+### Czat głosowy (próba)
+
+Aplikacja może też pokazywać, co mówią koledzy z drużyny w innych językach. Jest to wyłączone, dopóki tego nie włączysz:
+
+1. Otwórz stronę **Głos** i wybierz model mowy. **Parakeet** jest najlepszy dla większości, **GigaAM**, jeśli spotykasz głównie Rosjan.
+2. Kliknij **Pobierz** i poczekaj, aż pojawi się **W użyciu**.
+3. Włącz **Tłumacz czat głosowy**.
+4. Graj. To, co powiedziano w innym języku, pojawi się w nakładce z [VOICE] na początku oraz na stronie **Głos**.
+
+Gra może przez to działać wolniej: procesor pracuje, gdy ktoś mówi, i potrzeba od 400 MB do 2 GB pamięci, zależnie od modelu. Jeśli to zauważysz, wyłącz tę funkcję.
+Aplikacja nie jest przez to większa: bez Twojej zgody nic nie jest pobierane. Słucha tylko dźwięku CS2, a jeśli chcesz, także Discorda, na Twoim komputerze, i niczego nie nagrywa. Nie wie, kto mówi.
+
+| Model | Pobieranie | Błędne słowa na 100 | Opóźnienie | Pamięć | Warto wiedzieć |
+|---|---|---|---|---|---|
+| Parakeet v3 | 694 MB | 10 | 0,3 s | 1000 MB | Najlepszy dla większości. 25 języków europejskich, bez tureckiego |
+| Parakeet Ultra | 692 MB | 11 | 0,6 s | 1050 MB | Lepszy w rosyjskim, słabszy w polskim i niemieckim |
+| GigaAM | 269 MB | 6 (rosyjski) | 0,2 s | 400 MB | Najlepszy do rosyjskiego. Tylko rosyjski i angielski |
+| Whisper tiny | 126 MB | ponad 70 | 0,5 s | 400 MB | Większość zdań wychodzi błędnie |
+| Whisper base | 183 MB | 40 | 0,8 s | 650 MB | 99 języków. Słaby w polskim i tureckim |
+| Whisper small | 397 MB | 24 | 3 s | 1300 MB | 99 języków. Spóźniony i mocno obciąża procesor |
+| Whisper turbo | 1059 MB | 9 | 4 s | 2000 MB | Najdokładniejszy i najlepszy do tureckiego. Spóźniony i najmocniej obciąża procesor |
+| Omnilingual | 314 MB | 34 | 0,8 s | 700 MB | 1600 języków. Co trzecie słowo jest błędne |
+| Vosk | 68–180 MB | 23–46 | 0,3 s | 650 MB | 23 języki, tylko jeden naraz. Lekki dla procesora |
+
+Zmierzone na czytanych zdaniach z dźwiękiem gry w tle. Prawdziwy czat głosowy jest trudniejszy.
+Modele z kilkoma wersjami mają listę wyboru. Dzięki **Własny model** użyjesz modelu, który już masz: wybierz folder z rozpakowanymi plikami modelu dla sherpa-onnx lub Vosk.
+Czat głosowy może mieć w nakładce osobne pole z własnym miejscem i wyglądem: otwórz stronę nakładki i włącz **Czat głosowy w osobnym polu**.
+
+**Discord:** włącz **Słuchaj też Discorda** na stronie **Głos**, aby tłumaczyć też rozmowę na Discordzie, gdy działa CS2. Aplikacja słyszy wszystko, co odtwarza Discord, także oglądany tam stream, ale nie ciebie. Procesor ma więcej pracy, gdy mówią i tu, i tu.
+Aplikacja sama znajduje Discorda i Vesktop. Jeśli używasz czegoś innego, otwórz to i wybierz obok przełącznika.
 
 ### Streamowanie z OBS
 
 1. Zamknij OBS, otwórz stronę **Stream** i kliknij **Dodaj do OBS**. Potrzebujesz OBS 28 lub nowszego.
 2. Uruchom OBS. Każda scena z przechwytywaniem gry lub okna dostanie warstwę **CS2 Chat Translation**.
 3. Przesuwaj ją, skaluj, ukrywaj lub usuwaj jak każde inne źródło. Ręcznie dodasz ją przez **Tools > Add CS2 chat translation to this scene**.
+
+**Wybierz, co widzą widzowie.** Na stronie **Stream** kliknij **Czat tekstowy** lub **Czat głosowy** obok **Pokaż na streamie**, aby to ukryć albo przywrócić. Działa to także w trakcie streamu.
+
+**Rozdziel tekst i głos.** Włącz **Czat głosowy w osobnej warstwie**. Po kilku sekundach OBS dostanie drugą warstwę **CS2 Voice Translation** w każdej scenie, która ma warstwę czatu. Każdą możesz w OBS przesuwać, skalować i ukrywać.
+Gdy **Taki sam wygląd jak w grze** jest wyłączone, każda ma własny styl: wybierz **Czat tekstowy** lub **Czat głosowy** obok **Ustawienia dla**.
+
+Jeśli wtyczka pochodzi z wcześniejszej wersji, zamknij OBS, uruchom tę aplikację, a potem znów OBS.
 
 Wyłącz **Taki sam wygląd jak w grze**, aby nadać streamowi własny styl, na przykład z obrysem i bez tła.
 Podczas streamu aplikacja musi działać. Jeśli przechwytujesz cały ekran, zwykła nakładka jest już widoczna i wtyczka nie jest potrzebna.
@@ -127,18 +182,18 @@ Aplikacja powie, gdy pojawi się nowa wersja. Aby sprawdzić samodzielnie, otwó
 | Problem | Spróbuj |
 |---|---|
 | „Włącz log czatu w CS2” | Dodaj `-condebug` do opcji uruchamiania i uruchom raz CS2 |
-| Brak wiadomości w grze | Strona **Czat** pokazuje każdą wiadomość i powód, dla którego nie ma jej na ekranie. Domyślnie widać tylko wiadomości w innych językach; zmienisz to na stronie **Nakładka**. Użyj też pełnego ekranu w oknie |
+| Brak wiadomości w grze | Strona **Tekst** pokazuje każdą wiadomość i powód, dla którego nie ma jej na ekranie. Domyślnie widać tylko wiadomości w innych językach; zmienisz to na stronie **Nakładka**. Użyj też pełnego ekranu w oknie |
 | Wiadomość testowa działa, a czat nie | Sprawdź folder gry w **Ustawienia > Zaawansowane** |
 | Przy skrócie widać „Używany przez inny program” | Kliknij go i naciśnij inne klawisze |
 | Warstwa w OBS jest pusta | Uruchom tę aplikację i poczekaj na wiadomość na czacie |
-| Niektóre wiadomości nie są tłumaczone | Kliknij obok nich **Edytuj** na stronie **Czat** i dodaj tłumaczenie |
+| Niektóre wiadomości nie są tłumaczone | Kliknij obok nich **Edytuj** na stronie **Tekst** i dodaj tłumaczenie |
 | Coś innego | Kliknij **Zgłoś** w **Ustawienia > O aplikacji**. Otworzy się formularz na GitHubie z wersją aplikacji i ostatnimi błędami, bez wiadomości z czatu i nicków |
 
 ## Ulepszanie tłumaczeń
 
 Listy slangu to zwykłe pliki tekstowe w [`cs2trans/slang`](../cs2trans/slang), po jednym na język, a w [`cs2trans/slang/said`](../cs2trans/slang/said) jest to, jak gracze mówią w językach innych niż angielski. Poprawki od rodzimych użytkowników są bardzo mile widziane: otwórz issue albo pull request.
 
-Aplikacja może po meczu sama wysyłać zwroty, których nie zrozumiała, aby trafiły do aktualizacji. Najpierw pyta i robi to dopiero za twoją zgodą: **Ustawienia > Ulepszanie tłumaczeń > Wysyłaj automatycznie po każdym meczu**.
+Aplikacja może po sesji sama wysyłać zwroty, których nie zrozumiała, aby trafiły do aktualizacji. Najpierw pyta i robi to dopiero za twoją zgodą: **Ustawienia > Ulepszanie tłumaczeń > Wysyłaj automatycznie po każdej sesji**.
 Wysyła wiadomość, języki, własne tłumaczenie i wersję aplikacji. Żadnych nazw graczy ani niczego o tobie; wiadomości, które wyglądają, jakby zawierały linki, adresy lub długie numery, są pomijane.
 
 Możesz też wysłać je samodzielnie: **Ustawienia > Ulepszanie tłumaczeń > Wyślij**. Otworzy się wypełnione issue tutaj na GitHubie. Potrzebujesz darmowego
@@ -151,5 +206,6 @@ Jak działają listy oraz jak samodzielnie uruchomić lub zbudować aplikację, 
 - Model tłumaczący: [NLLB-200](https://github.com/facebookresearch/fairseq/tree/nllb) od Meta AI, [przekonwertowany](https://huggingface.co/JustFrederik/nllb-200-distilled-600M-ct2-int8) przez JustFrederik.
   [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): **tylko do użytku niekomercyjnego**.
 - Zbudowano z użyciem [CTranslate2](https://github.com/OpenNMT/CTranslate2), [SentencePiece](https://github.com/google/sentencepiece) i [Lingua](https://github.com/pemistahl/lingua-py).
+- Czat głosowy, pobierany tylko na życzenie: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), [Vosk](https://alphacephei.com/vosk/) (Apache 2.0), [Silero VAD](https://github.com/snakers4/silero-vad), [Whisper](https://github.com/openai/whisper) (OpenAI, MIT), [Parakeet](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) (NVIDIA, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), [Parakeet Ultra](https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8) (Moondream, CC BY 4.0), [GigaAM](https://github.com/salute-developers/GigaAM) (MIT), [Omnilingual ASR](https://github.com/facebookresearch/omnilingual-asr) (Meta, Apache 2.0).
 - Aplikacja nie jest dziełem Valve ani nie jest z nim powiązana. Counter-Strike jest znakiem towarowym Valve Corporation. Logo jest oryginalne i nie wykorzystuje grafik Valve.
 - [Polityka prywatności](PRIVACY.md) · [Zasady podpisywania kodu](CODE_SIGNING.md) (po angielsku)

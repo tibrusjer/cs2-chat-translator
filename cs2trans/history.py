@@ -2,9 +2,63 @@
 import tkinter as tk
 from tkinter import ttk
 
-from .lang import name as language_name, t
+from .lang import name as language_name, names as language_names, t
 from .style import TEAMS
-from .widgets import ACCENT, BACK, FONT, LINE, MUTED, TEXT, Card, Scroll
+from .widgets import ACCENT, BACK, FONT, LINE, MUTED, TEXT, Card, Pick, Scroll
+
+
+EDGE = 26  # free space at the right on every page: where the scroll bar is on pages that have one
+
+
+def chat_text(parent, k):
+    """The text field that messages are written in, newest at the top."""
+    view = tk.Text(parent, bg=BACK, fg=TEXT, font=(FONT, 11), wrap="word", borderwidth=0, highlightthickness=0, padx=round(4 * k), pady=round(4 * k), cursor="arrow",
+                   selectbackground=LINE, selectforeground=TEXT, insertwidth=0, state="disabled", width=10, height=5)
+    bar = ttk.Scrollbar(parent, command=view.yview)
+    view.configure(yscrollcommand=bar.set)
+    bar.pack(side="right", fill="y")
+    view.pack(side="left", fill="both", expand=True, padx=(0, round(10 * k)))
+    view.bind("<Configure>", lambda e: view.configure(tabs=(e.width - round(12 * k), "right")))
+    view.tag_configure("head", font=(FONT, 9), foreground=MUTED, spacing1=round(10 * k))
+    view.tag_configure("small", font=(FONT, 9), foreground=MUTED)
+    return view
+
+
+class VoiceList:
+    """What was said in voice chat, on the Voice page."""
+
+    def __init__(self, parent, app):
+        self.app, self.frame = app, ttk.Frame(parent)
+        self.view = chat_text(self.frame, parent._root().k)
+        self.empty = not app.voices
+        if self.empty:
+            self._write([(t("Nothing heard yet. What teammates say in the game shows up here and in the overlay."), "small")])
+        for entry in app.voices:
+            self._add(entry)
+
+    def _write(self, parts):
+        self.view["state"] = "normal"
+        self.view.insert("1.0", *[x for text, *tags in parts for x in (text, tuple(tags))])
+        self.view["state"] = "disabled"
+
+    def _add(self, entry):
+        text, result = entry["msg"].text, entry["result"]
+        details = language_name(entry["language"]) if result else t(entry["why"] or "not shown: nothing to translate")
+        if entry["msg"].name == "Discord":
+            details = f"Discord   {details or ''}"
+        self._write([(f"{entry['time']}   {details or ''}\n", "head"), ((result or text) + "\n",), *([(text + "\n", "small")] if result else [])])
+
+    def added(self, entry):
+        at_top = self.view.yview()[0] <= 0
+        if self.empty or int(self.view.index("end").split(".")[0]) > 2000:  # now and then only the last ones again
+            self.empty = False
+            self.view["state"] = "normal"
+            self.view.delete("1.0", "end")
+            for old in list(self.app.voices)[:-1]:
+                self._add(old)
+        self._add(entry)
+        if at_top:
+            self.view.yview_moveto(0)
 
 
 class HistoryPage:
@@ -24,11 +78,12 @@ class HistoryPage:
         self.tabs["chat"]["text"], self.tabs["players"]["text"] = t("Messages"), t("Players")
         for text, do, tip in ((t("Write a reply"), app.reply.open, t("Type in your own language. The translation is copied, so you can paste it in the game chat with Ctrl+V.")),):
             b = ttk.Button(bar, text=text, style="Page.TButton", command=do)
-            b.pack(side="right", padx=(round(8 * k), round(10 * k)))
+            b.pack(side="right", padx=(round(8 * k), round(EDGE * k)))
             self.root.tip.add(tip, b)
         # shown while a translation is being corrected
         self.editor = ttk.Frame(page)
         c = Card(self.editor)
+        c.box.pack_configure(padx=(0, round(EDGE * k)))
         self.original = ttk.Label(c.box, style="Card.TLabel", wraplength=round(620 * k), justify="left")
         self.original.pack(anchor="w", pady=(round(8 * k), round(6 * k)))
         row = ttk.Frame(c.box, style="In.TFrame")
@@ -43,24 +98,26 @@ class HistoryPage:
         self.hint = ttk.Label(c.box, style="Card.Muted.TLabel")
         self.hint.pack(anchor="w", pady=(0, round(8 * k)))
 
+        # shown while the language of a message is being corrected
+        self.chooser, self.retrying, self.right = ttk.Frame(page), None, tk.StringVar(page)
+        c = Card(self.chooser)
+        c.box.pack_configure(padx=(0, round(EDGE * k)))
+        self.asked = ttk.Label(c.box, style="Card.TLabel", wraplength=round(620 * k), justify="left")
+        self.asked.pack(anchor="w", pady=(round(8 * k), 0))
+        side = c.row(t("Which language is this?"), t("It is translated again. The app remembers it for this message until you close the app."), words_width=300)
+        Pick(side, self.right, list(language_names()), self.retry, label=lambda n: language_name(n) or t("Choose")).pack(side="left", padx=(0, round(8 * k)))
+        ttk.Button(side, text=t("Cancel"), command=self.close).pack(side="left")
+
         self.players, self.names = ttk.Frame(page), None
         self.player_area = Scroll(self.players)
         self.player_area.pack(fill="both", expand=True)
         self.player_area = self.player_area.inside
         self.body = ttk.Frame(page)
         self.body.pack(fill="both", expand=True)
-        view = self.view = tk.Text(self.body, bg=BACK, fg=TEXT, font=(FONT, 11), wrap="word", borderwidth=0, highlightthickness=0, padx=round(4 * k), pady=round(4 * k), cursor="arrow",
-                                selectbackground=LINE, selectforeground=TEXT, insertwidth=0, state="disabled", width=10, height=5)
-        bar = ttk.Scrollbar(self.body, command=view.yview)
-        view.configure(yscrollcommand=bar.set)
-        bar.pack(side="right", fill="y")
-        view.pack(side="left", fill="both", expand=True, padx=(0, round(10 * k)))
-        view.bind("<Configure>", lambda e: view.configure(tabs=(e.width - round(12 * k), "right")))
-        view.tag_configure("head", font=(FONT, 9), foreground=MUTED, spacing1=round(10 * k))
+        view = self.view = chat_text(self.body, k)
         view.tag_configure("name", font=(FONT, 9, "bold"))
         for channel, color in TEAMS.items():
             view.tag_configure("team" + channel, foreground=color)
-        view.tag_configure("small", font=(FONT, 9), foreground=MUTED)
         view.tag_configure("link", foreground=MUTED)
         view.tag_configure("on", foreground=ACCENT)
         view.tag_configure("hot", foreground=ACCENT)
@@ -80,7 +137,7 @@ class HistoryPage:
         msg, result = entry["msg"], entry["result"]
         details = ", ".join(x for x in (language_name(entry["language"]), t("your translation") if entry["fixed"] else "" if result else t(entry["why"])) if x)
         parts = [(f"{entry['time']}  ", "head"), (msg.name, "head", "name", "team" + msg.channel), (f"   {details}", "head"), ("\t", "head"),
-                 self._unsure(entry), ("     ", "head"), (t("Edit"), "head", "link"), ("\n", "head"), ((result or msg.text) + "\n",)]
+                 *([(t("Retry"), "head", "link", "retry"), ("     ", "head")] if self.app.settings["retry"] and not entry["fixed"] else []), self._unsure(entry), ("     ", "head"), (t("Edit"), "head", "link"), ("\n", "head"), ((result or msg.text) + "\n",)]
         return parts + ([(msg.text + "\n", "small")] if result else [])
 
     def _unsure(self, entry):
@@ -196,10 +253,36 @@ class HistoryPage:
             self.refresh()
         elif "unsure" in self.view.tag_names(f"@{event.x},{event.y}"):
             self._mark(self.shown[name])
+        elif "retry" in self.view.tag_names(f"@{event.x},{event.y}"):
+            self.ask_language(self.shown[name])
         else:
             self.edit(self.shown[name])
 
+    def ask_language(self, entry):
+        self.close()
+        self.retrying = entry
+        self.asked["text"] = entry["msg"].text
+        self.right.set(entry["language"] or "")
+        self.chooser.pack(fill="x", before=self.body)
+
+    def retry(self, language):
+        entry = self.retrying
+        self.close()
+        if entry:
+            self.app.retry(entry, language)
+
+    def changed(self, entry):
+        """A message that was translated again, in the place where it is."""
+        name, view = f"entry{entry['id']}", self.view
+        if self.which.get() != "chat" or name not in self.shown:
+            return
+        start, end = (str(view.tag_ranges(name)[i]) for i in (0, -1))
+        view["state"] = "normal"
+        view.delete(start, end)
+        self._write(start, name, self._message(entry))
+
     def edit(self, entry):
+        self.close()
         self.editing = entry
         self.original["text"] = entry["msg"].text
         self.hint["text"] = t("Your translation ({language}). The app will use it from now on.", language=language_name(entry["target"]))
@@ -216,5 +299,6 @@ class HistoryPage:
         self.refresh()
 
     def close(self):
-        self.editing = None
+        self.editing = self.retrying = None
         self.editor.pack_forget()
+        self.chooser.pack_forget()

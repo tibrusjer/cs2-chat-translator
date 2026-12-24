@@ -45,7 +45,7 @@ class AppTest(unittest.TestCase):
             a.mute_last(); self.assertNotIn("Jan (", shown().replace("[ALL] ", "")); self.assertIn("Muted Jan", shown())
             say("Jan", "nie wiem co robić"); say("Ivan", "спасибо большое"); until(lambda: "спасибо большое" in shown())
             self.assertNotIn("robić", shown()); self.assertEqual(A.load_settings()["muted"], ["Jan"])
-            a.window.go("Chat"); h = a.window.history; h.which.set("players"); h.refresh(); self.assertIn("Jan", texts(h.player_area)); self.assertIn("Muted", texts(h.player_area)); a.set_muted("Jan", False); self.assertNotIn("Muted", texts(h.player_area))
+            a.window.go("Text"); h = a.window.history; h.which.set("players"); h.refresh(); self.assertIn("Jan", texts(h.player_area)); self.assertIn("Muted", texts(h.player_area)); a.set_muted("Jan", False); self.assertNotIn("Muted", texts(h.player_area))
             say("Jan", "nie wiem co robić"); until(lambda: "robić" in shown())
             # closing keeps it in the tray; a second start brings it back
             a.settings["tray_explained"] = True; a.close(); self.assertEqual(a.root.state(), "withdrawn")

@@ -5,7 +5,7 @@ import tkinter as tk
 from ctypes import wintypes
 
 from .lang import t
-from .style import draw, samples
+from .style import draw, samples, voice_samples
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 user32.GetWindowLongPtrW.restype = ctypes.c_ssize_t
@@ -32,9 +32,31 @@ def screen_at(x, y):
     return info.all.left, info.all.top, info.all.right, info.all.bottom
 
 
+def place(win, voice):
+    """Where a box is before it has been moved: at the left side, and the one for voice chat right above the middle of the screen's right side."""
+    w, h = win.winfo_screenwidth(), win.winfo_screenheight()
+    return {"x": int(w * 0.66) if voice else 20, "right": w - 20 if voice else 0, "bottom": int(h * 0.6), "top": 0, "grow_down": False}
+
+
+class VoiceSettings:
+    """The settings as the box for voice chat sees them: its own place and look, everything else shared."""
+    OWN = {"style": "voice_style"}
+
+    def __init__(self, settings):
+        self.settings = settings
+
+    def __getitem__(self, key):
+        place = self.settings["voice_place"]
+        return place[key] if key in place else self.settings[self.OWN.get(key, key)]
+
+    def update(self, **place):
+        self.settings["voice_place"].update(place)
+
+
 class Overlay:
-    def __init__(self, root, settings, on_moved):
-        self.settings, self.on_moved = settings, on_moved
+    def __init__(self, root, settings, on_moved, voice=False):
+        self.settings, self.on_moved, self.voice = settings, on_moved, voice
+        self.partner = None  # the box for voice chat, while it has one of its own; both are moved together
         self.items = []  # [expires, frame, player, how to draw it]
         self.timer = None
         self.visible, self.moving = True, False
@@ -50,7 +72,8 @@ class Overlay:
         self.done = tk.Label(self.bar, bg="#f5a524", fg="#17120a", font=("Segoe UI", 12, "bold"), padx=16, pady=4, cursor="hand2")
         self.done.pack(side="right", padx=10, pady=8)
         self.hint.pack(side="left")
-        self.done.bind("<ButtonRelease-1>", lambda _: self.moving and self.toggle_move())
+        self.done.bind("<ButtonRelease-1>", lambda _: self.moving and self.finish())
+        self.finish = self.toggle_move  # the box for voice chat asks the other one, so that both are done
         self.start = None
         for event, do in (("<ButtonPress-1>", self._grab), ("<B1-Motion>", self._drag), ("<ButtonRelease-1>", self._drop)):
             self.win.bind(event, do)  # anywhere on the box
@@ -70,7 +93,7 @@ class Overlay:
         self.win["bg"] = self.body["bg"] = style["back_color"]
         moving = self.moving
         if moving:
-            self.toggle_move()
+            self._toggle_move()
         self.body.pack_configure(anchor=self._side())
         for item in self.items:
             item[1].destroy()
@@ -78,7 +101,7 @@ class Overlay:
             item[1].pack(anchor=self._side(), pady=1)
         self._layout()
         if moving:
-            self.toggle_move()  # again, in the new style
+            self._toggle_move()  # again, in the new style
 
     def _side(self):
         return "e" if self.settings["style"]["align"] == "right" else "w"
@@ -161,8 +184,37 @@ class Overlay:
             self.notice(t("Overlay on"), t("Chat in other languages appears here"), 3)
         else:
             self.notice(t("Overlay off"), t("Press {keys} to show it again", keys=keys) if keys else "", 2.5)
+        self._join()
+
+    def set_partner(self, partner):
+        """partner: the box for voice chat, or None when it is shown together with the text."""
+        if self.moving:
+            self.toggle_move()
+        if self.partner and not partner:
+            self.partner.clear()
+        self.partner = partner
+        self._join()
+
+    def _join(self):
+        if self.partner:
+            self.partner.visible = self.visible
+            self.partner._layout()
+
+    def clear(self):
+        for item in self.items:
+            item[1].destroy()
+        self.items = []
+        self._layout()
+
+    def examples(self):
+        return voice_samples() if self.voice else samples() + ([] if self.partner else voice_samples())
 
     def toggle_move(self):
+        self._toggle_move()
+        if self.partner and self.partner.moving != self.moving:
+            self.partner._toggle_move()
+
+    def _toggle_move(self):
         """While moving, example messages show where the chat will be."""
         self.moving = not self.moving
         if self.moving:
@@ -171,7 +223,7 @@ class Overlay:
             self.hint["text"] = t("Drag this box to where you want the chat, then click Done or press {keys}", keys=keys) if keys else t("Drag this box to where you want the chat")
             self.body.pack_forget()
             self.example = tk.Frame(self.win, bg=self.settings["style"]["back_color"])
-            for sample in samples():
+            for sample in self.examples():
                 draw(self.example, self.settings["style"], *sample, self._width()).pack(anchor=self._side(), pady=1)
             self._place_bar()
         else:
@@ -185,7 +237,9 @@ class Overlay:
     def reset(self):
         if self.moving:
             self.toggle_move()
-        self.settings.update(x=20, right=0, bottom=int(self.win.winfo_screenheight() * 0.6), top=0, grow_down=False)
+        self.settings.update(**place(self.win, False))
+        if self.partner:
+            self.partner.settings.update(**place(self.win, True))
         self.on_moved()
         self.toggle_move()  # shows where it is now
 

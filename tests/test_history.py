@@ -12,7 +12,9 @@ from cs2trans.unknown import UnknownLog
 class Fake:
     source, doubt, guessed = "Russian", None, False
     def __init__(self, *_): pass
+    def tell(self, text, language): self.told = {text: language}
     def translate(self, text, spoken=()):
+        if text in getattr(self, "told", {}): self.source = self.told[text]; return f"{self.source}: {text}"
         self.heard = getattr(self, "heard", []) + [(text, list(spoken))]; Fake.last = self
         self.doubt = ("?", "language not recognised") if text == "derp" else None; self.source = None if text == "derp" else "Russian"
         return None if text == "derp" else "model: " + text
@@ -46,7 +48,7 @@ class Page(unittest.TestCase):
         for e in ("<Motion>", "<ButtonPress-1>", "<ButtonRelease-1>"): h.view.event_generate(e, x=x + 3, y=y + hh // 2)
         self.a.root.update()
     def test_correct_and_remove(self):
-        a = self.a; self.say("до страницы"); a.window.go("Chat"); h = a.window.history; text = lambda: h.view.get("1.0", "end")
+        a = self.a; self.say("до страницы"); a.window.go("Text"); h = a.window.history; text = lambda: h.view.get("1.0", "end")
         self.assertIn("до страницы", text()); self.say("пожинай"); self.say("derp"); self.assertIn("not recognised", text()); self.assertLess(text().index("derp"), text().index("пожинай"))
         self.click(h, "Edit", 2); self.assertEqual((h.original["text"], h.text.get()), ("пожинай", "model: пожинай")); h.text.set("  take   that "); h.entry.event_generate("<Return>"); h.save() if h.editing else None
         self.assertIn("take that", text()); self.assertIn("your translation", text()); self.assertEqual(h.tabs["mine"]["text"], "My translations (1)"); self.assertFalse(h.editor.winfo_manager())
@@ -57,10 +59,28 @@ class Page(unittest.TestCase):
         self.click(h, "Edit", 2); h.close(); h.which.set("mine"); h.refresh(); self.assertIn("take that", text()); self.click(h, "Remove", 2)
         self.assertNotIn("take that", text()); self.assertNotIn("пожинай", a.unknown.rows); self.assertIn("derp", a.unknown.rows); h.which.set("chat"); h.refresh(); self.say("пожинай"); self.assertEqual(a.history[-1]["result"], "model: пожинай")
         self.assertIn("model: пожинай", text()); a.quit()
+    def test_retry(self):
+        """Off until it is switched on. The right language gives a new translation in the same place, and counts for the player from then on."""
+        a = self.a; self.say("first"); self.say("derp"); self.say("last"); a.window.go("Text"); h = a.window.history; text = lambda: h.view.get("1.0", "end"); self.assertNotIn("Retry", text())
+        a.window.go("Settings"); a.window.retry_switch.invoke(); a.window.go("Text"); a.root.update(); self.assertEqual(text().count("Retry"), 3); self.assertTrue(A.load_settings()["retry"])
+        self.click(h, "Retry", 2); self.assertEqual((h.asked["text"], h.editor.winfo_manager()), ("derp", "")); self.assertTrue(h.chooser.winfo_manager()); h.close(); self.assertFalse(h.chooser.winfo_manager())
+        self.click(h, "Retry", 2); h.retry("Polish"); end = time.time() + 5
+        while "Polish: derp" not in text() and time.time() < end: a.root.update(); time.sleep(.005)
+        self.assertIn("Polish: derp\nderp", text()); self.assertTrue(text().index("model: last") < text().index("Polish: derp") < text().index("model: first")); self.assertEqual(a.history[1]["language"], "Polish")
+        self.say("ok then"); self.assertIn("Polish", Fake.last.heard[-1][1]); self.click(h, "Edit", 3); h.text.set("mine"); h.save(); self.assertEqual(text().count("Retry"), 3); a.window.retry_switch.invoke(); self.assertNotIn("Retry", text()); a.quit()
+    def test_chat_window(self):
+        a = self.a; self.assertIsNone(a.chat); self.say("before"); a.window.go("Settings"); a.window.chat_switch.invoke(); a.root.update(); c = a.chat; text = lambda: c.view.get("1.0", "end"); self.assertIn("model: before\nbefore", text())
+        self.say("after"); self.assertLess(text().index("after"), text().index("before")); a.hear_voice({"msg": A.VoiceMessage("", "VOICE", "Teammate", False, "идём"), "result": "let's go", "language": "Russian", "target": "English", "fixed": False, "why": ""}); self.assertLess(text().index("let's go"), text().index("after"))
+        a.settings["style"]["size"] = 30; a.restyled(); self.assertIn("30", str(c.view["font"])); c.win.geometry("500x400+60+70"); end = time.time() + 5
+        while a.settings["chat_place"] != "500x400+60+70" and time.time() < end: a.root.update(); time.sleep(.01)
+        self.assertEqual(A.load_settings()["chat_place"], "500x400+60+70"); c.LINES = 40; [self.say(f"m{n}") for n in range(20)]; self.assertLess(int(c.view.index("end").split(".")[0]), 50); self.assertIn("m19", text())
+        c.closed(); self.assertIsNone(a.chat); a.root.update(); self.assertFalse(a.window.chat_switch.instate(["selected"])); self.assertFalse(A.load_settings()["chat_window"])  # the X
+        a.set_chat_window(True); a.root.update(); self.assertEqual(a.chat.win.geometry(), "500x400+60+70"); a.set_chat_window(False); a.settings["chat_place"] = "500x400+90000+70"; a.set_chat_window(True); a.root.update(); self.assertLess(a.chat.win.winfo_x(), 20000)  # that screen is gone
+        a.quit(); self.assertTrue(A.load_settings()["chat_window"])
     def test_remembers_languages(self):
         self.say("derp"); self.say("привет"); self.say("derp"); self.say("derp", "Jan"); self.assertEqual(Fake.last.heard, [("derp", []), ("привет", []), ("derp", ["Russian"]), ("derp", [])]); self.a.quit()
     def test_unsure(self):
-        a = self.a; a.window.go("Chat"); h = a.window.history; a.settings["log_unknown"] = False; text = lambda: h.view.get("1.0", "end"); saved = lambda: UnknownLog(self.d / "u.csv").rows
+        a = self.a; a.window.go("Text"); h = a.window.history; a.settings["log_unknown"] = False; text = lambda: h.view.get("1.0", "end"); saved = lambda: UnknownLog(self.d / "u.csv").rows
         for x in ("tygrysica", "derp", "Tygrysica", "привет"): self.say(x)
         self.assertEqual(a.unknown.rows, {}); lines = text().count("\n"); self.click(h, "Unsure", 2); self.assertEqual(text().count("Unsure \u2713"), 2); self.assertEqual(text().count("\n"), lines); self.assertIsNone(h.editing)
         self.assertEqual((list(saved()), saved()["tygrysica"]["why"]), (["tygrysica"], "marked as unsure by the user")); self.say("tygrysica"); self.assertEqual(text().count("Unsure \u2713"), 3)
@@ -72,13 +92,13 @@ class Page(unittest.TestCase):
         with mock.patch.object(report, "repo", lambda: "a/b"): self.assertEqual(len(report.read(report.make(a.unknown.rows.values(), "English")[1])), 2)
         self.click(h, "Unsure", 1); self.assertEqual(saved()["derp"]["why"], "language not recognised"); a.quit()
     def test_test_message_is_not_a_player(self):
-        a = self.a; a.window.go("Chat"); a.settings["muted"].append("Test"); a.settings["ignore_name"] = "Test"; a.test(); end = time.time() + 5
+        a = self.a; a.window.go("Text"); a.settings["muted"].append("Test"); a.settings["ignore_name"] = "Test"; a.test(); end = time.time() + 5
         while len(a.overlay.items) < 2: self.assertLess(time.time(), end); a.root.update(); time.sleep(.005)
         for _ in range(20): a.root.update(); time.sleep(.005)
         self.assertEqual((dict(a.players), len(a.history), a.last_shown, a.unknown.rows), ({}, 0, None, {}))
         a.settings["muted"].clear(); a.settings["ignore_name"] = ""; self.say("привет", "Test"); self.assertIn("Test", a.players); self.assertEqual(a.last_shown, "Test"); a.quit()  # a real player with that name
     def test_many_messages(self):
-        a = self.a; a.window.go("Chat"); h = a.window.history; T = []
+        a = self.a; a.window.go("Text"); h = a.window.history; T = []
         for i in range(260):
             e = {"msg": ChatMessage("", "ALL", f"P{i}", False, f"сообщение {i}"), "result": f"message number {i}", "language": "Russian", "target": "English", "fixed": False, "why": "translated"}
             t = time.perf_counter(); a.read_chat(e); a.root.update_idletasks(); T.append(time.perf_counter() - t)

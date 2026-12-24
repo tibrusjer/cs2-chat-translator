@@ -32,6 +32,9 @@ for name in ("ctranslate2", "sentencepiece", "lingua-language-detector", "numpy"
         if any(w in f.name.lower() for w in ("licen", "copying", "notice")) and f.locate().is_file():
             shutil.copyfile(f.locate(), out / f"{name}-{'-'.join(f.parts[-2:])}")
 shutil.copyfile(ROOT / "LICENSE", out / "CS2-Chat-Translator-LICENSE.txt")
+lines += ["", "Only downloaded when the user picks a speech model for voice chat: sherpa-onnx 2.0.4 and Vosk 0.3.45 with its models (Apache-2.0), Silero VAD and Whisper by OpenAI (MIT),",
+          "Parakeet TDT 0.6B v3 by NVIDIA, converted to ONNX int8 by the sherpa-onnx project (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/), Parakeet Ultra by Moondream (CC BY 4.0),",
+          "GigaAM v4 (MIT), Omnilingual ASR by Meta (Apache-2.0). Two of the Vosk models are by Rhasspy (MIT).", ""]
 lines.append("Names of languages in cs2trans/ui: Unicode CLDR, with changes. See unicode-LICENSE.txt")
 shutil.copyfile(ROOT / "installer" / "unicode-LICENSE.txt", out / "unicode-LICENSE.txt")
 lines.append(f"Python {sys.version.split()[0]} and Tcl/Tk: see python-LICENSE.txt")

@@ -20,7 +20,6 @@ obs_sceneitem_group_enum_items
 obs_sceneitem_is_group
 obs_sceneitem_set_pos
 obs_source_create
-obs_source_get_name
 obs_source_get_private_settings
 obs_source_get_unversioned_id
 obs_source_release

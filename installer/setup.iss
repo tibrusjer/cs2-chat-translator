@@ -27,6 +27,8 @@ WizardStyle=modern
 ShowLanguageDialog=no
 UsePreviousLanguage=no
 CloseApplications=no
+; Only the newest version's list of what to remove counts: up to 1.4 it had the whole "models" folder on it. Every version puts all its files in place again.
+UninstallLogMode=overwrite
 
 ; The one Windows is shown in, or English.
 [Languages]
@@ -50,6 +52,12 @@ ru.StillRunning={#Name} ещё работает. Закройте его (щёл
 ru.DeleteData=Удалить также ваши настройки и список непонятных фраз?
 tr.StillRunning={#Name} hâlâ çalışıyor. Kapatın (saatin yanındaki simgeye sağ tıklayıp Çıkış'ı seçin) ve tekrar deneyin.
 tr.DeleteData=Ayarlarınız ve anlaşılmayan ifadeler listesi de silinsin mi?
+en.CannotWrite=Files cannot be saved in this folder:%n%n%1%n%nChoose another one, for example in your user folder or on another drive. Folders such as Program Files need administrator rights, and the app could not update itself there.
+de.CannotWrite=In diesem Ordner können keine Dateien gespeichert werden:%n%n%1%n%nWähle einen anderen, zum Beispiel in deinem Benutzerordner oder auf einem anderen Laufwerk. Ordner wie „Programme“ brauchen Administratorrechte, und die App könnte sich dort nicht selbst aktualisieren.
+pl.CannotWrite=W tym folderze nie można zapisywać plików:%n%n%1%n%nWybierz inny, na przykład w folderze użytkownika lub na innym dysku. Foldery takie jak Program Files wymagają uprawnień administratora, a aplikacja nie mogłaby się tam sama aktualizować.
+pt.CannotWrite=Não é possível salvar arquivos nesta pasta:%n%n%1%n%nEscolha outra, por exemplo na sua pasta de usuário ou em outra unidade. Pastas como Arquivos de Programas exigem direitos de administrador, e o app não conseguiria se atualizar ali.
+ru.CannotWrite=В этой папке нельзя сохранять файлы:%n%n%1%n%nВыберите другую, например в папке пользователя или на другом диске. Для таких папок, как Program Files, нужны права администратора, и приложение не сможет там обновляться.
+tr.CannotWrite=Bu klasöre dosya kaydedilemiyor:%n%n%1%n%nBaşka bir klasör seçin, örneğin kullanıcı klasörünüzde veya başka bir sürücüde. Program Files gibi klasörler yönetici hakları gerektirir ve uygulama orada kendini güncelleyemez.
 
 [Tasks]
 Name: desktop; Description: "{cm:CreateDesktopIcon}"
@@ -84,7 +92,14 @@ Filename: "{app}\{#Name}.exe"; Parameters: "--stop-autostart"; RunOnceId: "autos
 Filename: "{app}\{#Name}.exe"; Parameters: "--quit"; RunOnceId: "quit"; Flags: skipifdoesntexist
 
 [UninstallDelete]
-Type: filesandordirs; Name: "{app}\models"
+; Only what the app put there: the user may have chosen a folder that has a "models" folder of its own.
+Type: filesandordirs; Name: "{app}\_internal"
+Type: filesandordirs; Name: "{app}\licenses"
+Type: filesandordirs; Name: "{app}\models\nllb"
+Type: filesandordirs; Name: "{app}\models\lingua-*"
+Type: filesandordirs; Name: "{app}\models\voice"
+Type: dirifempty; Name: "{app}\models"
+Type: dirifempty; Name: "{app}"
 
 [Code]
 function Missing(Name: String; Size: Integer): Boolean;
@@ -96,6 +111,24 @@ end;
 function Updating: Boolean;  { a silent run started by the app itself }
 begin
   Result := WizardSilent and (ExpandConstant('{param:NOSTART|no}') = 'no');
+end;
+
+function CanWrite(Folder: String): Boolean;  { tried in the nearest folder that exists, so nothing is left behind }
+var Test: String;
+begin
+  while not DirExists(Folder) and (ExtractFileDir(Folder) <> Folder) do
+    Folder := ExtractFileDir(Folder);
+  Test := AddBackslash(Folder) + 'cs2trans-test';
+  Result := CreateDir(Test);
+  if Result then
+    RemoveDir(Test);
+end;
+
+function NextButtonClick(Page: Integer): Boolean;
+begin
+  Result := (Page <> wpSelectDir) or WizardSilent or CanWrite(WizardDirValue);
+  if not Result then
+    MsgBox(FmtMessage(CustomMessage('CannotWrite'), [WizardDirValue]), mbError, MB_OK);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;

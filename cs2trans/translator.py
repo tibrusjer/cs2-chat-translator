@@ -292,11 +292,13 @@ class Translator:
         self.said = said.load()
         self.detect_latin = LatinDetector()
         self.sp = sentencepiece.SentencePieceProcessor(model_file=str(Path(model_dir) / "sentencepiece.bpe.model"))
-        self.model = ctranslate2.Translator(str(model_dir), device="cpu", compute_type="int8", intra_threads=threads or (2 if (os.cpu_count() or 4) >= 8 else 1), inter_threads=1)
+        # one thread: a second one saves 0.04 s for a normal message, and slows the frames of the game twice as much
+        self.model = ctranslate2.Translator(str(model_dir), device="cpu", compute_type="int8", intra_threads=threads or 1, inter_threads=1)
         self.cache = OrderedDict()
         self.source = None  # after translate(): name of the language the message was in, if it was foreign
         self.phrasebooks = {}
         self.doubt = None  # after translate(): (language name, why) if the message was probably not understood
+        self.told = {}  # message: name of the language it is in, as the user said
         self.guessed = False  # after translate(): the language comes from what this player wrote before
         self.score = 0.0
         words = lambda name: set(Path(__file__).with_name(name).read_text("utf-8").split())
@@ -355,26 +357,38 @@ class Translator:
     def translate(self, text, spoken=()):
         """Translation, or None when the message needs none. spoken: names of the languages its writer has used before. They only count when
         the message itself does not tell, because many players write in more than one."""
-        key = (self.target, text, frozenset(spoken))
+        told = self.told.get(text.lower())
+        key = (self.target, text, told or frozenset(spoken))
         if key in self.cache:
             self.cache.move_to_end(key)
             result, self.doubt, self.source, self.guessed = self.cache[key]
             return result
         self.doubt = self.source = None
         self.guessed = False
-        result = self._translate(text, [LANGUAGES[n] for n in spoken])
+        result = self._translate(text, [LANGUAGES[n] for n in spoken], told and LANGUAGES[told])
         self.cache[key] = result, self.doubt, self.source, self.guessed
         if len(self.cache) > 1000:
             self.cache.popitem(last=False)
         return result
 
-    def _translate(self, text, spoken=()):
+    def tell(self, text, language):
+        """The user knows which language a message is in. That counts for the same message until the app is closed."""
+        self.told[text.lower()] = language
+        if len(self.told) > 500:
+            del self.told[next(iter(self.told))]
+
+    def _translate(self, text, spoken=(), told=None):
         dst = LANGUAGES[self.target]
         text = re.sub(r"([^\W\d_])\1{2,}", r"\1", text)      # "нууууб" -> "нуб"
         text = readable(re.sub(r"[()]{2,}|(?<=\w)\s*[()]+\s*$", " ", text)).strip()  # Russian smileys: ))) (((
         if not WORD.search(text):
             return None
-        src, text = self.detect(text)
+        if told:
+            src = told
+            if src == "rus_Cyrl" and not re.search(r"[\u0400-\u04ff]", text):  # typed in Latin letters
+                text = WORD.sub(lambda m: latin_to_cyrillic(m[0]), text)
+        else:
+            src, text = self.detect(text)
         if src is None:
             self.doubt = self._unrecognised(text)
             src = self.doubt and spoken and self.detect_latin.among(text, spoken, english=not self.english.isdisjoint(WORD.findall(fold(text))))

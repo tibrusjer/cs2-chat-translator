@@ -1,6 +1,6 @@
 # Receiving phrases from users automatically
 
-Lets the app send unknown phrases by itself after each match, for users who switch that on. Without it, users can still send their list as a GitHub issue.
+Lets the app send unknown phrases by itself after each session, for users who switch that on. Without it, users can still send their list as a GitHub issue.
 
 It runs at the address in `cs2trans/share_url.txt`. After changing `worker.js`, run `npx wrangler deploy` in this folder.
 

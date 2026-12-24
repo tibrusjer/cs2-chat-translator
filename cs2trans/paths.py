@@ -17,8 +17,9 @@ else:
 try:
     DATA.mkdir(parents=True, exist_ok=True)
     if PORTABLE:
-        (DATA / "test").touch()
-        (DATA / "test").unlink()
+        test = DATA / f"test{os.getpid()}"  # a name of its own: the app and its helpers may start at the same moment
+        test.touch()
+        test.unlink()
 except OSError:
     if not PORTABLE:
         raise

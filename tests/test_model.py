@@ -59,7 +59,7 @@ class Model(unittest.TestCase):
             def translate(s, t, spoken=()): return "tr " + t
         d = self.d
         with mock.patch.multiple(A, SETTINGS_FILE=d / "s.json", UNKNOWN_FILE=d / "u.csv", SHARE_FILE=d / "w.json", Translator=T), mock.patch.object(A.App, "run_tray", lambda s: None), mock.patch.object(A.obs, "installed", lambda: False):
-            a = A.App(d / "l"); w = a.window; w.go("Chat"); errors = []; a.root.report_callback_exception = lambda *e: errors.append(e)
+            a = A.App(d / "l"); w = a.window; w.go("Text"); errors = []; a.root.report_callback_exception = lambda *e: errors.append(e)
             def until(f):
                 end = time.time() + 8
                 while not f(): self.assertLess(time.time(), end, (a.model_state, a.model_text, a.status.get())); a.root.update(); time.sleep(.005)

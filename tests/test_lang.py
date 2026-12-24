@@ -51,7 +51,7 @@ class LangTest(unittest.TestCase):
             if code != "en": self.assertEqual([x for x in seen if x in english - same and x not in before[code].values()], [], code); self.assertIn(before[code]["Translate to"], seen)
             self.assertEqual(a.log_status.get().split("  (")[1], lang.t("chosen at start") + ")"); self.assertEqual(a.menu()[0][0], lang.t("Open"))
             # chat languages: shown in the language of the app, kept in English
-            w.go("Chat"); p = w.language; p.open(); a.root.update(); p.search.set(lang.name("Turkish")[:5].lower()); self.assertEqual(p.found[0], "Turkish"); p.search.set("turki"); self.assertIn("Turkish", p.found); p._take(); self.assertIn(a.settings["language"], ("Turkish", "Turkmen")); a.set("language", "English")
+            w.go("Text"); p = w.language; p.open(); a.root.update(); p.search.set(lang.name("Turkish")[:5].lower()); self.assertEqual(p.found[0], "Turkish"); p.search.set("turki"); self.assertIn("Turkish", p.found); p._take(); self.assertIn(a.settings["language"], ("Turkish", "Turkmen")); a.set("language", "English")
             a.last_language = "Polish"; a.reply.open(); self.assertEqual(a.reply.language.get(), lang.name("Polish")); sent = []; a.reply.send = lambda *x: sent.append(x); a.reply.text.set("hi"); a.reply._submit(); self.assertEqual(sent, [("hi", "Polish")]); a.reply.close()
             m = A.ChatMessage("", "T", "X", False, "x"); a.shown(m, "y", "Polish"); self.assertEqual(a.feed.messages[-1]["language"], lang.name("Polish")); a.overlay.toggle_move(); self.assertEqual(a.overlay.done["text"], lang.t("Done")); a.overlay.toggle_move()
         a.root.update(); self.assertEqual(errors, []); a.quit()

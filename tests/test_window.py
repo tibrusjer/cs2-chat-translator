@@ -28,7 +28,7 @@ class WindowTest(unittest.TestCase):
         all_of(w.pages["Settings"], "TEntry")[0].insert(0, "Me"); self.assertEqual(a.settings["ignore_name"], "Me")
         # set-up help goes away once the log is there
         w.go("Settings"); f = w.shortcuts; self.assertFalse(f.box.winfo_manager()); f.head.invoke(); self.assertTrue(f.box.winfo_manager()); f.head.invoke(); self.assertFalse(f.box.winfo_manager())
-        w.go("Chat"); self.assertTrue(w.help_card.winfo_manager()); self.log.write_text(""); a.look_for_log(a.follower.path); self.assertFalse(w.help_card.winfo_manager())
+        w.go("Text"); self.assertTrue(w.help_card.winfo_manager()); self.log.write_text(""); a.look_for_log(a.follower.path); self.assertFalse(w.help_card.winfo_manager())
         # drop-down: search, arrows, Esc
         p = w.language; p.open(); a.root.update(); p.search.set("germ"); self.assertEqual(p.found[0], "German"); p._take(); self.assertEqual((a.settings["language"], p.win), ("German", None))
         p.open(); p.search.set("qqq"); p._take(); self.assertEqual(a.settings["language"], "German"); p.close(True)
@@ -42,7 +42,7 @@ class WindowTest(unittest.TestCase):
         a = A.App(self.log); t = a.root.tip; t._soon("More information"); end = time.time() + 2
         while time.time() < end and not (t.win and t.win.state() == "normal"): a.root.update(); time.sleep(.01)
         self.assertEqual((t.label["text"], t.win.state()), ("More information", "normal")); t.hide(); self.assertEqual(t.win.state(), "withdrawn")
-        a.window.go("Chat"); a.root.update(); label = next(l for l in all_of(a.window.pages["Chat"], "TLabel") if l["text"] == "Translate to"); label.event_generate("<Enter>"); end = time.time() + 2
+        a.window.go("Text"); a.root.update(); label = next(l for l in all_of(a.window.pages["Text"], "TLabel") if l["text"] == "Translate to"); label.event_generate("<Enter>"); end = time.time() + 2
         while time.time() < end and t.win.state() != "normal": a.root.update(); time.sleep(.01)
         self.assertEqual((t.label["text"], t.win.state()), (label.tip_text, "normal")); label.event_generate("<Leave>"); self.assertEqual(t.win.state(), "withdrawn"); a.quit()
 

@@ -3,7 +3,9 @@ import ctypes
 import json
 import os
 import queue
+import re
 import threading
+import time
 import tkinter as tk
 from collections import deque
 from ctypes import wintypes
@@ -11,12 +13,13 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox
 
-from . import __version__, autostart, hotkeys, lang, model, obs, problems, report, said, update
+from . import __version__, autostart, hotkeys, lang, model, obs, problems, report, said, update, voice
+from .chatwindow import ChatWindow
 from .chatlog import ChatMessage, LogFollower, console_log, find_game, game_from_choice
 from .corrections import Corrections, key
 from .lang import mark, name as language_name, t
 from .languages import LANGUAGES
-from .overlay import Overlay
+from .overlay import Overlay, VoiceSettings, place
 from .paths import DATA, INSTALLED, NAME, ROOT
 from .reply import QUICK, ReplyWindow
 from .share import Sharer, safe_to_share
@@ -24,15 +27,17 @@ from .style import clean
 from .translator import Translator
 from .tray import Tray, show_running_app
 from .unknown import MARKED, UnknownLog
+from .voice import Voice
 from .window import Window
 
 SETTINGS_FILE = DATA / "settings.json"
 UNKNOWN_FILE = DATA / "unknown_phrases.csv"
 SHARE_FILE = DATA / "share_waiting.json"
 CORRECTIONS_FILE = "my_translations.json"  # next to the settings
-DEFAULTS = {"language": "English", "app_language": "", "quick": None, "guide_done": False, "seconds": 14, "max_lines": 7, "style": {}, "obs_same": True, "obs_custom": False, "obs_style": {},
+DEFAULTS = {"language": "English", "app_language": "", "quick": None, "guide_done": False, "seconds": 14, "max_lines": 7, "style": {}, "obs_same": True, "obs_custom": False, "obs_style": {}, "obs_text": True, "obs_voice": True, "obs_split": False, "obs_voice_style": {},
             "only_translated": True, "log_unknown": True, "check_updates": True, "share": False, "share_asked": False, "ignore_name": "", "game_folder": "", "muted": [],
-            "reply_language": "Russian", "to_tray": True, "tray_explained": False, "hotkeys": {}, "x": 20, "right": 0, "bottom": 0, "top": 0, "grow_down": False}
+            "reply_language": "Russian", "to_tray": True, "tray_explained": False, "hotkeys": {}, "x": 20, "right": 0, "bottom": 0, "top": 0, "grow_down": False, "voice": False, "voice_model": "parakeet", "voice_folder": "", "voice_apart": False, "voice_style": {}, "voice_place": {},
+            "voice_discord": False, "voice_program": "", "retry": False, "chat_window": False, "chat_place": ""}
 
 
 def load_settings():
@@ -49,12 +54,17 @@ def load_settings():
     earlier = {"size": "font_size", "opacity": "opacity", "show_original": "show_original", "show_language": "show_language"}
     s["style"] = clean(s["style"] or {new: saved[old] for new, old in earlier.items() if old in saved})
     s["obs_style"] = clean(s["obs_style"] or s["style"])
+    s["voice_style"] = clean(s["voice_style"] or s["style"])
+    s["obs_voice_style"] = clean(s["obs_voice_style"]) if s["obs_voice_style"] else {}
+    if not isinstance(s["voice_place"], dict) or set(s["voice_place"]) != {"x", "right", "bottom", "top", "grow_down"} or not all(isinstance(v, int) for v in s["voice_place"].values()):
+        s["voice_place"] = {}
     s["hotkeys"] = hotkeys.clean(s["hotkeys"])
     for key in ("language", "reply_language"):
         if s[key] not in LANGUAGES:
             s[key] = DEFAULTS[key]
     if s["app_language"] not in lang.APP_LANGUAGES:
         s["app_language"] = ""  # the same as Windows
+    s["voice_program"] = s["voice_program"] if re.fullmatch(r"[^\\/:*?\"<>|]{1,100}\.exe", str(s["voice_program"]), re.I) else ""
     s["quick"] = [str(x)[:120] for x in s["quick"]][:8] if isinstance(s["quick"], list) else None
     s["muted"] = [str(n) for n in s["muted"]] if isinstance(s["muted"], list) else []
     return s
@@ -65,6 +75,16 @@ ASK_AFTER = 1500  # milliseconds after the first start
 
 class TestMessage(ChatMessage):
     """From the "Show test message" button. Only goes on screen: nobody wrote it, so it is not a player, chat history or an unknown phrase."""
+
+
+class VoiceMessage(ChatMessage):
+    """Something said in voice chat. Nobody knows by whom, and it may be misheard: not a player, not an unknown phrase, and never shared."""
+
+
+class Retry:
+    """A message from the Text page whose language the app got wrong, and the right one."""
+    def __init__(self, entry, language):
+        self.entry, self.language = entry, language
 
 
 class App:
@@ -89,6 +109,7 @@ class App:
         self.sharer = Sharer(SHARE_FILE)
         self.corrections = Corrections(SETTINGS_FILE.with_name(CORRECTIONS_FILE))
         self.history, self.heard_count = deque(maxlen=200), 0  # this session's chat; never saved
+        self.voices = deque(maxlen=200)  # and what was said
 
         self.root = tk.Tk()
         self.root.withdraw()  # until it is finished
@@ -98,7 +119,11 @@ class App:
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         if not self.settings["bottom"]:
             self.settings["bottom"] = int(self.root.winfo_screenheight() * 0.6)
-        self.overlay = Overlay(self.root, self.settings, self.save)
+        if not SETTINGS_FILE.exists():  # never part of a release, so an update cannot replace it
+            self.save()
+        self.overlay, self.voice_overlay = Overlay(self.root, self.settings, self.save), None
+        if self.settings["voice_apart"]:
+            self.set_voice_apart(True)
         self.reply = ReplyWindow(self.root, lambda text, language: (self.replies.put((text, language)), self.incoming.put(None)), lambda: self.last_language, self.settings, self.quick)
         self.feed = obs.Feed(self.settings, self.root.winfo_screenheight())
         try:
@@ -106,6 +131,7 @@ class App:
         except OSError:
             pass  # OBS is using it; next time
         self.feed.clear()
+        self.voice = Voice(lambda text, discord=False: self.incoming.put(VoiceMessage("", "VOICE", "Discord" if discord else t("Teammate"), False, text)), lambda: self.ui.put(self.window.sync))
         self.status, self.log_status = tk.StringVar(), tk.StringVar()
         self.say(mark("Loading the translation model…"))
         self.status.trace_add("write", lambda *_: self.window.sync())
@@ -115,6 +141,14 @@ class App:
         threading.Thread(target=self.work, daemon=True).start()
         threading.Thread(target=self.run_tray, daemon=True).start()
         threading.Thread(target=self.sharer.run, args=(lambda: self.settings["share"],), daemon=True).start()
+        if self.settings["voice_model"] not in voice.MODELS and not (self.settings["voice_model"] == "own" and self.settings["voice_folder"]):
+            self.settings["voice_model"] = DEFAULTS["voice_model"]
+        self.voice_getting, self.voice_text, self.voice_stop = "", {}, threading.Event()  # the speech model being downloaded, and what to say about each
+        threading.Thread(target=self.voice.run, daemon=True).start()
+        self.voice.set(self.settings["voice"], self.voice_name(), self.discord())
+        self.chat = None
+        if self.settings["chat_window"]:
+            self.set_chat_window(True)
         self.root.after(100, self.pump)
         self.root.after(3000, self.look_for_update)
         threading.Thread(target=update.clean_up, daemon=True).start()
@@ -124,7 +158,7 @@ class App:
             self.root.after(5000, self.follow_game)
 
     def say(self, text, /, **values):
-        """The line at the top of the Chat page. text is English; the window picks the colour by it."""
+        """The line at the top of the Text page. text is English; the window picks the colour by it."""
         self.said = text, values
         self.status.set(t(text, **values))
 
@@ -156,6 +190,10 @@ class App:
         self.say(self.said[0], **self.said[1])
         self.say_log()
         self.overlay.apply()
+        if self.overlay.partner:
+            self.overlay.partner.apply()
+        if self.chat:
+            self.chat.apply()
         if self.tray:
             self.tray.menu = self.menu()
 
@@ -165,9 +203,143 @@ class App:
             self.settings["reply_language"] = "Russian" if value == "English" else "English"
         self.restyled()
 
+    def set_voice_apart(self, on):
+        """Voice chat in a box of its own, or together with the text."""
+        if on and not self.voice_overlay:
+            if not self.settings["voice_place"]:  # the first time: the look of the text, at the other side
+                self.settings["voice_place"] = place(self.root, True)
+                self.settings["voice_style"].update(self.settings["style"])
+            self.voice_overlay = Overlay(self.root, VoiceSettings(self.settings), self.save, voice=True)
+            self.voice_overlay.finish = self.overlay.toggle_move
+        self.settings["voice_apart"] = on
+        self.overlay.set_partner(self.voice_overlay if on else None)
+        self.save()
+
+    def ask_voice(self, on):
+        """The switch. Says first what it costs. Returns whether it is on now."""
+        on = on and messagebox.askyesno(t("Turn on voice chat?"), t("This may hurt the performance of your game.\n\nUnderstanding speech uses your processor while someone talks, and 400 to 2000 MB of memory while CS2 runs, depending on the speech model. "
+                                        "On a PC that is already working hard, the game can stutter or lose frames. If you notice that, switch it off again.\n\nTurn it on?"), icon="warning")
+        self.set_voice(on)
+        return on
+
+    def voice_name(self, key=None):
+        """How voice.py knows a speech model: by its key, or the user's own one by its folder."""
+        key = key or self.settings["voice_model"]
+        return str(self.settings["voice_folder"]) if key == "own" else key
+
+    def choose_own_voice(self):
+        folder = not self.voice_getting and filedialog.askdirectory(parent=self.root, title=t("Your own model"), initialdir=self.settings["voice_folder"] or None)
+        if not folder:
+            return
+        if not voice.kind_of(folder):
+            self.voice_text = {"own": t("The app cannot use this folder. It must hold the unpacked files of a model for sherpa-onnx or Vosk: the .onnx files with tokens.txt, or a Vosk folder with am/final.mdl.")}
+            self.window.sync()
+            return
+        self.settings["voice_folder"] = folder
+        if self.settings["voice_model"] == "own":  # the other one is not used any more
+            self.set_voice(self.settings["voice"])
+        self.save()
+        self.pick_voice("own")
+
+    def set_voice(self, on):
+        self.settings["voice"] = on
+        self.save()
+        self.voice.set(on, self.voice_name(), self.discord())
+        self.window.sync()
+
+    def discord(self):
+        """What the helper listens to besides the game: a program, "auto" for Discord, or None."""
+        return (self.settings["voice_program"] or "auto") if self.settings["voice_discord"] else None
+
+    def set_voice_program(self, name):
+        """The user says which program Discord is. "": the app looks for it."""
+        self.settings["voice_program"] = name
+        self.set_voice(self.settings["voice"])
+
+    def set_discord(self, on):
+        """Listens to Discord too, or not any more."""
+        self.settings["voice_discord"] = on
+        self.set_voice(self.settings["voice"])
+
+    def set_chat_window(self, on):
+        """The chat in a window of its own, for a second screen."""
+        if on and not self.chat:
+            self.chat = ChatWindow(self.root, self.settings, lambda: sorted([*self.history, *self.voices], key=lambda e: e["at"]), self.save, lambda: self.set_chat_window(False))
+        elif not on and self.chat:
+            self.chat.close()
+            self.chat = None
+        self.settings["chat_window"] = on
+        self.save()
+        self.window.sync()
+
+    def set_retry(self, on):
+        self.settings["retry"] = on
+        self.save()
+        if "Text" in self.window.pages:
+            self.window.history.refresh()
+
+    def retry(self, entry, language):
+        """The user says in which language a message is; it is translated again."""
+        self.incoming.put(Retry(entry, language))
+
+    def retried(self, entry, result, language, why):
+        entry.update(result=result, language=language, why=why)
+        if "Text" in self.window.pages:
+            self.window.history.changed(entry)
+        if self.chat:
+            self.chat.refresh()
+
+    def pick_voice(self, name):
+        """The button of a speech model: uses it, downloads it first, or stops that download."""
+        if self.voice_getting:
+            if self.voice_getting == name:
+                self.voice_stop.set()
+            return
+        real, own = self.voice_name(name), name == "own"
+        if not own and not voice.missing(name):
+            self.settings["voice_model"] = name
+            self.set_voice(self.settings["voice"])
+            return
+        self.voice_stop.clear()
+        self.voice_getting, self.voice_text, shown = name, {name: t("Starting…")}, -1
+        self.window.sync()
+
+        def progress(done, total):
+            nonlocal shown
+            if done * 200 // total != shown:
+                shown = done * 200 // total
+                text = t("{percent}   ({done} of {total} MB)", percent=f"{done / total:.0%}", done=done // 1_000_000, total=total // 1_000_000)
+                self.ui.put(lambda: self.voice_getting == name and (self.voice_text.update({name: text}), self.window.sync()))
+
+        def ended(text):
+            self.voice_getting, self.voice_text = "", {name: text}
+            if not text:
+                self.settings["voice_model"] = name
+                self.set_voice(self.settings["voice"])
+            self.window.sync()
+
+        def get():
+            try:
+                voice.download(real, progress, self.voice_stop.is_set)
+                text = ""
+                if own:
+                    self.ui.put(lambda: (self.voice_text.update({name: t("Checking the model…")}), self.window.sync()))
+                    wrong = voice.check(real)
+                    text = t("This model does not work: {error}", error=wrong) if wrong else ""
+            except model.Stopped:
+                text = t("Stopped. The next time it goes on from there.")
+            except Exception as e:
+                text = model.explain(e)
+            self.ui.put(lambda: ended(text))
+        threading.Thread(target=get, daemon=True).start()
+
     def restyled(self):
         """While a slider is dragged this runs many times a second, so the files wait for a short pause."""
         self.overlay.apply()
+        if self.overlay.partner:
+            self.overlay.partner.apply()
+        if self.chat:
+            self.chat.apply()
         if self.restyle_timer:
             self.root.after_cancel(self.restyle_timer)
         self.restyle_timer = self.root.after(120, self.restyle_done)
@@ -347,7 +519,7 @@ class App:
     # ---- sending phrases to the developers, only if the user says yes ----
     ABOUT_SHARE = mark("Chat messages the app did not understand, with the language it guessed, its own translation and why it was unsure, the language "
                    "you translate to, and the app version.\n\nNo player names, nothing about you, and no messages that seem to contain links, "
-                   "addresses, long numbers or the name of someone in the match.\n\nIt is sent when you are back in the main menu after a match.")
+                   "addresses, long numbers or the name of someone in the match.\n\nIt is sent when you are back in the main menu.")
 
     def ask_share_once(self):
         if self.sharer.url and not self.settings["share_asked"]:
@@ -434,7 +606,7 @@ class App:
     def mute_last(self):
         if self.last_shown and self.last_shown not in self.settings["muted"]:
             self.set_muted(self.last_shown, True)
-            self.overlay.notice(t("Muted {player}", player=self.last_shown), t("Undo this on the Chat page, under Players"))
+            self.overlay.notice(t("Muted {player}", player=self.last_shown), t("Undo this on the Text page, under Players"))
 
     def known_players(self):
         with self.players_lock:
@@ -452,12 +624,12 @@ class App:
             self.window.sync()
 
     def shown(self, msg, result, language):
-        if not isinstance(msg, TestMessage):
+        if not isinstance(msg, (TestMessage, VoiceMessage)):
             if msg.name in self.settings["muted"]:
                 return
             self.last_shown = msg.name
         language = language_name(language) if result else None
-        self.overlay.add(msg, result, language)
+        (self.overlay.partner if msg.channel == "VOICE" and self.overlay.partner else self.overlay).add(msg, result, language)
         self.feed.add(msg, result, language)
 
     def replied(self, text, result, language):
@@ -530,12 +702,22 @@ class App:
 
     def read_chat(self, entry):
         self.heard_count += 1
-        entry.update(id=self.heard_count, time=entry["msg"].time[:5] or datetime.now().strftime("%H:%M"))
+        entry.update(id=self.heard_count, at=time.monotonic(), time=entry["msg"].time[:5] or datetime.now().strftime("%H:%M"))
         gone = self.history[0] if len(self.history) == self.history.maxlen else None
         self.history.append(entry)
-        if "Chat" in self.window.pages:
+        if "Text" in self.window.pages:
             self.window.history.added(entry, gone)
+        if self.chat:
+            self.chat.added(entry)
         self.window.sync()
+
+    def hear_voice(self, entry):
+        entry.update(at=time.monotonic(), time=datetime.now().strftime("%H:%M"))
+        self.voices.append(entry)
+        if "Voice" in self.window.pages:
+            self.window.voices.added(entry)
+        if self.chat:
+            self.chat.added(entry)
 
     def open_unknown(self):
         self.unknown.save()
@@ -569,12 +751,14 @@ class App:
             else:
                 self.root.after(3000, self.look_for_log, log)
 
-    def test(self):
+    def test(self, voice=False):
         if not self.overlay.visible:
             self.toggle_overlay()
         russian = self.settings["language"] != "Russian"
         for text in ("привет, у вас читер в команде", "скинь авп пожалуйста") if russian else ("cześć, macie cheatera w drużynie", "dziękuję bardzo"):
             self.incoming.put(TestMessage("", "ALL", "Test", False, text))
+        if voice:
+            self.incoming.put(TestMessage("", "VOICE", t("Teammate"), False, "идём на б быстро" if russian else "chodźmy na B, szybko"))
 
     # ---- threads: only talk to tkinter through self.ui ----
     def work(self):
@@ -590,6 +774,17 @@ class App:
                 result = None
             self.ui.put(lambda t=text, r=result, l=language: self.replied(t, r, l))
 
+        def again(entry, language):
+            msg, translator.target = entry["msg"], entry["target"]
+            translator.tell(msg.text, language)
+            try:
+                result = translator.translate(msg.text)
+            except Exception as e:
+                problems.note(e)
+                result = None
+            spoken[msg.name] = [language, *(x for x in spoken.pop(msg.name, ()) if x != language)][:3]  # helps with their next short message
+            self.ui.put(lambda: self.retried(entry, result, language, "" if result else mark("not shown: nothing to translate")))
+
         while True:
             while True:
                 try:
@@ -602,7 +797,10 @@ class App:
             if isinstance(msg, tuple):  # a reply to translate
                 answer(*msg)
                 continue
-            real = not isinstance(msg, TestMessage)
+            if isinstance(msg, Retry):
+                again(msg.entry, msg.language)
+                continue
+            real, voice_chat = not isinstance(msg, (TestMessage, VoiceMessage)), isinstance(msg, VoiceMessage)
             me = self.settings["ignore_name"].strip()
             if real and me and msg.name == me:
                 continue
@@ -638,9 +836,9 @@ class App:
             shown = "" if result else mark("shown as it is") if not self.settings["only_translated"] else \
                 mark("not shown: language not recognised") if doubt and not source else mark("not shown: nothing to translate")
             entry = {"msg": msg, "result": result, "language": source, "target": target, "fixed": bool(fixed), "why": shown}
-            if real:
-                self.ui.put(lambda e=entry: self.read_chat(e))
-            if result or not self.settings["only_translated"]:
+            if real or voice_chat:
+                self.ui.put(lambda e=entry, show=self.hear_voice if voice_chat else self.read_chat: show(e))
+            if result or not self.settings["only_translated"] and not voice_chat:
                 self.ui.put(lambda m=msg, r=result, l=source: self.shown(m, r, l))
 
     def menu(self):
@@ -700,6 +898,7 @@ class App:
 
     def quit(self):
         self.closing = True
+        self.voice.stop()
         self.feed.clear()
         self.save()
         if self.tray:

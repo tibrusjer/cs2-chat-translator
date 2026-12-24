@@ -2,6 +2,7 @@
 import hashlib
 import shutil
 import sys
+import time
 import urllib.error
 import urllib.request
 import zipfile
@@ -56,6 +57,16 @@ def _right(path, wanted):
         return hashlib.file_digest(f, "sha256").hexdigest() == wanted
 
 
+def move(new, folder):
+    """Gives a folder that was just unpacked its name. A virus scanner may still be reading it, so not only once."""
+    for _ in range(40):
+        try:
+            return new.replace(folder)
+        except PermissionError:
+            time.sleep(0.25)
+    new.replace(folder)
+
+
 def unpack():
     """The package that was just downloaded, by the app or by the installer. Only a checked one is used."""
     wheel = MODEL_DIR / WHEEL
@@ -68,7 +79,7 @@ def unpack():
             shutil.rmtree(old, ignore_errors=True)
         with zipfile.ZipFile(wheel) as z:
             z.extractall(new, [n for n in z.namelist() if n.startswith("lingua/") or "/licenses/" in n])
-        new.replace(folder)
+        move(new, folder)
     wheel.unlink()
 
 
@@ -78,6 +89,33 @@ def use():
     folder = str(MODEL_DIR.parent / LINGUA)
     if INSTALLED and folder not in sys.path:
         sys.path.append(folder)
+
+
+def fetch(url, part, full, wanted, progress, stopped):
+    """One file of a known size and contents, going on where it stopped last time. progress gets the bytes of this file so far."""
+    seen = part.stat().st_size if part.exists() else 0
+    if seen > full:
+        part.unlink()
+        seen = 0
+    if seen < full:
+        request = urllib.request.Request(url, headers={"User-Agent": "CS2ChatTranslator", **({"Range": f"bytes={seen}-"} if seen else {})})
+        with urllib.request.urlopen(request, timeout=30) as r:
+            if seen and r.status != 206:
+                seen = 0  # the server starts from the beginning
+            with open(part, "ab" if seen else "wb") as f:
+                while chunk := r.read(1 << 18):
+                    if stopped():
+                        raise Stopped
+                    f.write(chunk)
+                    seen += len(chunk)
+                    if seen > full:
+                        break
+                    progress(seen)
+    if seen < full:
+        raise OSError(t("The connection was lost. Click the button to go on where it stopped."))
+    if not _right(part, wanted):
+        part.unlink()
+        raise OSError(t("The downloaded file is damaged. Please try again."))
 
 
 def download(progress, stopped, check=False):
@@ -94,29 +132,8 @@ def download(progress, stopped, check=False):
         raise OSError(t("There is not enough free space on this disk. The model needs {size} MB.", size=(size() + (LIBRARY[1] if WHEEL in FILES else 0)) // 1_000_000))
     done = size() - sum(FILES[n][0] for n in todo)
     for name in todo:
-        full, seen = FILES[name][0], have[name]
-        if seen > full:
-            part(name).unlink()
-            seen = 0
-        if seen < full:
-            request = urllib.request.Request(WHEEL_URL if name == WHEEL else URL + name, headers={"User-Agent": "CS2ChatTranslator", **({"Range": f"bytes={seen}-"} if seen else {})})
-            with urllib.request.urlopen(request, timeout=30) as r:
-                if seen and r.status != 206:
-                    seen = 0  # the server starts from the beginning
-                with open(part(name), "ab" if seen else "wb") as f:
-                    while chunk := r.read(1 << 18):
-                        if stopped():
-                            raise Stopped
-                        f.write(chunk)
-                        seen += len(chunk)
-                        if seen > full:
-                            break
-                        progress(done + seen)
-        if seen < full:
-            raise OSError(t("The connection was lost. Click the button to go on where it stopped."))
-        if not _right(part(name), FILES[name][1]):
-            part(name).unlink()
-            raise OSError(t("The downloaded file is damaged. Please try again."))
+        full = FILES[name][0]
+        fetch(WHEEL_URL if name == WHEEL else URL + name, part(name), full, FILES[name][1], lambda n: progress(done + n), stopped)
         part(name).replace(MODEL_DIR / name)
         if name == WHEEL:
             unpack()

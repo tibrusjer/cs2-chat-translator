@@ -21,6 +21,10 @@ class StartTest(unittest.TestCase):
         (self.d / "s.json").write_text('{"language": "English"}')  # from an earlier version: nothing changes
         with mock.patch.object(lang, "windows", lambda: "ru"): s = A.load_settings(); self.assertEqual((s["language"], s["guide_done"], s["quick"]), ("English", True, None))
         (self.d / "s.json").write_text('{"quick": "x"}'); self.assertIsNone(A.load_settings()["quick"]); (self.d / "s.json").write_text(json.dumps({"quick": ["a"] * 20})); self.assertEqual(len(A.load_settings()["quick"]), 8)
+    def test_settings_file(self):
+        """Made by the app at the first start, and left alone by later ones."""
+        a = A.App(self.log); a.quit(); f = self.d / "s.json"; self.assertFalse(json.loads(f.read_text("utf-8"))["guide_done"])
+        f.write_text('{"seconds": 17, "from_a_later_version": 1}'); before = f.read_bytes(); a = A.App(self.log); self.assertEqual(a.settings["seconds"], 17); self.assertEqual(f.read_bytes(), before); a.quit()
     def test_guide(self):
         a = A.App(self.log); w = a.window; errors = []; a.root.report_callback_exception = lambda *e: errors.append(e); a.root.update(); self.assertEqual(w.current, "Guide")
         self.assertTrue(w.guide_log.winfo_manager()); self.assertEqual(str(w.guide_test["state"]), "disabled")
@@ -28,10 +32,10 @@ class StartTest(unittest.TestCase):
         self.log.write_text(""); a.look_for_log(a.follower.path); self.assertFalse(w.guide_log.winfo_manager()); a.say("Ready - waiting for chat"); self.assertEqual(str(w.guide_test["state"]), "normal")
         p = w.guide_language; p.open(); a.root.update(); p.search.set("germ"); p._take(); self.assertEqual(a.settings["language"], "German"); w.guide_test.invoke(); self.assertEqual(a.incoming.qsize(), 2)
         asked = []; a.ask_share = lambda: asked.append(1); a.sharer.url = "http://127.0.0.1:9"; a.ask_share_once(); self.assertEqual(asked, [1]); a.settings["share_asked"] = True; a.ask_share_once(); self.assertEqual(asked, [1])
-        w.guide_finish.invoke(); self.assertEqual(w.current, "Chat"); self.assertTrue(json.loads((self.d / "s.json").read_text("utf-8"))["guide_done"]); self.assertIn("German", w.language["text"])
+        w.guide_finish.invoke(); self.assertEqual(w.current, "Text"); self.assertTrue(json.loads((self.d / "s.json").read_text("utf-8"))["guide_done"]); self.assertIn("German", w.language["text"])
         a.set("language", "Russian"); self.assertEqual(a.settings["reply_language"], "English"); a.set("language", "English"); self.assertEqual(a.settings["reply_language"], "Russian")
-        w.go("Guide"); a.set("language", "Polish"); w.go("Chat"); self.assertIn("Polish", w.language["text"]); a.root.update(); self.assertEqual(errors, []); a.quit()
-        b = A.App(self.log); self.assertEqual(b.window.current, "Chat"); b.quit()
+        w.go("Guide"); a.set("language", "Polish"); w.go("Text"); self.assertIn("Polish", w.language["text"]); a.root.update(); self.assertEqual(errors, []); a.quit()
+        b = A.App(self.log); self.assertEqual(b.window.current, "Text"); b.quit()
     def test_quick_replies(self):
         a = A.App(self.log); w = a.window; r = a.reply; sent = []; r.send = lambda *x: sent.append(x)
         self.assertEqual(a.quick(), QUICK); r.open(); a.root.update(); self.assertEqual([b["text"][:2] for b in r.ready.winfo_children()], [f"F{n}" for n in range(1, 9)]); r.entry.focus_force(); a.root.update()

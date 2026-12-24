@@ -1,19 +1,19 @@
 """How chat looks: the style settings, drawing a message with them, and the controls for it."""
 import re
 import tkinter as tk
-from tkinter import font as tkfont, ttk
+from tkinter import font as tkfont, messagebox, ttk
 
 from .chatlog import ChatMessage
-from .lang import code, name as language_name, t
+from .lang import code, mark, name as language_name, t
 from .preview import ColorPicker, LiveView
-from .widgets import LINE, Card, Fold, Pick, Scroll
+from .widgets import LINE, Card, Pick, Scroll
 
 DEFAULT = {"font": "Segoe UI", "size": 14, "bold": False, "italic": False, "text_color": "#ffffff", "team_colors": True, "name_color": "#7ab8ff",
            "detail_color": "#93a1ad", "back_color": "#101418", "opacity": 85, "outline": 0, "align": "left",
            "show_tag": True, "show_language": True, "show_original": True}
 LIMITS = {"size": (9, 48), "opacity": (0, 100), "outline": (0, 6)}
 TEAMS = {"ALL": "#c3c9d1",  # grey: the log does not say which team wrote it
-          "CT": "#7ab8ff", "T": "#ffd75e"}
+          "CT": "#7ab8ff", "T": "#ffd75e", "VOICE": "#8fe388"}  # nobody knows which team is speaking
 
 
 def clean(style):
@@ -59,45 +59,58 @@ def samples():
     return [s for own, *s in found if own != code()][:2]
 
 
+def voice_samples():
+    """An example of voice chat, as the app shows it: nobody can tell who is speaking."""
+    own = code() == "ru"
+    return [(ChatMessage("", "VOICE", t("Teammate"), False, "Chodźmy na B, szybko!" if own else "Идём на Б, быстро!"), t("Let's go to B, quickly!"), language_name("Polish" if own else "Russian"))]
+
+
 class Tab:
     """The controls for one style. changed() is called after each change."""
 
     def __init__(self, parent, style, changed, for_obs, extra=None):
-        """extra(card, more) adds rows to the visible and the folded part."""
+        """parts: the pages of controls by name; the owner shows one at a time. extra(card) adds rows to the messages."""
         self.style, self.changed, self.quiet, self.vars = style, changed, True, {}
         self.frame, self.swatches, self.picker = ttk.Frame(parent), {}, None
         f, k = self.frame, parent._root().k
+        self.parts = {name: ttk.Frame(f) for name in ("look", "messages", "colours")}
         lowest = 0 if for_obs else 30  # in the game the text fades too, so it must stay readable
         fonts = sorted({n for n in tkfont.families() if not n.startswith("@")}, key=str.lower)
-        c = Card(f)
+        c = Card(self.parts["look"])
         self._slider(c, "size", t("Text size"), t("Also changes the original text, which is a bit smaller."), *LIMITS["size"])
         v = self.vars["font"] = tk.StringVar(f)
         v.trace_add("write", lambda *_: v.get() in fonts and self._set("font", v.get()))
         Pick(c.row(t("Font"), tip=t("All fonts on this PC. Type to search, or use the arrow keys to try them one by one in the live view.")), v, fonts, live=True).pack()
         self._slider(c, "opacity", t("Background"), t("0 is completely see-through: only the text shows.") if for_obs else
                      t("Lower lets more of the game through. The text fades along with it, so it stops at 30."), lowest, 100)
-        m = self.more = Fold(f, t("More options"))
-        if extra:
-            extra(c, m)
         if for_obs:
-            self._slider(m, "outline", t("Outline"), t("A black edge around the letters. Keeps text readable without a background. 0 is none."), *LIMITS["outline"])
-        self._switch(m, "show_original", t("Original text"), t("The message as it was written, below the translation."))
-        self._switch(m, "show_language", t("Language"), t("The language the message was written in."))
-        self._switch(m, "show_tag", t("Team tag"), t("[CT], [T] or [ALL] in front of the name."))
-        looks = m.row(t("Style"), tip=t("Player names are always bold."))
+            self._slider(c, "outline", t("Outline"), t("A black edge around the letters. Keeps text readable without a background. 0 is none."), *LIMITS["outline"])
+        looks = c.row(t("Style"), tip=t("Player names are always bold."))
         self._choice(looks, "bold", t("Bold")).pack(side="left", padx=(0, round(8 * k)))
         self._choice(looks, "italic", t("Italic")).pack(side="left")
-        side = m.row(t("Align"), tip=t("Right is handy when the chat sits at the right edge of the screen."))
+        side = c.row(t("Align"), tip=t("Right is handy when the chat sits at the right edge of the screen."))
         v2 = self.vars["align"] = tk.StringVar(f)
         for text, shown in (("left", t("Left")), ("right", t("Right"))):
             ttk.Radiobutton(side, text=shown, value=text, variable=v2, style="Choice.TRadiobutton", command=lambda: self._set("align", v2.get())).pack(side="left", padx=(round(8 * k) if text == "right" else 0, 0))
-        self._color(m, "text_color", t("Text colour"))
-        self._color(m, "detail_color", t("Original text and language colour"))
-        self._color(m, "back_color", t("Background colour"))
-        self._switch(m, "team_colors", t("Names in team colours"), t("Blue for CT, yellow for T, grey for messages to everyone, as the game's log does not tell the team there."))
-        self._color(m, "name_color", t("Name colour"), t("Used for all names. Choosing one switches off the team colours."))
-        ttk.Button(m.row(t("Default look")), text=t("Reset"), command=lambda: self.load(DEFAULT, True)).pack()
+        c = Card(self.parts["messages"])
+        if extra:
+            extra(c)
+        self._switch(c, "show_original", t("Original text"), t("The message as it was written, below the translation."))
+        self._switch(c, "show_language", t("Language"), t("The language the message was written in."))
+        self._switch(c, "show_tag", t("Team tag"), t("[CT], [T] or [ALL] in front of the name."))
+        c = Card(self.parts["colours"])
+        self._switch(c, "team_colors", t("Names in team colours"), t("Blue for CT, yellow for T, grey for messages to everyone, as the game's log does not tell the team there."))
+        self._color(c, "name_color", t("Name colour"), t("Used for all names. Choosing one switches off the team colours."))
+        self._color(c, "text_color", t("Text colour"))
+        self._color(c, "detail_color", t("Original text and language colour"))
+        self._color(c, "back_color", t("Background colour"))
+        ttk.Button(c.row(t("Default look")), text=t("Reset"), command=lambda: self.load(DEFAULT, True)).pack()
+        self.show("look")
         self.load(style)
+
+    def show(self, name):
+        for key, part in self.parts.items():
+            part.pack(fill="x") if key == name else part.pack_forget()
 
     def _switch(self, card, key, title, tip):
         v = self.vars[key] = tk.BooleanVar(self.frame)
@@ -123,7 +136,7 @@ class Tab:
                 slider.configure(value=number)
             self._set(key, number)
         v.trace_add("write", typed)
-        ttk.Entry(side, textvariable=v, width=4, justify="center").grid(row=0, column=1)
+        ttk.Entry(side, textvariable=v, width=4, justify="center").grid(row=0, column=1, sticky="ew")
 
     def _color(self, card, key, title, tip=""):
         edge = tk.Frame(card.row(title, tip=tip), bg=LINE, padx=1, pady=1)
@@ -187,62 +200,184 @@ class Live:
         self.on_change()
 
 
-class OverlayPage(Live):
-    """The live view stays in place; the settings below it scroll."""
+def pages_bar(parent, names, chosen, show):
+    """Buttons that switch between pages of controls. names: (value, text)."""
+    k, bar = parent._root().k, ttk.Frame(parent)
+    for value, text in names:
+        ttk.Radiobutton(bar, text=text, value=value, variable=chosen, style="PageChoice.TRadiobutton", command=show).pack(side="left", padx=(0, round(8 * k)))
+    return bar
 
-    def __init__(self, page, settings, changed, test, overlay, extra):
+
+def choose_box(parent, chosen, show):
+    """Whose settings are shown: those of the text or those of the voice chat."""
+    side = Card(parent).row(t("Settings for"), tip=t("You can also click a box in the live view."))
+    for value, shown in (("text", t("Text chat")), ("voice", t("Voice chat"))):
+        ttk.Radiobutton(side, text=shown, value=value, variable=chosen, style="Choice.TRadiobutton", command=show).pack(side="left", padx=(round(8 * parent._root().k) if value == "voice" else 0, 0))
+
+
+LOOKS = (("look", mark("Look")), ("messages", mark("Messages")), ("colours", mark("Colours")))
+
+
+class OverlayPage(Live):
+    """The live view stays in place. Below it are a few short pages of controls instead of one long list."""
+
+    def __init__(self, page, settings, changed, test, overlay, extra, apart):
         super().__init__(page, changed)
         self.settings, k, tip = settings, page._root().k, page._root().tip.add
         self.preview.pack(anchor="w")
-        bar = ttk.Frame(page)
-        bar.pack(fill="x", pady=round(8 * k))
-        for text, do, style, about in (
-                (t("Move"), lambda: overlay.moving or overlay.toggle_move(), "PageAccent.TButton", t("Drag the box with example messages to any place on any screen, and click Done. During a match, open the CS2 menu with Esc first, so that you have a mouse pointer.")),
-                (t("Reset position"), overlay.reset, "Page.TButton", t("Puts the overlay back at the left side of your main screen.")),
-                (t("Show test message"), test, "Page.TButton", t("Sends two messages in another language through the app, to check that translation and overlay work."))):
-            b = ttk.Button(bar, text=text, style=style, command=do)
-            b.pack(side="left", padx=(0, round(8 * k)))
-            tip(about, b)
+        self.page_now = tk.StringVar(page, value="place")
+        pages_bar(page, [("place", t("Position")), *((key, t(text)) for key, text in LOOKS)], self.page_now, self.show_part).pack(fill="x", pady=round(12 * k))
         scroll = Scroll(page)
         scroll.pack(fill="both", expand=True)
-        self.game = Tab(scroll.inside, settings["style"], self.changed, False, extra)
-        self.game.frame.pack(fill="x")
+        self.inside, self.extra, self.set_apart, self.voice = scroll.inside, extra, apart, None
+        self.place = ttk.Frame(self.inside)
+        c = Card(self.place)
+        side = c.row(t("Place on the screen"), t("Drag it anywhere, on any screen."), t("Drag the box with example messages to any place on any screen, and click Done. During a match, open the CS2 menu with Esc first, so that you have a mouse pointer."))
+        reset = ttk.Button(side, text=t("Reset"), command=overlay.reset)
+        reset.pack(side="left", padx=(0, round(8 * k)))
+        tip(t("Puts the overlay back at the left side of your main screen."), reset)
+        ttk.Button(side, text=t("Move"), style="Accent.TButton", command=lambda: overlay.moving or overlay.toggle_move()).pack(side="left")
+        self.apart = tk.BooleanVar(page, value=settings["voice_apart"])
+        ttk.Checkbutton(c.row(t("Voice chat in its own box"), t("With its own place and look."), t("Off: text and voice chat are shown together. On: voice chat gets a second box, with its own place on the screen and its own look. For your stream, see the Stream page.")),
+                        variable=self.apart, style="Switch.TCheckbutton", command=self.toggle_apart).pack()
+        ttk.Button(c.row(t("Test message"), t("Shows examples in the overlay."), t("Sends two text messages and an example of voice chat through the app, to check that translation and overlay work.")), text=t("Show"), command=test).pack()
+        self.choice, self.part = ttk.Frame(self.inside), tk.StringVar(page, value="text")
+        choose_box(self.choice, self.part, self.show_part)
+        for n, value in enumerate(("text", "voice")):
+            self.preview.tag_bind(f"box{n}", "<Button-1>", lambda _, value=value: self.pick_box(value))
+        self.game = Tab(self.inside, settings["style"], self.changed, False, extra)
+        self.show_part()
+
+    def toggle_apart(self):
+        self.set_apart(self.apart.get())
+        self.part.set("text")
+        self.show_part()
+
+    def pick_box(self, value):
+        """A click in the live view: the settings of that box."""
+        if self.apart.get():
+            self.part.set(value)
+            if self.page_now.get() == "place":
+                self.page_now.set("look")
+            self.show_part()
+
+    def show_part(self):
+        """The chosen page of controls, for the box that was chosen."""
+        now, apart = self.page_now.get(), self.apart.get()
+        for part in (self.place, self.choice, self.game.frame, *([self.voice.frame] if self.voice else [])):
+            part.pack_forget()
+        if now == "place":
+            self.place.pack(fill="x")
+        else:
+            if apart:
+                self.choice.pack(fill="x")
+            if apart and not self.voice:
+                self.voice = Tab(self.inside, self.settings["voice_style"], self.changed, False)
+            tab = self.voice if apart and self.part.get() == "voice" else self.game
+            tab.show(now)
+            tab.frame.pack(fill="x")
         self.show_preview()
 
     def show_preview(self):
-        self.preview.show(self.settings["style"], samples(), TEAMS, False)
+        if self.apart.get():
+            marked = None if self.page_now.get() == "place" else ("text", "voice").index(self.part.get())
+            self.preview.show(self.settings["style"], samples()[:2], TEAMS, False, (self.settings["voice_style"], voice_samples()), marked)
+        else:
+            self.preview.show(self.settings["style"], samples() + voice_samples(), TEAMS, False)
 
 
 class StreamLook(Live):
     """The stream looks the same as the game, or has a style of its own. Its controls only show while they are used."""
 
-    def __init__(self, page, card, settings, changed):
+    def __init__(self, page, card, settings, changed, refresh):
+        """refresh: brings the installed plugin up to date."""
         super().__init__(page, changed)
-        self.settings = settings
+        self.refresh = refresh
+        self.settings, k = settings, page._root().k
+        if not settings["obs_voice_style"]:
+            settings["obs_voice_style"] = dict(settings["obs_style"])
+        side = card.row(t("Show on stream"), tip=t("Switch off what your viewers should not see. Voice chat must also be switched on on the Voice page. In OBS you can hide a layer with its eye, too."))
+        self.kinds = {}
+        for key, shown in (("obs_text", t("Text chat")), ("obs_voice", t("Voice chat"))):
+            v = self.kinds[key] = tk.BooleanVar(page, value=settings[key])
+            ttk.Checkbutton(side, text=shown, variable=v, style="Choice.TRadiobutton", command=self.toggle_kinds).pack(side="left", padx=(round(8 * k) if key == "obs_voice" else 0, 0))
+        self.split = tk.BooleanVar(page, value=settings["obs_split"])
+        ttk.Checkbutton(card.row(t("Voice chat in its own layer"), t("With its own place and look."), t("Off: one layer in OBS shows text and voice chat together. On: the plugin adds a second layer called \"CS2 Voice Translation\" to every scene that has the chat layer. "
+                                                                                                         "You can move, resize or hide each one in OBS. Switched off again, the second layer stays but is empty.")),
+                        variable=self.split, style="Switch.TCheckbutton", command=self.toggle_split).pack()
         self.same = tk.BooleanVar(page, value=settings["obs_same"])
         ttk.Checkbutton(card.row(t("Same look as in the game"), tip=t("Switch this off to give your stream its own style. That style is kept when you switch this on again.")),
                         variable=self.same, style="Switch.TCheckbutton", command=self.toggle_same).pack()
+        self.page_now = tk.StringVar(page, value="look")
+        self.bar = pages_bar(page, [(key, t(text)) for key, text in LOOKS], self.page_now, self.show_part)
         self.scroll = Scroll(page)
+        self.choice, self.part, self.voice = ttk.Frame(self.scroll.inside), tk.StringVar(page, value="text"), None
+        choose_box(self.choice, self.part, self.show_part)
+        for n, value in enumerate(("text", "voice")):
+            self.preview.tag_bind(f"box{n}", "<Button-1>", lambda _, value=value: self.pick_box(value))
         self.stream = Tab(self.scroll.inside, settings["obs_style"], self.changed, True)
-        self.stream.frame.pack(fill="x")
         self.follow_same()
 
     def follow_same(self):
         if self.same.get():
             self.preview.pack_forget()
+            self.bar.pack_forget()
             self.scroll.pack_forget()
         else:
             self.preview.pack(anchor="w", pady=(0, round(8 * self.page._root().k)))
+            self.bar.pack(fill="x", pady=(0, round(8 * self.page._root().k)))
             self.scroll.pack(fill="both", expand=True)
-            self.show_preview()
+            self.show_part()
 
     def toggle_same(self):
         self.settings["obs_same"] = self.same.get()
         if not self.same.get() and not self.settings["obs_custom"]:  # first time: start from the look of the game
             self.settings["obs_custom"] = True
             self.stream.load(self.settings["style"])
+            self.settings["obs_voice_style"].update(self.settings["voice_style" if self.settings["voice_apart"] else "style"])
         self.follow_same()
         self.changed()
 
+    def toggle_kinds(self):
+        self.settings.update({key: v.get() for key, v in self.kinds.items()})
+        self.changed()
+
+    def toggle_split(self):
+        """The plugin of an earlier version cannot do this, so it is brought up to date first."""
+        try:
+            if self.split.get():
+                self.refresh()
+        except OSError as e:
+            self.split.set(False)
+            messagebox.showerror(t("OBS plugin"), t("That did not work. Close OBS and try again.") + f"\n\n{e}")
+        self.settings["obs_split"] = self.split.get()
+        self.part.set("text")
+        self.follow_same()
+        self.changed()
+
+    def pick_box(self, value):
+        if self.split.get() and all(v.get() for v in self.kinds.values()):  # with one box in view, that box can be either
+            self.part.set(value)
+            self.show_part()
+
+    def show_part(self):
+        for part in (self.choice, self.stream.frame, *([self.voice.frame] if self.voice else [])):
+            part.pack_forget()
+        split = self.split.get()
+        if split:
+            self.choice.pack(fill="x")
+            if not self.voice:
+                self.voice = Tab(self.scroll.inside, self.settings["obs_voice_style"], self.changed, True)
+        tab = self.voice if split and self.part.get() == "voice" else self.stream
+        tab.show(self.page_now.get())
+        tab.frame.pack(fill="x")
+        self.show_preview()
+
     def show_preview(self):
-        self.preview.show(self.settings["obs_style"], samples(), TEAMS, True)
+        text, voice, s = self.kinds["obs_text"].get(), self.kinds["obs_voice"].get(), self.settings
+        if text and voice and self.split.get():
+            self.preview.show(s["obs_style"], samples(), TEAMS, True, (s["obs_voice_style"], voice_samples()), ("text", "voice").index(self.part.get()))
+        elif text or voice:
+            self.preview.show(s["obs_voice_style" if self.split.get() and not text else "obs_style"], (samples() if text else []) + (voice_samples() if voice else []), TEAMS, True)
+        else:
+            self.preview.delete("chat")

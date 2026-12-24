@@ -19,7 +19,7 @@ class Place(unittest.TestCase):
         t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); d = Path(t.name)
         for p in (mock.patch.multiple(A, SETTINGS_FILE=d / "s.json", UNKNOWN_FILE=d / "u.csv", SHARE_FILE=d / "w.json", Translator=mock.Mock(side_effect=RuntimeError("not needed"))),
                   mock.patch.object(A.App, "run_tray", lambda s: None), mock.patch.object(A.obs, "installed", lambda: False), mock.patch.object(O, "screen_at", screens)): p.start(); self.addCleanup(p.stop)
-        self.a = A.App(d / "l"); self.a.window.go("Chat"); self.o = self.a.overlay; self.errors = []; self.a.root.report_callback_exception = lambda *e: self.errors.append(e); self.addCleanup(lambda: self.assertEqual(self.errors, []))
+        self.a = A.App(d / "l"); self.a.window.go("Text"); self.o = self.a.overlay; self.errors = []; self.a.root.report_callback_exception = lambda *e: self.errors.append(e); self.addCleanup(lambda: self.assertEqual(self.errors, []))
     def box(self): self.a.root.update(); w = self.o.win; return w.winfo_x(), w.winfo_y(), w.winfo_x() + w.winfo_width(), w.winfo_y() + w.winfo_height()
     def drag(self, x, y):
         """Takes hold of an example message and drops the example messages with their top left corner at x, y."""
@@ -43,6 +43,17 @@ class Place(unittest.TestCase):
         with mock.patch.object(O, "screen_at", lambda x, y: SCREENS[0]): o._layout(); b = self.box(); self.assertLessEqual(b[2], 2560)
         o.toggle_move(); a.settings["style"]["size"] = 20; o.apply(); self.assertTrue(o.moving); o.done.event_generate("<ButtonRelease-1>"); self.assertFalse(o.moving)
         o.reset(); self.assertTrue(o.moving); self.assertEqual((a.settings["x"], a.settings["grow_down"]), (20, False)); o.toggle_move(); a.quit()
+    def test_voice_apart(self):
+        a, o = self.a, self.o; words = lambda w: ([str(w["text"])] if w.winfo_class() in ("Label", "TLabel") else []) + [t for c in w.winfo_children() for t in words(c)]
+        say = lambda x: a.shown(A.VoiceMessage("", "VOICE", "Teammate", False, "Идём"), x, "Russian"); say("together"); self.assertIn("together", words(o.body)); self.assertIsNone(a.voice_overlay)
+        a.window.go("Overlay"); page = a.window.appearance; shown = lambda: [page.preview.itemcget(i, "text") for i in page.preview.find_withtag("chat") if page.preview.type(i) == "text"]; self.assertIn("[VOICE] Teammate ", shown()); self.assertIn("[CT] Ivan ", shown())
+        page.apart.set(True); page.toggle_apart(); v = a.voice_overlay; self.assertTrue(a.settings["voice_apart"]); say("apart"); self.assertIn("apart", words(v.body)); self.assertNotIn("apart", words(o.body)); a.shown(*samples()[0]); self.assertEqual(len(v.items), 1)
+        self.assertIn("[VOICE] Teammate ", shown()); page.pick_box("voice"); self.assertEqual((page.page_now.get(), page.part.get()), ("look", "voice")); page.voice.vars["size"].set("30"); page.draw_now(); self.assertEqual((a.settings["voice_style"]["size"], a.settings["style"]["size"]), (30, 14)); self.assertLess(page.preview.shown, 1); x0, y0, x1, y1 = page.preview.bbox("chat"); self.assertTrue(x0 >= 0 and y0 >= 0 and x1 <= page.preview.WIDTH and y1 <= page.preview.HEIGHT)
+        self.assertIn("30", str(next(l for l in v.body.winfo_children()[0].winfo_children()[0].winfo_children())["font"]))
+        o.toggle_move(); self.assertTrue(v.moving); text = a.settings["x"], a.settings["bottom"]; e = lambda X, Y: mock.Mock(x_root=X, y_root=Y, widget=v.example); a.root.update(); x, y = v.win.winfo_x(), v.win.winfo_y(); v._grab(e(x + 9, y + 60)); v._drag(e(700, 700)); v._drop(e(700, 700)); a.root.update()
+        self.assertEqual(a.settings["voice_place"]["x"], 691); self.assertEqual((a.settings["x"], a.settings["bottom"]), text); v.done.event_generate("<ButtonRelease-1>"); self.assertEqual((o.moving, v.moving), (False, False))
+        a.toggle_overlay(); self.assertEqual(v.win.state(), "withdrawn"); a.toggle_overlay(); self.assertEqual(v.win.state(), "normal"); a.save(); s = A.load_settings(); self.assertEqual((s["voice_place"]["x"], s["voice_apart"], s["voice_style"]["size"]), (691, True, 30))
+        o.reset(); self.assertTrue(v.moving); self.assertNotEqual(a.settings["voice_place"]["x"], 691); o.toggle_move(); page.apart.set(False); page.toggle_apart(); self.assertEqual((v.items, v.win.state(), o.partner), ([], "withdrawn", None)); say("again"); self.assertIn("again", words(o.body)); a.quit()
     def test_says_what_it_does(self):
         a, o = self.a, self.o; words = lambda w: ([str(w["text"])] if w.winfo_class() in ("Label", "TLabel") else []) + [t for c in w.winfo_children() for t in words(c)]
         a.game_state("PAUSEMENU", "INGAME"); self.assertEqual(o.items, []); a.game_state("LOADINGSCREEN", "INGAME"); self.assertIn("CS2 Chat Translator is on", words(o.body)); self.box(); self.assertEqual(o.win.state(), "normal")

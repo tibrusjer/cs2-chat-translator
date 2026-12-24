@@ -5,7 +5,7 @@ import tkinter as tk
 from tkinter import font as tkfont, ttk
 
 from .lang import t
-from .widgets import CARD, dark_title, png, rgb
+from .widgets import ACCENT, CARD, dark_title, png, rgb
 
 SKY, WALL, GROUND = "#8fb4cf", "#c9ab78", "#a5854f"
 
@@ -35,22 +35,29 @@ class LiveView(tk.Canvas):
         self.create_rectangle(w * .46, h * .45, w * .57, h * .84, fill="#3b3226", outline="")
         self.create_polygon(0, h, 0, h * .9, w * .38, h * .82, w * .65, h * .82, w, h * .89, w, h, fill=GROUND, outline="")
 
-    def show(self, style, samples, teams, stream):
-        """stream: as on a 1080p stream (outline, only the background fades); otherwise as on this screen (everything fades)."""
-        points = self.winfo_fpixels("1p")
-        pixels = style["size"] * (96 / 72 / self.winfo_screenheight() * 1.4 * 1080 if stream else points)
-        self.shown = 1.0
-        rows, width, height = self._measure(style, samples, teams, pixels)
-        fit = min((self.WIDTH - 16) / width, (self.HEIGHT - 16) / height)
-        if fit < 1:
-            self.shown = fit
-            rows, width, height = self._measure(style, samples, teams, pixels * fit * 0.98)
-        share = style["opacity"] / 100
+    def show(self, style, samples, teams, stream, second=None, marked=None):
+        """stream: as on a 1080p stream (outline, only the background fades); otherwise as on this screen (everything fades). second: (style, samples) of a box of its own, in the right half. marked: the box whose settings are shown."""
         self.delete("chat")
+        self.kept = []  # Tk forgets pictures and fonts that Python lets go of
+        boxes = [(style, samples), *([second] if second else [])]
+        room = self.WIDTH / len(boxes)
+        points = self.winfo_fpixels("1p")
+        pixels = [s["size"] * (96 / 72 / self.winfo_screenheight() * 1.4 * 1080 if stream else points) for s, _ in boxes]
+        sizes = [self._measure(s, some, teams, p)[1:] for (s, some), p in zip(boxes, pixels)]
+        self.shown = min(1.0, *((room - 16) / w for w, _ in sizes), *((self.HEIGHT - 16) / h for _, h in sizes))  # the same for both, so that they can be compared
+        for n, ((s, some), p) in enumerate(zip(boxes, pixels)):
+            self._box(s, *self._measure(s, some, teams, p * self.shown * (0.98 if self.shown < 1 else 1)), stream, n * room, (n + 1) * room, n, marked == n)
+
+    def _box(self, style, rows, width, height, stream, start, end, n, marked):
+        share = style["opacity"] / 100
         right = style["align"] == "right"
-        left, top = (self.WIDTH - 8 - width if right else 8), self.HEIGHT - 8 - height
-        self.back = see_through(self, max(1, int(width)), max(1, int(height)), style["back_color"], share)
-        self.create_image(left, top, image=self.back, anchor="nw", tags="chat")
+        left, top = (end - 8 - width if right else start + 8), self.HEIGHT - 8 - height
+        back = see_through(self, max(1, int(width)), max(1, int(height)), style["back_color"], share)
+        self.kept.append(back)
+        tags = "chat", f"box{n}"
+        self.create_image(left, top, image=back, anchor="nw", tags=tags)
+        if marked:
+            self.create_rectangle(left - 2, top - 2, left + width + 1, top + height + 1, outline=ACCENT, width=2, tags=tags)
         edge = style["outline"] * self.shown if stream else 0
         for y, row_width, parts in rows:
             x = left + (width - self.pad - row_width if right else self.pad)
@@ -62,14 +69,14 @@ class LiveView(tk.Canvas):
                     for dx in steps:
                         for dy in steps:
                             if edge * 0.9 < (dx * dx + dy * dy) ** 0.5 < edge * 1.1:
-                                self.create_text(x + dx, top + y + dy, text=text, font=font, fill="#000000", anchor="nw", tags="chat")
-                self.create_text(x, top + y, text=text, font=font, fill=color, anchor="nw", tags="chat")
+                                self.create_text(x + dx, top + y + dy, text=text, font=font, fill="#000000", anchor="nw", tags=tags)
+                self.create_text(x, top + y, text=text, font=font, fill=color, anchor="nw", tags=tags)
                 x += advance
 
     def _measure(self, style, samples, teams, pixels):
         make = lambda size, bold: tkfont.Font(self, family=style["font"], size=-max(6, round(size)), weight="bold" if bold or style["bold"] else "normal", slant="italic" if style["italic"] else "roman")
         name_font, text_font, small = make(pixels, True), make(pixels, False), make(pixels * 0.72, False)
-        self.fonts = name_font, text_font, small  # Tk forgets fonts that Python lets go of
+        self.kept.append((name_font, text_font, small))
         self.pad = max(4, round(pixels * 0.6))
         y, rows = self.pad / 2, []
         for msg, translation, language in samples:
