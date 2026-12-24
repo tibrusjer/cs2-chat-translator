@@ -146,6 +146,8 @@ Medido com frases lidas e o som do jogo ao fundo. O chat de voz real é mais dif
 Modelos com várias versões têm uma lista. Com **Seu próprio modelo** você usa um que já tem: escolha a pasta com os arquivos descompactados de um modelo para sherpa-onnx ou Vosk.
 O chat de voz pode ter uma caixa própria no overlay, com lugar e aparência próprios: abra a página do overlay e ligue **Chat de voz em uma caixa própria**.
 
+**Deixar idiomas de fora:** na página **Voz**, clique em **Escolher idiomas** ao lado de **Idiomas a deixar de fora** e marque quantos quiser, por exemplo o seu. O que é dito neles não é traduzido nem mostrado em lugar nenhum. O chat de texto continua igual.
+
 **Discord:** ligue **Ouvir também o Discord** na página **Voz** para traduzir também uma chamada do Discord, enquanto o CS2 está aberto. O app ouve tudo o que o Discord toca, inclusive uma transmissão que você assiste lá, mas não você. O processador trabalha mais quando falam nos dois.
 O app encontra o Discord e o Vesktop sozinho. Se você usa outro, abra-o e escolha-o ao lado do botão.
 

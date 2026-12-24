@@ -146,6 +146,8 @@ Arkada oyun sesi varken okunan cümlelerle ölçüldü. Gerçek sesli sohbet dah
 Birden fazla sürümü olan modellerde açılır liste vardır. **Kendi modelin** ile zaten sahip olduğun bir modeli kullanabilirsin: sherpa-onnx veya Vosk için bir modelin arşivden çıkarılmış dosyalarının olduğu klasörü seç.
 Sesli sohbetin overlay'de kendi yeri ve görünümü olan ayrı bir kutusu olabilir: overlay sayfasını aç ve **Sesli sohbet kendi kutusunda** seçeneğini aç.
 
+**Dilleri gizle:** **Ses** sayfasında **Gösterilmeyecek diller** yanındaki **Dilleri seç** düğmesine tıkla ve istediğin kadarını işaretle, örneğin kendi dilini. Bu dillerde söylenenler hiçbir yerde çevrilmez ve gösterilmez. Yazılı sohbet aynı kalır.
+
 **Discord:** CS2 açıkken bir Discord görüşmesini de çevirmek için **Ses** sayfasında **Discord'u da dinle** ayarını aç. Uygulama Discord'un çaldığı her şeyi, orada izlediğin yayını da duyar, ama seni duymaz. İkisinde birden konuşulduğunda işlemcinin işi artar.
 Uygulama Discord'u ve Vesktop'u kendisi bulur. Başka bir şey kullanıyorsan onu aç ve anahtarın yanından seç.
 

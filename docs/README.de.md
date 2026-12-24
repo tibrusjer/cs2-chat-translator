@@ -146,6 +146,8 @@ Gemessen mit vorgelesenen Sätzen und dem Ton des Spiels dahinter. Echter Sprach
 Modelle mit mehreren Versionen haben eine Auswahlliste. Mit **Eigenes Modell** nutzt du eines, das du schon hast: Wähle den Ordner mit den entpackten Dateien eines Modells für sherpa-onnx oder Vosk.
 Der Sprachchat kann im Overlay einen eigenen Kasten mit eigenem Platz und Aussehen haben: Öffne die Seite **Overlay** und schalte **Sprachchat in eigenem Kasten** ein.
 
+**Sprachen weglassen:** Klicke auf der Seite **Voice** neben **Sprachen weglassen** auf **Sprachen wählen** und hake so viele an, wie du willst, zum Beispiel deine eigene. Was darin gesagt wird, wird nirgends übersetzt oder gezeigt. Der Textchat bleibt, wie er ist.
+
 **Discord:** Schalte auf der Seite **Voice** **Auch Discord zuhören** ein, um auch einen Discord-Anruf zu übersetzen, solange CS2 läuft. Die App hört alles, was Discord abspielt, auch einen Stream, den du dort ansiehst, aber nicht dich. Der Prozessor hat mehr zu tun, wenn in beiden gesprochen wird.
 Die App findet Discord und Vesktop selbst. Nutzt du etwas anderes, öffne es und wähle es neben dem Schalter aus.
 

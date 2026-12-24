@@ -13,7 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox
 
-from . import __version__, autostart, hotkeys, lang, model, obs, problems, report, said, update, voice
+from . import __version__, autostart, heard, hotkeys, lang, model, obs, problems, report, said, update, voice
 from .chatwindow import ChatWindow
 from .chatlog import ChatMessage, LogFollower, console_log, find_game, game_from_choice
 from .corrections import Corrections, key
@@ -37,7 +37,7 @@ CORRECTIONS_FILE = "my_translations.json"  # next to the settings
 DEFAULTS = {"language": "English", "app_language": "", "quick": None, "guide_done": False, "seconds": 14, "max_lines": 7, "style": {}, "obs_same": True, "obs_custom": False, "obs_style": {}, "obs_text": True, "obs_voice": True, "obs_split": False, "obs_voice_style": {},
             "only_translated": True, "log_unknown": True, "check_updates": True, "share": False, "share_asked": False, "ignore_name": "", "game_folder": "", "muted": [],
             "reply_language": "Russian", "to_tray": True, "tray_explained": False, "hotkeys": {}, "x": 20, "right": 0, "bottom": 0, "top": 0, "grow_down": False, "voice": False, "voice_model": "parakeet", "voice_folder": "", "voice_apart": False, "voice_style": {}, "voice_place": {},
-            "voice_discord": False, "voice_program": "", "retry": False, "chat_window": False, "chat_place": ""}
+            "voice_discord": False, "voice_program": "", "voice_hidden": [], "retry": False, "chat_window": False, "chat_place": ""}
 
 
 def load_settings():
@@ -66,6 +66,7 @@ def load_settings():
         s["app_language"] = ""  # the same as Windows
     s["voice_program"] = s["voice_program"] if re.fullmatch(r"[^\\/:*?\"<>|]{1,100}\.exe", str(s["voice_program"]), re.I) else ""
     s["quick"] = [str(x)[:120] for x in s["quick"]][:8] if isinstance(s["quick"], list) else None
+    s["voice_hidden"] = [n for n in LANGUAGES if n in s["voice_hidden"]] if isinstance(s["voice_hidden"], list) else []
     s["muted"] = [str(n) for n in s["muted"]] if isinstance(s["muted"], list) else []
     return s
 
@@ -250,6 +251,12 @@ class App:
     def discord(self):
         """What the helper listens to besides the game: a program, "auto" for Discord, or None."""
         return (self.settings["voice_program"] or "auto") if self.settings["voice_discord"] else None
+
+    def set_voice_hidden(self, languages):
+        """What is said in these languages is left out: of the Voice page, the overlay, the stream and the chat window."""
+        self.settings["voice_hidden"] = languages
+        self.save()
+        self.window.sync()
 
     def set_voice_program(self, name):
         """The user says which program Discord is. "": the app looks for it."""
@@ -807,6 +814,10 @@ class App:
             if real and msg.name in self.settings["muted"]:
                 self.ui.put(lambda m=msg: self.heard(m, None))
                 continue
+            if voice_chat:
+                msg.text = heard.callouts(msg.text, translator.language_of(msg.text))
+            if voice_chat and self.settings["voice_hidden"] and translator.language_of(msg.text) in self.settings["voice_hidden"]:
+                continue  # before it is translated, which is the most work
             source = doubt = None
             target = translator.target = self.settings["language"]
             fixed = self.corrections.find(msg.text, target)
@@ -838,7 +849,7 @@ class App:
             entry = {"msg": msg, "result": result, "language": source, "target": target, "fixed": bool(fixed), "why": shown}
             if real or voice_chat:
                 self.ui.put(lambda e=entry, show=self.hear_voice if voice_chat else self.read_chat: show(e))
-            if result or not self.settings["only_translated"] and not voice_chat:
+            if result or not self.settings["only_translated"]:
                 self.ui.put(lambda m=msg, r=result, l=source: self.shown(m, r, l))
 
     def menu(self):

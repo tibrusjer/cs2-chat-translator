@@ -7,7 +7,7 @@ from . import __version__, autostart, hotkeys, model, obs, update, voice
 from .history import EDGE, HistoryPage, VoiceList
 from .lang import APP_LANGUAGES, mark, name as language_name, names as language_names, t
 from .style import OverlayPage, StreamLook
-from .widgets import ACCENT, BAD, CARD, FONT, GOOD, ICONS, MUTED, SIDE, TEXT, Card, Fold, Pick, Scroll, apply_theme, dark_title
+from .widgets import ACCENT, BAD, CARD, FONT, GOOD, ICONS, MUTED, SIDE, TEXT, Card, Fold, Pick, PickMany, Scroll, apply_theme, dark_title
 
 PAGES = ((mark("Text"), "\ue8bd"), (mark("Voice"), "\ue720"), (mark("Overlay"), "\ue7f4"), (mark("Stream"), "\ue714"), (mark("Settings"), "\ue713"))  # the last one sits at the bottom
 KEYS = (("mute", mark("Mute the last player"), mark("Hides everyone's messages from whoever wrote the last message on screen. Undo it on the Text page, under Players.")),
@@ -467,6 +467,11 @@ class Window:
             return ["", *sorted({*autostart.open_programs(), *([now] if now else [])})]
         self.discord_program = Pick(side, program, programs, app.set_voice_program, label=lambda exe: exe or t("Find it for me"))
         self.root.tip.add(t("The app finds Discord and Vesktop by itself. If you use something else, open it and choose it here. In a browser, the sound of all its tabs is heard."), self.discord_program)
+        side = c.row(t("Languages to leave out"), " ", t("What is said in these languages is not translated or shown: not here, not in the overlay and not on your stream. Choose as many as you like. Text chat is not changed. "
+                                               "A very short sentence can be taken for another language, and is shown when its language is not clear."), words_width=400)
+        about_hidden = side.master.winfo_children()[0].winfo_children()[1]
+        self.voice_hidden = PickMany(side, app.settings["voice_hidden"], language_names(), app.set_voice_hidden, t("Choose languages"), label=language_name)
+        self.voice_hidden.pack()
         self.voices = VoiceList(page, app)
         models = self.voice_models = Scroll(page)
         c, self.voice_choosing, last = Card(models.inside), False, None
@@ -528,6 +533,7 @@ class Window:
                     "failed": t("Voice chat stopped: {error}", error=v.error)}.get(v.state) or t("Voice chat is off")
             status["text"], dot["foreground"] = line, {"missing": BAD, "failed": BAD, "loading": ACCENT, "": MUTED}.get(v.state, GOOD)
             on.set(app.settings["voice"])
+            about_hidden["text"] = ", ".join(map(language_name, app.settings["voice_hidden"])) or t("None: every language is shown.")
             listens = app.settings["voice_discord"]
             self.discord_program.pack(side="left", padx=(0, round(12 * k))) if listens else self.discord_program.pack_forget()
             about_discord["text"] = t("While CS2 runs.") if not listens else t("Found.") if autostart.discord_pid(app.settings["voice_program"]) else t("Not open right now. It is heard as soon as it is.")

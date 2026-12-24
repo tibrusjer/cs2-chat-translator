@@ -371,6 +371,14 @@ class Translator:
             self.cache.popitem(last=False)
         return result
 
+    def language_of(self, text):
+        """Name of the language of something that was said, also when it needs no translation, or None when it is not clear. It does not use the model."""
+        text = readable(text).strip()
+        if not WORD.search(text):
+            return None
+        code = self.detect(text)[0]
+        return NAMES.get(code) if code else None if self._unrecognised(text) else "English"
+
     def tell(self, text, language):
         """The user knows which language a message is in. That counts for the same message until the app is closed."""
         self.told[text.lower()] = language

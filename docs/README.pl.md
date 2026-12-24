@@ -146,6 +146,8 @@ Zmierzone na czytanych zdaniach z dźwiękiem gry w tle. Prawdziwy czat głosowy
 Modele z kilkoma wersjami mają listę wyboru. Dzięki **Własny model** użyjesz modelu, który już masz: wybierz folder z rozpakowanymi plikami modelu dla sherpa-onnx lub Vosk.
 Czat głosowy może mieć w nakładce osobne pole z własnym miejscem i wyglądem: otwórz stronę nakładki i włącz **Czat głosowy w osobnym polu**.
 
+**Pomijanie języków:** na stronie **Głos** kliknij **Wybierz języki** obok **Pomijane języki** i zaznacz dowolną liczbę, na przykład swój własny. To, co w nich powiedziano, nie jest nigdzie tłumaczone ani pokazywane. Czat tekstowy zostaje bez zmian.
+
 **Discord:** włącz **Słuchaj też Discorda** na stronie **Głos**, aby tłumaczyć też rozmowę na Discordzie, gdy działa CS2. Aplikacja słyszy wszystko, co odtwarza Discord, także oglądany tam stream, ale nie ciebie. Procesor ma więcej pracy, gdy mówią i tu, i tu.
 Aplikacja sama znajduje Discorda i Vesktop. Jeśli używasz czegoś innego, otwórz to i wybierz obok przełącznika.
 

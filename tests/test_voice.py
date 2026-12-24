@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT))
 import cs2trans.app as A
+from cs2trans.heard import callouts
 from cs2trans import voice
 
 class Fake:
@@ -11,6 +12,7 @@ class Fake:
     def __init__(self, *a, **k): self.source = self.doubt = None
     def translate(self, text, spoken=()):
         foreign = "привет" in text.lower(); self.source, self.doubt = ("Russian", ("Russian", "unfamiliar")) if foreign else (None, None); return "hello" if foreign else None
+    def language_of(self, text): return "Russian" if "привет" in text.lower() else "English"
 
 def until(true, s=8):
     end = time.time() + s
@@ -77,6 +79,14 @@ class VoiceTest(unittest.TestCase):
         f.write_text(f"import sys; sys.path.insert(0, {str(ROOT)!r})\nfrom unittest import mock; from cs2trans import voice, gamesound\nvoice.game_pid = lambda: 0; voice.Ears = lambda *a: mock.Mock(add=lambda *s: [('Привет', .1)]); gamesound.GameSound = mock.Mock()\nvoice.listen(5, 'x')\n", "utf-8")
         p = voice.subprocess.Popen([sys.executable, str(f)], stdin=-1, stdout=-1); self.addCleanup(p.kill); self.addCleanup(p.stdin.close); self.addCleanup(p.stdout.close); out = []; threading.Thread(target=lambda: out.extend(p.stdout), daemon=True).start()
         self.assertEqual(p.wait(12), 0); self.assertTrue(until(lambda: len(out) > 5)); self.assertEqual([json.loads(x) for x in out[:2]], [{"state": "loading"}, {"state": "listening"}]); self.assertEqual(json.loads(out[2])["text"], "Привет")
+    def test_callouts(self):
+        """What the models wrote for spoken callouts, and sentences that must stay as they are."""
+        for said, meant in {"Wanna go be?": "Wanna go B?", "Go be. Go be.": "Go B. Go B.", "Gobi, gobi": "Go B, go B", "2 at be": "2 at B", "3 belong.": "3 B long.", "1b short.": "1 B short.", "He is B-side.": "He is B site.", "Smoke be main.": "Smoke B main.",
+                            "Careful, be apps.": "Careful, B apps.", "Fake B. Go a.": "Fake B. Go A.", "A WP mid": "AWP mid", "2 in T-span.": "2 in T spawn.", "Echo round.": "Eco round.", "He's diffusing.": "He's defusing.", "Does two?": "Dust 2?", "chodźmy na be": "Chodźmy na B"}.items():
+            for language in ("English", None): self.assertEqual(callouts(said, language), meant)
+        for said in ("It's going to be fast.", "You have to be careful.", "Don't be long.", "They could be apps.", "He will be main.", "Let it be.", "That's a long way.", "Go away.", "What a sight!", "It does two damage.", "Do you hear an echo?", "It belongs to me.", "Go along with it.", "theory", "bomba at be", "hadi be"):
+            self.assertEqual(callouts(said, "English"), said)
+        self.assertEqual([callouts(*x) for x in (("идём на бэ", "Russian"), ("gehen wir auf be", "German"), ("vamos no bê", "Spanish"), ("hadi be", "Turkish"), ("может быть", "Russian"))], ["Идём на Б", "Gehen wir auf B", "Vamos no B", "hadi be", "может быть"])
     def test_app(self):
         t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); d = Path(t.name); log = d / "console.log"; log.write_text("")
         for p in (mock.patch.multiple(A, SETTINGS_FILE=d / "s.json", UNKNOWN_FILE=d / "u.csv", SHARE_FILE=d / "w.json", Translator=Fake, ASK_AFTER=10**8), mock.patch.object(A.App, "run_tray", lambda s: None), mock.patch.object(A.obs, "installed", lambda: False),
@@ -87,9 +97,15 @@ class VoiceTest(unittest.TestCase):
             while len(a.voices) < n and time.time() < end: a.root.update(); time.sleep(.01)
             a.root.update()
         a.voice.heard("Привет"); go(1); a.voice.heard("hello there"); go(2)
-        self.assertEqual([(e["msg"].name, e["result"]) for e in a.voices], [("Teammate", "hello"), ("Teammate", None)]); self.assertEqual(len(a.overlay.items), 1)  # English speech is not shown
+        self.assertEqual([(e["msg"].name, e["result"]) for e in a.voices], [("Teammate", "hello"), ("Teammate", None)]); self.assertEqual(len(a.overlay.items), 2)  # the whole chat was asked for: English speech too
+        a.settings["only_translated"] = True; a.voice.heard("hello again"); go(3); a.voice.heard("Привет"); go(4); self.assertEqual((len(a.overlay.items), a.voices[2]["why"]), (3, "not shown: nothing to translate")); a.settings["only_translated"] = False; a.voices.pop(); a.voices.pop()
         self.assertEqual((len(a.unknown), a.sharer.waiting, a.players, a.last_shown), (0, [], {}, None))
         self.assertEqual(len(a.history), 0); a.window.go("Voice"); a.root.update(); w = a.window; said = lambda: w.voices.view.get("1.0", "end"); self.assertIn("hello\nПривет", said()); self.assertLess(said().index("hello there"), said().index("Привет")); self.assertTrue(w.voice_models.winfo_manager())
+        # languages to leave out: ticked in a list that stays open, checked before translating
+        p = w.voice_hidden; p.open(); a.root.update(); p.search.set("engl"); self.assertEqual(p.found[0], "English"); p._take(); self.assertIsNotNone(p.win); self.assertIn("\u2713", p.list.get(0)); p.search.set("russian"); p._take(); self.assertEqual(A.load_settings()["voice_hidden"], ["English", "Russian"])
+        p._take(); p.close(); self.assertEqual(a.settings["voice_hidden"], ["English"]); shown = len(a.overlay.items); a.voice.heard("hello there"); a.voice.heard("Привет"); go(3); self.assertEqual((len(a.voices), a.voices[-1]["msg"].text, len(a.overlay.items)), (3, "Привет", shown + 1))
+        p.open(); self.assertEqual(p.options[0], "English"); p._mark(0); p._take(); p.close(); self.assertEqual(a.settings["voice_hidden"], []); a.voices.pop()
+        a.voice.heard("Wanna go be?"); go(3); self.assertEqual(a.voices[-1]["msg"].text, "Wanna go B?"); a.voices.pop()  # callouts are put right first
         # Discord: off until switched on, and named
         self.assertFalse(a.settings["voice_discord"]); w.discord_switch.invoke(); self.assertEqual((a.voice.discord, A.load_settings()["voice_discord"], w.discord_program.winfo_manager()), ("auto", True, "pack")); w.discord_program.open(); self.assertEqual(w.discord_program.options[0], ""); w.discord_program._use("vesktop.exe"); w.discord_program.close(); self.assertEqual((a.voice.discord, A.load_settings()["voice_program"]), ("vesktop.exe", "vesktop.exe")); w.discord_program.chosen(""); w.discord_switch.invoke(); self.assertEqual((a.voice.discord, w.discord_program.winfo_manager()), (None, ""))
         a.voice.heard("Привет там", True); go(3); self.assertEqual((a.voices[-1]["msg"].name, a.last_shown, a.players), ("Discord", None, {})); self.assertIn("Discord   Russian\nhello\nПривет там", said())

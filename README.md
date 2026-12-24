@@ -148,6 +148,8 @@ Measured with read sentences with the sound of the game behind them. Real voice 
 Models with several versions have a drop-down. With **Your own model** you can use one that you already have: choose the folder with the unpacked files of a model for sherpa-onnx or Vosk.
 Voice chat can have its own box in the overlay, with its own place and look: open the **Overlay** page and switch on **Voice chat in its own box**.
 
+**Leave languages out:** on the **Voice** page, click **Choose languages** next to **Languages to leave out** and tick as many as you like, for example your own. What is said in them is not translated or shown anywhere. Text chat stays as it is.
+
 **Discord:** switch on **Also listen to Discord** on the **Voice** page to translate a Discord call too, while CS2 runs. It hears everything Discord plays, also a stream you watch there, but not you. The processor has more to do when people talk in both.
 The app finds Discord and Vesktop by itself. If you use something else, open it and choose it next to the switch.
 

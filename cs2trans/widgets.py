@@ -320,12 +320,15 @@ class Pick(ttk.Button):
         self.win.geometry(f"+{x}+{y}")
         self.field.focus_force()
 
+    def _line(self, value):
+        return self.label(value)
+
     def _fill(self):
         typed = fold(self.search.get().strip())
         found = [o for o in self.options if fold(self.label(o)).startswith(typed)]
         self.found = found + [o for o in self.options if o not in found and (typed in fold(self.label(o)) or typed in fold(o))] if typed else list(self.options)
         self.list.delete(0, "end")
-        self.list.insert("end", *([self.label(o) for o in self.found] or [t("Nothing found")]))
+        self.list.insert("end", *([self._line(o) for o in self.found] or [t("Nothing found")]))
         at = self.found.index(self.variable.get()) if not typed and self.variable.get() in self.found else 0
         self._mark(at)
         self.list.see(max(0, at - 4))
@@ -369,6 +372,30 @@ class Pick(ttk.Button):
             if undo:
                 self._use(self.before)
             self.focus_set()
+
+
+class PickMany(Pick):
+    """The same list for more than one value: a click ticks a value or takes the tick away, and the list stays open. text: what the button says. changed(values) is called after each click."""
+
+    def __init__(self, parent, values, options, changed, text, width=22, label=str):
+        self.values, self.changed, self.text = list(values), changed, text
+        super().__init__(parent, tk.StringVar(parent), lambda: [*self.values, *(o for o in options if o not in self.values)], width=width, label=label)  # the ticked ones first
+
+    def _label(self):
+        self["text"] = self.text + "   ▾"
+
+    def _line(self, value):
+        return ("\u2713  " if value in self.values else "     ") + self.label(value)
+
+    def _take(self):
+        at = self.list.curselection()
+        if self.found and at:
+            i, value = at[0], self.found[at[0]]
+            self.values.remove(value) if value in self.values else self.values.append(value)
+            self.list.delete(i)
+            self.list.insert(i, self._line(value))
+            self._mark(i)
+            self.changed(list(self.values))
 
 
 class Scroll(ttk.Frame):

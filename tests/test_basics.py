@@ -40,6 +40,10 @@ class Translate(unittest.TestCase):
     def test_model(self):
         self.assertIn("cheater", self.t.translate("у вас читер в команде").lower())
         self.assertIn("awp", self.t.translate("скинь авп пожалуйста").lower())
+    def test_language_of(self):
+        """Also of what needs no translation. Not clear: None."""
+        for text, language in (("Go to B, they are rushing!", "English"), ("Nice shot.", "English"), ("Привет, идём на Б.", "Russian"), ("Dziękuję bardzo, chodźmy na B", "Polish"), ("Ich glaube, sie kommen über die Mitte", "German"), ("...", None), ("zxqv brrf", None)):
+            self.assertEqual(self.t.language_of(text), language, text)
     def test_told(self):
         """The user says which language it is: also for a message that was left alone, in Latin letters, and only for that message."""
         t = Translator(); self.assertIsNone(t.translate("ty gde")) if t.detect("ty gde")[0] is None else None
