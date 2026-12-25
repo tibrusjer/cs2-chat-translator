@@ -95,7 +95,7 @@ def apply_theme(root):
     box("Nav.box", SIDE, SIDE, None, [("selected", "#2b2110", None), ("focus", CARD, ACCENT), ("active", CARD, None)])
     s.layout("Nav.TRadiobutton", [("Nav.box", {"sticky": "nsew", "children": [("Radiobutton.padding", {"sticky": "nsew", "children": [("Radiobutton.label", {"sticky": "nsew"})]})]})])
     s.configure("Nav.TRadiobutton", foreground=MUTED, background=SIDE, font=(FONT, 11), padding=(round(52 * k), round(6 * k), round(10 * k), round(25 * k)))
-    s.map("Nav.TRadiobutton", foreground=[("selected", ACCENT), ("active", TEXT)], background=[])
+    s.map("Nav.TRadiobutton", foreground=[("selected", ACCENT), ("active", TEXT), ("focus", TEXT)], background=[])
     # choices next to each other
     for name, back in (("Choice.TRadiobutton", CARD), ("PageChoice.TRadiobutton", BACK)):
         box(name + ".box", back, FIELD, LINE, [("selected", "#2b2110", ACCENT), ("focus", HOVER, ACCENT), ("active", HOVER, LINE)])
@@ -109,18 +109,23 @@ def apply_theme(root):
         x = w - h + gap if on else gap
         return picture(root, w, h, back, [(0, 0, w, h, h / 2, line or track), (1, 1, w - 1, h - 1, h / 2 - 1, track),
                                           (x, gap, x + h - 2 * gap, h - gap, h / 2 - gap, knob or ("#17120a" if on else MUTED))])
-    s.element_create("Switch.knob", "image", switch(False, FIELD, LINE), (("selected", "focus"), switch(True, ACCENT_HOVER, TEXT)), ("selected", switch(True, ACCENT)),
-                     ("focus", switch(False, HOVER, ACCENT)), ("active", switch(False, HOVER, LINE)), sticky="")
+    for prefix, back in (("Switch.", CARD), ("PageSwitch.", BACK)):
+        s.element_create(prefix + "knob", "image", switch(False, FIELD, LINE, back), (("selected", "focus"), switch(True, ACCENT_HOVER, TEXT, back)), ("selected", switch(True, ACCENT, None, back)),
+                         ("focus", switch(False, HOVER, ACCENT, back)), ("active", switch(False, HOVER, LINE, back)), sticky="")
     s.layout("Switch.TCheckbutton", [("Switch.knob", {"sticky": ""})])
     s.configure("Switch.TCheckbutton", background=CARD)
     s.map("Switch.TCheckbutton", background=[])
-    s.layout("PageSwitch.TCheckbutton", [("Switch.knob", {"sticky": ""})])  # on the page itself instead of on a card
+    s.layout("PageSwitch.TCheckbutton", [("PageSwitch.knob", {"sticky": ""})])  # on the page itself instead of on a card
     s.configure("PageSwitch.TCheckbutton", background=BACK)
     s.map("PageSwitch.TCheckbutton", background=[])
     # the switch for everything, at the top of the menu: green on, blue only gathering (user1), amber not ready (user2), red off
     box("Power.box", SIDE, CARD, LINE, [("focus", CARD, ACCENT), ("active", HOVER, LINE)])
     dark = "#17120a"
-    s.element_create("Power.knob", "image", switch(False, BAD, None, CARD, dark), ("user1", switch(True, INFO, None, CARD, dark)), ("user2", switch(True, ACCENT, None, CARD, dark)), ("selected", switch(True, GOOD, None, CARD, dark)), sticky="")
+    s.element_create("Power.knob", "image", switch(False, BAD, None, CARD, dark),
+                     (("user1", "active", "!focus"), switch(True, INFO, None, HOVER, dark)), ("user1", switch(True, INFO, None, CARD, dark)),
+                     (("user2", "active", "!focus"), switch(True, ACCENT, None, HOVER, dark)), ("user2", switch(True, ACCENT, None, CARD, dark)),
+                     (("selected", "active", "!focus"), switch(True, GOOD, None, HOVER, dark)), ("selected", switch(True, GOOD, None, CARD, dark)),
+                     (("active", "!focus"), switch(False, BAD, None, HOVER, dark)), sticky="")
     s.layout("Power.TCheckbutton", [("Power.box", {"sticky": "nsew", "children": [("Checkbutton.padding", {"sticky": "nsew", "children": [("Power.knob", {"side": "right", "sticky": ""}), ("Checkbutton.label", {"side": "left", "sticky": "w"})]})]})])
     s.configure("Power.TCheckbutton", background=CARD, foreground=BAD, font=(FONT, 10, "bold"), padding=(round(12 * k), round(9 * k), round(10 * k), round(9 * k)))
     s.map("Power.TCheckbutton", foreground=[("user1", INFO), ("user2", ACCENT), ("selected", GOOD)], background=[])
@@ -268,6 +273,26 @@ class Fold(Card):
         self.about, self.note = about, tk.Label(self.head, bg=CARD, font=(FONT, 9))
         self.say("")
         self.note.place(relx=1, x=-round(24 * k), rely=0.5, anchor="e")
+        over = None
+
+        def sync():
+            if self.head.winfo_exists():
+                self.head.state(["active"] if over is not None else ["!active"])
+
+        def enter(w):
+            nonlocal over
+            over = w
+            self.head.after_idle(sync)
+
+        def leave(w):
+            nonlocal over
+            if over is w:
+                over = None
+            self.head.after_idle(sync)
+
+        for part in (self.head, self.arrow, self.note):
+            part.bind("<Enter>", lambda _, w=part: enter(w), add="+")
+            part.bind("<Leave>", lambda _, w=part: leave(w), add="+")
         for part in (self.arrow, self.note):
             part.bind("<Button-1>", lambda _: self.clicked())
         self.box, self.rows, self.open = ttk.Frame(outer, style="In.TFrame"), 1, False

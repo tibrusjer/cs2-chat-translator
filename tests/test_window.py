@@ -86,5 +86,21 @@ class WindowTest(unittest.TestCase):
         self.assertTrue(all("UniquePlayerName" not in p[0] and "UniquePlayerName" not in p[2] for p in places))
         dead = ttk.Frame(a.root); a.root.rows.append((dead, "Gone", "", "")); dead.destroy()
         list(w.finder.places()); self.assertNotIn(dead, [r[0] for r in a.root.rows]); a.quit()
+    def test_nav_hover_and_focus_colors(self):
+        from cs2trans.widgets import CARD, SIDE
+        a = A.App(self.log); w = a.window; w.go("Text"); a.root.update()
+        voice_b = w.icons["Voice"].master
+        voice_b.state(["focus"]); voice_b.event_generate("<FocusIn>"); a.root.update()
+        self.assertEqual((w.icons["Voice"]["bg"], w.subs["Voice"]["bg"], w.dots["Voice"]["bg"]), (CARD, CARD, CARD))
+        voice_b.state(["!focus"]); voice_b.event_generate("<FocusOut>"); a.root.update()
+        self.assertEqual((w.icons["Voice"]["bg"], w.subs["Voice"]["bg"], w.dots["Voice"]["bg"]), (SIDE, SIDE, SIDE))
+        stream_b = w.icons["Stream"].master
+        w.subs["Stream"].event_generate("<Enter>"); a.root.update()
+        self.assertTrue(stream_b.instate(["active"]))
+        self.assertEqual((w.icons["Stream"]["bg"], w.subs["Stream"]["bg"], w.dots["Stream"]["bg"]), (CARD, CARD, CARD))
+        stream_b.event_generate("<Enter>"); stream_b.event_generate("<Leave>"); w.subs["Stream"].event_generate("<Enter>"); a.root.update()
+        self.assertTrue(stream_b.instate(["active"])); self.assertEqual(w.subs["Stream"]["bg"], CARD)
+        w.subs["Stream"].event_generate("<Leave>"); a.root.update()
+        self.assertFalse(stream_b.instate(["active"])); self.assertEqual(w.subs["Stream"]["bg"], SIDE); a.quit()
 
 unittest.main()

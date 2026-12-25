@@ -127,7 +127,7 @@ class Window:
                      t("Green: translating. Blue: only gathering data. Orange: not ready yet. Red: off."), self.power)
         self.chosen = tk.StringVar(root)
         self.finder = Finder(self, side)
-        self.icons, self.dots, self.subs = {}, {}, {}
+        self.icons, self.dots, self.subs, self._nav_parts, self._nav_over = {}, {}, {}, {}, None
         for name, icon in PAGES:
             b = ttk.Radiobutton(side, text=t(name), value=name, variable=self.chosen, style="Nav.TRadiobutton", command=lambda n=name: self.go(n))
             b.pack(fill="x", pady=round(2 * k), side="bottom" if name == "Settings" else "top")
@@ -141,8 +141,13 @@ class Window:
                 d = self.dots[name] = tk.Label(b, text="\u25cf", font=(FONT, 9), bg=SIDE)
                 d.place(relx=1, x=-round(12 * k), y=round(17 * k), anchor="e")  # beside the name, so that the words below it have room
                 d.bind("<Button-1>", lambda _, n=name: self.go(n))
-            for event in ("<Enter>", "<Leave>"):
+            parts = (b, i, about, *([d] if name in self.dots else ()))
+            self._nav_parts[name] = parts
+            for event in ("<FocusIn>", "<FocusOut>"):
                 b.bind(event, lambda _: root.after_idle(self._color_icons))
+            for w in parts:
+                w.bind("<Enter>", lambda _, w=w: self._nav_enter(w))
+                w.bind("<Leave>", lambda _, w=w: self._nav_leave(w))
         self.area = ttk.Frame(root, padding=(round(26 * k), round(20 * k), round(14 * k), round(14 * k)))
         self.area.pack(side="left", fill="both", expand=True)
 
@@ -159,11 +164,31 @@ class Window:
         self._parts()
         self.go(page)
 
+    def _nav_enter(self, widget):
+        self._nav_over = widget
+        self.root.after_idle(self._sync_nav)
+
+    def _nav_leave(self, widget):
+        if self._nav_over is widget:
+            self._nav_over = None
+        self.root.after_idle(self._sync_nav)
+
+    def _sync_nav(self):
+        for name, parts in self._nav_parts.items():
+            b = parts[0]
+            if b.winfo_exists():
+                b.state(["active"] if self._nav_over in parts else ["!active"])
+        self._color_icons()
+
     def _color_icons(self):
         for name, i in self.icons.items():
-            chosen, over = name == self.current, i.master.instate(["active"])
-            back = "#2b2110" if chosen else CARD if over else SIDE
-            i.configure(bg=back, fg=ACCENT if chosen else TEXT if over else MUTED)
+            if not i.winfo_exists():
+                continue
+            b = i.master
+            chosen = name == self.current
+            lit = b.instate(["active"]) or b.instate(["focus"])
+            back = "#2b2110" if chosen else CARD if lit else SIDE
+            i.configure(bg=back, fg=ACCENT if chosen else TEXT if lit else MUTED)
             self.subs[name].configure(bg=back)
             if name in self.dots:
                 self.dots[name].configure(bg=back)
