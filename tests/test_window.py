@@ -111,5 +111,29 @@ class WindowTest(unittest.TestCase):
         self.assertTrue(stream_b.instate(["active"])); self.assertEqual(w.subs["Stream"]["bg"], CARD)
         w.subs["Stream"].event_generate("<Leave>"); a.root.update()
         self.assertFalse(stream_b.instate(["active"])); self.assertEqual(w.subs["Stream"]["bg"], SIDE); a.quit()
+    def test_dark_dialog(self):
+        from cs2trans.widgets import BACK
+        a = A.App(self.log); errors = []; a.root.report_callback_exception = lambda *e: errors.append(e); a.root.update(); seen = {}
+        def pick(text=None):
+            win = A.messagebox._current
+            if not win:
+                a.root.after(20, lambda: pick(text)); return
+            try:
+                seen.update(bg=win["bg"], cards=sum(str(f["style"]) == "Card.TFrame" for f in all_of(win, "TFrame")), default=win.default_button["text"])
+                if text is None:
+                    win.event_generate("<Return>")
+                else:
+                    next(b for b in all_of(win, "TButton") if b["text"] == text).invoke()
+            finally:
+                if win.winfo_exists(): win.destroy()
+        msg = "Help?\n\n\u2022 One\n\u2022 Two"
+        a.root.after(20, pick)
+        self.assertFalse(A.messagebox.askyesno("Title", msg, default="no"))
+        self.assertEqual((seen["bg"], seen["cards"], seen["default"]), (BACK, 1, "No"))
+        a.root.after(20, lambda: pick("Yes"))
+        self.assertTrue(A.messagebox.askyesno("Title", msg, default="no"))
+        a.root.after(20, lambda: pick("OK"))
+        self.assertEqual(A.messagebox.showinfo("Info", "Saved."), "ok")
+        self.assertEqual(errors, []); a.quit()
 
 unittest.main()

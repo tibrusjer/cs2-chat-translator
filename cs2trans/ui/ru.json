@@ -115,7 +115,6 @@
   "chosen at start": "задано при запуске",
   "chosen by you": "выбрано вами",
   "Help improve translations?": "Помочь улучшить перевод?",
-  "May the app send phrases it does not understand to the developers, so they can be added in an update?\n\nWhat is sent: {what}\n\nYou can change this at any time.": "Можно ли приложению отправлять разработчикам непонятные фразы, чтобы добавить их в обновлении?\n\nЧто отправляется: {what}\n\nЭто можно изменить в любой момент.",
   "Still running": "Приложение работает",
   "Chat is still being translated. Right-click this icon to quit.": "Чат по-прежнему переводится. Чтобы выйти, щёлкните правой кнопкой по этому значку.",
   "Muted {player}": "Скрыт игрок {player}",
@@ -405,7 +404,10 @@
   "Replaces matched words with *** in text and names (not 100% exhaustive). The app's Text and Voice pages stay unfiltered.": "Заменяет найденные слова на *** в тексте и именах (ловит не всё). Страницы «Текст» и «Голос» не фильтруются.",
   "During a match, press Esc in CS2 first to get a mouse pointer.": "Во время матча сначала нажмите Esc в CS2, чтобы появился курсор.",
   "Voice chat also needs to be enabled on the Voice page.": "Голосовой чат также должен быть включён на странице «Голос».",
-  "Adds a \"CS2 Voice Translation\" source in OBS. Switching off leaves that layer empty.": "Добавляет источник «CS2 Voice Translation» в OBS. При выключении этот слой остаётся пустым."
+  "Adds a \"CS2 Voice Translation\" source in OBS. Switching off leaves that layer empty.": "Добавляет источник «CS2 Voice Translation» в OBS. При выключении этот слой остаётся пустым.",
+  "Yes": "Да",
+  "No": "Нет",
+  "Send phrases the app didn't understand so they can be improved in updates?\n\n• Sent: unknown phrases, translations/corrections, languages, and app version\n• Never sent: player names, personal info, links, or long numbers\n• When: only in the main menu — change anytime in Settings": "Отправлять фразы, которые приложение не поняло, чтобы улучшить их в обновлениях?\n\n• Отправляется: неизвестные фразы, переводы/исправления, языки и версия приложения\n• Не отправляется: имена игроков, личные данные, ссылки и длинные числа\n• Когда: только в главном меню — можно изменить в любой момент в Настройках"
  },
  "languages": {
   "Awadhi": "Авадхи",

@@ -13,9 +13,9 @@ from ctypes import wintypes
 from datetime import datetime
 from pathlib import Path
 from urllib.error import HTTPError
-from tkinter import filedialog, messagebox
+from tkinter import filedialog
 
-from . import __version__, autostart, heard, hotkeys, lang, lists, model, obs, problems, report, rude, said, update, voice
+from . import __version__, autostart, dialogs as messagebox, heard, hotkeys, lang, lists, model, obs, problems, report, rude, said, update, voice
 from .chatwindow import ChatWindow
 from .chatlog import ChatMessage, LogFollower, console_log, find_game, game_from_choice, steam_name
 from .corrections import Corrections, key
@@ -646,8 +646,13 @@ class App:
 
     def ask_share(self):
         self.settings["share_asked"] = True
-        self.set_share(messagebox.askyesno(t("Help improve translations?"), t("May the app send phrases it does not understand to the developers, so they can be "
-                                             "added in an update?\n\nWhat is sent: {what}\n\nYou can change this at any time.", what=t(self.ABOUT_SHARE)), default="no"))
+        self.set_share(messagebox.askyesno(
+            t("Help improve translations?"),
+            t("Send phrases the app didn't understand so they can be improved in updates?\n\n"
+              "\u2022 Sent: unknown phrases, translations/corrections, languages, and app version\n"
+              "\u2022 Never sent: player names, personal info, links, or long numbers\n"
+              "\u2022 When: only in the main menu \u2014 change anytime in Settings"),
+            default="no"))
 
     def set_share(self, on):
         self.settings["share"] = on

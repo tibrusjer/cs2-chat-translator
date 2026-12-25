@@ -115,7 +115,6 @@
   "chosen at start": "başlangıçta seçildi",
   "chosen by you": "sizin seçiminiz",
   "Help improve translations?": "Çevirileri geliştirmeye yardım edilsin mi?",
-  "May the app send phrases it does not understand to the developers, so they can be added in an update?\n\nWhat is sent: {what}\n\nYou can change this at any time.": "Uygulama, anlamadığı ifadeleri bir güncellemede eklenebilmeleri için geliştiricilere gönderebilir mi?\n\nGönderilenler: {what}\n\nBunu istediğiniz zaman değiştirebilirsiniz.",
   "Still running": "Hâlâ çalışıyor",
   "Chat is still being translated. Right-click this icon to quit.": "Sohbet çevrilmeye devam ediyor. Çıkmak için bu simgeye sağ tıklayın.",
   "Muted {player}": "{player} susturuldu",
@@ -405,7 +404,10 @@
   "Replaces matched words with *** in text and names (not 100% exhaustive). The app's Text and Voice pages stay unfiltered.": "Eşleşen sözcükleri metin ve adlarda *** ile değiştirir (her şeyi yakalamaz). Metin ve Ses sayfaları filtresiz kalır.",
   "During a match, press Esc in CS2 first to get a mouse pointer.": "Maç sırasında fare imlecini görmek için önce CS2'de Esc'ye basın.",
   "Voice chat also needs to be enabled on the Voice page.": "Sesli sohbetin Ses sayfasında da açık olması gerekir.",
-  "Adds a \"CS2 Voice Translation\" source in OBS. Switching off leaves that layer empty.": "OBS'ye \"CS2 Voice Translation\" kaynağını ekler. Kapatılınca bu katman boş kalır."
+  "Adds a \"CS2 Voice Translation\" source in OBS. Switching off leaves that layer empty.": "OBS'ye \"CS2 Voice Translation\" kaynağını ekler. Kapatılınca bu katman boş kalır.",
+  "Yes": "Evet",
+  "No": "Hayır",
+  "Send phrases the app didn't understand so they can be improved in updates?\n\n• Sent: unknown phrases, translations/corrections, languages, and app version\n• Never sent: player names, personal info, links, or long numbers\n• When: only in the main menu — change anytime in Settings": "Güncellemelerde iyileştirilebilmesi için uygulamanın anlamadığı ifadeler gönderilsin mi?\n\n• Gönderilen: bilinmeyen ifadeler, çeviriler/düzeltmeler, diller ve uygulama sürümü\n• Gönderilmeyen: oyuncu adları, kişisel bilgiler, bağlantılar veya uzun sayılar\n• Ne zaman: yalnızca ana menüde — Ayarlar'dan istediğiniz zaman değiştirebilirsiniz"
  },
  "languages": {
   "Acehnese (Arabic)": "Açece (Arap)",

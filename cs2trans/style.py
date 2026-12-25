@@ -1,8 +1,9 @@
 """How chat looks: the style settings, drawing a message with them, and the controls for it."""
 import re
 import tkinter as tk
-from tkinter import font as tkfont, messagebox, ttk
+from tkinter import font as tkfont, ttk
 
+from . import dialogs as messagebox
 from .chatlog import ChatMessage
 from .lang import code, mark, name as language_name, t
 from .preview import ColorPicker, LiveView

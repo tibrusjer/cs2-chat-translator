@@ -115,7 +115,6 @@
   "chosen at start": "wybrano przy starcie",
   "chosen by you": "wybrano przez ciebie",
   "Help improve translations?": "Pomóc ulepszać tłumaczenia?",
-  "May the app send phrases it does not understand to the developers, so they can be added in an update?\n\nWhat is sent: {what}\n\nYou can change this at any time.": "Czy aplikacja może wysyłać twórcom zwroty, których nie rozumie, aby można je było dodać w aktualizacji?\n\nCo jest wysyłane: {what}\n\nMożesz to zmienić w każdej chwili.",
   "Still running": "Nadal działa",
   "Chat is still being translated. Right-click this icon to quit.": "Czat jest nadal tłumaczony. Aby zakończyć, kliknij tę ikonę prawym przyciskiem.",
   "Muted {player}": "Wyciszono: {player}",
@@ -405,7 +404,10 @@
   "Replaces matched words with *** in text and names (not 100% exhaustive). The app's Text and Voice pages stay unfiltered.": "Zastępuje rozpoznane słowa znakami *** w tekście i nazwach (nie wyłapie wszystkiego). Strony Tekst i Głos zostają bez filtra.",
   "During a match, press Esc in CS2 first to get a mouse pointer.": "Podczas meczu naciśnij najpierw Esc w CS2, aby pojawił się kursor.",
   "Voice chat also needs to be enabled on the Voice page.": "Czat głosowy musi być też włączony na stronie Głos.",
-  "Adds a \"CS2 Voice Translation\" source in OBS. Switching off leaves that layer empty.": "Dodaje źródło „CS2 Voice Translation” w OBS. Po wyłączeniu warstwa zostaje pusta."
+  "Adds a \"CS2 Voice Translation\" source in OBS. Switching off leaves that layer empty.": "Dodaje źródło „CS2 Voice Translation” w OBS. Po wyłączeniu warstwa zostaje pusta.",
+  "Yes": "Tak",
+  "No": "Nie",
+  "Send phrases the app didn't understand so they can be improved in updates?\n\n• Sent: unknown phrases, translations/corrections, languages, and app version\n• Never sent: player names, personal info, links, or long numbers\n• When: only in the main menu — change anytime in Settings": "Wysyłać nierozpoznane frazy, aby można je było poprawić w aktualizacjach?\n\n• Wysyłane: nieznane frazy, tłumaczenia/poprawki, języki i wersja aplikacji\n• Nigdy nie wysyłane: nazwy graczy, dane osobowe, linki ani długie liczby\n• Kiedy: tylko w menu głównym — możesz to zmienić w Ustawieniach"
  },
  "languages": {
   "Acehnese (Arabic)": "Aceh (arabski)",

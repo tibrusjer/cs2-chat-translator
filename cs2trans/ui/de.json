@@ -115,7 +115,6 @@
   "chosen at start": "beim Start gewählt",
   "chosen by you": "von dir gewählt",
   "Help improve translations?": "Beim Verbessern der Übersetzungen helfen?",
-  "May the app send phrases it does not understand to the developers, so they can be added in an update?\n\nWhat is sent: {what}\n\nYou can change this at any time.": "Darf die App Ausdrücke, die sie nicht versteht, an die Entwickler senden, damit sie mit einem Update dazukommen?\n\nWas gesendet wird: {what}\n\nDu kannst das jederzeit ändern.",
   "Still running": "Läuft weiter",
   "Chat is still being translated. Right-click this icon to quit.": "Der Chat wird weiter übersetzt. Zum Beenden mit rechts auf dieses Symbol klicken.",
   "Muted {player}": "{player} stummgeschaltet",
@@ -405,7 +404,10 @@
   "Replaces matched words with *** in text and names (not 100% exhaustive). The app's Text and Voice pages stay unfiltered.": "Ersetzt erkannte Wörter in Text und Namen durch *** (erfasst nicht alles). Die Seiten Text und Voice bleiben ungefiltert.",
   "During a match, press Esc in CS2 first to get a mouse pointer.": "Drücke im Match zuerst Esc in CS2, um einen Mauszeiger zu bekommen.",
   "Voice chat also needs to be enabled on the Voice page.": "Sprachchat muss zusätzlich auf der Seite Voice eingeschaltet sein.",
-  "Adds a \"CS2 Voice Translation\" source in OBS. Switching off leaves that layer empty.": "Fügt in OBS die Quelle „CS2 Voice Translation“ hinzu. Beim Ausschalten bleibt die Ebene leer."
+  "Adds a \"CS2 Voice Translation\" source in OBS. Switching off leaves that layer empty.": "Fügt in OBS die Quelle „CS2 Voice Translation“ hinzu. Beim Ausschalten bleibt die Ebene leer.",
+  "Yes": "Ja",
+  "No": "Nein",
+  "Send phrases the app didn't understand so they can be improved in updates?\n\n• Sent: unknown phrases, translations/corrections, languages, and app version\n• Never sent: player names, personal info, links, or long numbers\n• When: only in the main menu — change anytime in Settings": "Unbekannte Phrasen senden, damit sie in Updates verbessert werden können?\n\n• Gesendet: unbekannte Phrasen, Übersetzungen/Korrekturen, Sprachen und App-Version\n• Nie gesendet: Spielernamen, persönliche Daten, Links oder lange Zahlen\n• Wann: nur im Hauptmenü — jederzeit in den Einstellungen änderbar"
  },
  "languages": {
   "Acehnese (Arabic)": "Aceh (Arabisch)",
