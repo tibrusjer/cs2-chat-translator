@@ -2,11 +2,12 @@
 import json, re, sys, tempfile, time, unittest
 from pathlib import Path
 from unittest import mock
+from PySide6.QtWidgets import QPushButton
 ROOT = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT))
 import cs2trans.app as A
 from cs2trans import lang, said
-from cs2trans.reply import QUICK, Phrasebook
-from cs2trans.translator import SLANG_DIR, RussianSlang, Slang, Translator, in_english
+from cs2trans.reply import QUICK
+from cs2trans.translator import SLANG_DIR, RussianSlang, Slang, Translator
 
 class StartTest(unittest.TestCase):
     def setUp(self):
@@ -18,52 +19,56 @@ class StartTest(unittest.TestCase):
     def test_chat_language(self):
         for own, chat, answer in (("ru", "Russian", "English"), ("de", "German", "Russian"), ("en", "English", "Russian")):
             with mock.patch.object(lang, "windows", lambda: own): s = A.load_settings(); self.assertEqual((s["language"], s["reply_language"], s["guide_done"]), (chat, answer, False))
-        (self.d / "s.json").write_text('{"language": "English"}')  # from an earlier version: nothing changes
+        (self.d / "s.json").write_text('{"language": "English"}')
         with mock.patch.object(lang, "windows", lambda: "ru"): s = A.load_settings(); self.assertEqual((s["language"], s["guide_done"], s["quick"]), ("English", True, None))
         (self.d / "s.json").write_text('{"quick": "x"}'); self.assertIsNone(A.load_settings()["quick"]); (self.d / "s.json").write_text(json.dumps({"quick": ["a"] * 20})); self.assertEqual(len(A.load_settings()["quick"]), 8)
     def test_settings_file(self):
-        """Made by the app at the first start, and left alone by later ones."""
         a = A.App(self.log); a.quit(); f = self.d / "s.json"; self.assertFalse(json.loads(f.read_text("utf-8"))["guide_done"])
         f.write_text('{"seconds": 17, "from_a_later_version": 1}'); before = f.read_bytes(); a = A.App(self.log); self.assertEqual(a.settings["seconds"], 17); self.assertEqual(f.read_bytes(), before); a.quit()
     def test_guide(self):
-        a = A.App(self.log); w = a.window; errors = []; a.root.report_callback_exception = lambda *e: errors.append(e); a.root.update(); self.assertEqual(w.current, "Guide")
-        self.assertTrue(w.guide_log.winfo_manager()); self.assertEqual(str(w.guide_test["state"]), "disabled")
-        a.model_is("missing"); self.assertTrue(w.guide_model.winfo_manager()); a.model_is("downloading", "5%"); self.assertEqual(w.guide_model["text"], "Stop"); a.model_is(""); self.assertFalse(w.guide_model.winfo_manager())
-        self.log.write_text(""); a.look_for_log(a.follower.path); self.assertFalse(w.guide_log.winfo_manager()); a.say("Ready - waiting for chat"); self.assertEqual(str(w.guide_test["state"]), "normal")
-        p = w.guide_language; p.open(); a.root.update(); p.search.set("germ"); p._take(); self.assertEqual(a.settings["language"], "German"); w.guide_test.invoke(); self.assertEqual(a.incoming.qsize(), 2)
+        a = A.App(self.log); w = a.window; errors = []
+        old_hook = sys.excepthook; sys.excepthook = lambda *e: errors.append(e); self.addCleanup(setattr, sys, "excepthook", old_hook)
+        a.root.update(); self.assertEqual(w.current, "Guide")
+        self.assertFalse(w.guide_log.isHidden()); self.assertFalse(w.guide_test.isEnabled())
+        a.model_is("missing"); self.assertFalse(w.guide_model.isHidden()); a.model_is("downloading", "5%"); self.assertEqual(w.guide_model.text(), "Stop"); a.model_is(""); self.assertTrue(w.guide_model.isHidden())
+        self.log.write_text(""); a.look_for_log(a.follower.path); self.assertTrue(w.guide_log.isHidden()); a.say("Ready - waiting for chat"); self.assertTrue(w.guide_test.isEnabled())
+        p = w.guide_language; p.open(); a.root.update(); p.search.set("germ"); p._take(); self.assertEqual(a.settings["language"], "German"); w.guide_test.click(); self.assertEqual(a.incoming.qsize(), 2)
         asked = []; a.ask_share = lambda: asked.append(1); a.sharer.url = "http://127.0.0.1:9"; a.ask_share_once(); self.assertEqual(asked, [1]); a.settings["share_asked"] = True; a.ask_share_once(); self.assertEqual(asked, [1])
-        w.guide_finish.invoke(); self.assertEqual(w.current, "Text"); self.assertTrue(json.loads((self.d / "s.json").read_text("utf-8"))["guide_done"]); self.assertIn("German", w.language["text"])
+        w.guide_finish.click(); self.assertEqual(w.current, "Text"); self.assertTrue(json.loads((self.d / "s.json").read_text("utf-8"))["guide_done"]); self.assertIn("German", w.language.text())
         a.set("language", "Russian"); self.assertEqual(a.settings["reply_language"], "English"); a.set("language", "English"); self.assertEqual(a.settings["reply_language"], "Russian")
-        w.go("Guide"); a.set("language", "Polish"); w.go("Text"); self.assertIn("Polish", w.language["text"]); a.root.update(); self.assertEqual(errors, []); a.quit()
+        w.go("Guide"); a.set("language", "Polish"); w.go("Text"); self.assertIn("Polish", w.language.text()); a.root.update(); self.assertEqual(errors, []); a.quit()
         b = A.App(self.log); self.assertEqual(b.window.current, "Text"); b.quit()
     def test_guide_sets_up_everything(self):
         with mock.patch.object(A, "steam_name", lambda: "Steamy"), mock.patch.object(A.App, "set_autostart", lambda s, on: on):
-            a = A.App(self.log); w = a.window; a.root.update(); self.assertEqual(w.guide_name.get(), "Steamy"); opened = []
-            with mock.patch("cs2trans.window.os.startfile", opened.append): w.guide_log.invoke()
-            self.assertEqual((opened, a.root.clipboard_get()), (["steam://gameproperties/730"], "-condebug")); w.guide_move.invoke(); self.assertTrue(a.overlay.moving); w.guide_move.invoke(); self.assertTrue(a.overlay.moving); a.overlay.toggle_move(); a.quit()
+            a = A.App(self.log); w = a.window; a.root.update(); self.assertEqual(w.guide_name.text(), "Steamy"); opened = []
+            with mock.patch("cs2trans.window.os.startfile", opened.append): w.guide_log.click()
+            self.assertEqual((opened, A.clipboard_get()), (["steam://gameproperties/730"], "-condebug"))
+            w.guide_move.click(); self.assertTrue(a.overlay.moving); w.guide_move.click(); self.assertTrue(a.overlay.moving); a.overlay.toggle_move(); a.quit()
     def test_tray_switches(self):
-        """What the menu next to the clock shows and does. It never leads into a question behind the game: the window opens first."""
         from cs2trans.tray import look
         ticks, usable = 8, 1; there = []; asked = []
         with mock.patch.object(A.voice, "missing", lambda name: [] if name in there else [1]), mock.patch("cs2trans.share.share_url", lambda: "http://127.0.0.1:9"), mock.patch.object(A.messagebox, "askyesno", lambda *x, **k: asked.append(a.root.state()) or True):
-            a = A.App(self.log); a.voice.set = lambda *x: None; a.settings["guide_done"] = True; m = {i[0]: i for i in a.menu() if i}; a.root.update(); self.assertEqual([i and i[0] for i in a.menu()], ["Open", "Reply\u2026", None, "Switched on", "Show the overlay", "Translate voice chat", "Only gather data", None, "Quit"])
+            a = A.App(self.log); a.voice.set = lambda *x: None; a.settings["guide_done"] = True; m = {i[0]: i for i in a.menu() if i}; a.root.update()
+            self.assertEqual([i and i[0] for i in a.menu()], ["Open", "Reply\u2026", None, "Switched on", "Show the overlay", "Translate voice chat", "Only gather data", None, "Quit"])
             state = lambda: tuple(look(m[n]) for n in ("Show the overlay", "Translate voice chat", "Only gather data")); self.assertEqual((look(None), look(m["Quit"]), state()), (0x800, 0, (ticks, 0, 0)))
             def click(n):
                 m[n][1](); end = time.time() + .1
                 while time.time() < end: a.root.update()
             click("Show the overlay"); self.assertEqual(state(), (0, 0, 0)); click("Show the overlay"); self.assertEqual(state(), (ticks, 0, 0))
-            a.root.withdraw(); click("Translate voice chat"); self.assertEqual((a.settings["voice"], a.window.current, a.root.state()), (False, "Voice", "normal"))  # nothing downloaded yet
+            a.root.withdraw(); click("Translate voice chat"); self.assertEqual((a.settings["voice"], a.window.current, a.root.state()), (False, "Voice", "normal"))
             there.append(a.settings["voice_model"]); a.root.withdraw(); click("Translate voice chat"); self.assertEqual((state(), asked), ((ticks, ticks, 0), ["normal"])); click("Translate voice chat"); a.root.withdraw(); click("Translate voice chat"); self.assertEqual((state()[1], len(asked), a.root.state()), (ticks, 1, "withdrawn"))
             click("Only gather data"); self.assertEqual((state(), len(asked), a.settings["train"]), ((usable, ticks, ticks), 2, True)); a.root.withdraw(); click("Only gather data"); click("Only gather data"); self.assertEqual((state()[2], len(asked), a.root.state()), (ticks, 2, "withdrawn"))
             on = lambda: look(m["Switched on"]); self.assertEqual(on(), ticks); click("Switched on"); self.assertEqual((on(), state()[0], state()[2], A.load_settings()["on"]), (0, usable, 0, False)); click("Only gather data"); self.assertEqual((on(), state()[2]), (ticks, ticks)); a.quit()
     def test_quick_replies(self):
         a = A.App(self.log); w = a.window; r = a.reply; sent = []; r.send = lambda *x: sent.append(x)
-        self.assertEqual(a.quick(), QUICK); r.open(); a.root.update(); self.assertEqual([b["text"][:2] for b in r.ready.winfo_children()], [f"F{n}" for n in range(1, 9)]); r.entry.focus_force(); a.root.update()
+        self.assertEqual(a.quick(), QUICK); r.open(); a.root.update()
+        btns = r.ready.findChildren(QPushButton)
+        self.assertEqual([b.text()[:2] for b in btns], [f"F{n}" for n in range(1, 9)])
         r._quick(0); self.assertEqual(sent[-1][0], "nice try"); r.done("x"); self.assertEqual(r.win.state(), "withdrawn")
-        w.go("Settings"); self.assertFalse(w.reset_quick.winfo_manager()); w.quick[1].set("hold B, I flank"); self.assertEqual(a.settings["quick"][:2], ["nice try", "hold B, I flank"]); self.assertTrue(w.reset_quick.winfo_manager())
+        w.go("Settings"); self.assertTrue(w.reset_quick.isHidden()); w.quick[1].set("hold B, I flank"); self.assertEqual(a.settings["quick"][:2], ["nice try", "hold B, I flank"]); self.assertFalse(w.reset_quick.isHidden())
         for v in w.quick[2:]: v.set("")
-        r.open(); a.root.update(); self.assertEqual(len(r.ready.winfo_children()), 2); before = len(sent); r._quick(5); self.assertEqual(len(sent), before); r._quick(1); self.assertEqual(sent[-1][0], "hold B, I flank"); r.close()
-        w.reset_quick.invoke(); self.assertEqual((a.settings["quick"], w.quick[1].get()), (None, "well played"))
+        r.open(); a.root.update(); self.assertEqual(len(r.ready.findChildren(QPushButton)), 2); before = len(sent); r._quick(5); self.assertEqual(len(sent), before); r._quick(1); self.assertEqual(sent[-1][0], "hold B, I flank"); r.close()
+        w.reset_quick.click(); self.assertEqual((a.settings["quick"], w.quick[1].get()), (None, "well played"))
         a.set("language", "Russian"); w.sync(); self.assertEqual(w.quick[0].get(), "хорошая попытка"); self.assertIsNone(a.settings["quick"]); self.assertEqual(a.quick()[4], "раш Б"); a.quit()
         for book in said.load().values(): self.assertTrue(all(book.say("rush {p}" if q == "rush B" else q, {"p": "B"}) for q in QUICK))
 

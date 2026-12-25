@@ -7,21 +7,21 @@ import queue
 import re
 import threading
 import time
-import tkinter as tk
 from collections import deque
 from ctypes import wintypes
 from datetime import datetime
 from pathlib import Path
 from urllib.error import HTTPError
-from tkinter import filedialog
 
-from . import __version__, autostart, dialogs as messagebox, heard, hotkeys, lang, lists, model, obs, problems, report, rude, said, update, voice
+from PySide6.QtCore import QObject, Qt, Signal
+
+from . import __version__, autostart, dialogs as filedialog, dialogs as messagebox, heard, hotkeys, lang, lists, model, obs, problems, report, rude, said, update, voice
 from .chatwindow import ChatWindow
 from .chatlog import ChatMessage, LogFollower, console_log, find_game, game_from_choice, steam_name
 from .corrections import Corrections, key
 from .lang import mark, name as language_name, t
 from .languages import LANGUAGES
-from .overlay import Overlay, VoiceSettings, only_gathering, place, silent
+from .overlay import Overlay, VoiceSettings, only_gathering, place, silent, from_pixels, screen_pixels
 from .paths import DATA, INSTALLED, NAME, ROOT
 from .reply import QUICK, ReplyWindow
 from .share import Sharer, safe_to_share
@@ -30,6 +30,7 @@ from .translator import Translator
 from .tray import Tray, show_running_app
 from .unknown import MARKED, UnknownLog
 from .voice import Voice
+from .widgets import RootWindow, Var, clipboard_get, clipboard_set
 from .window import Window
 
 SETTINGS_FILE = DATA / "settings.json"
@@ -41,7 +42,7 @@ MISHEARD_FILE = "my_voice_corrections.json"
 DEFAULTS = {"on": True, "language": "English", "app_language": "", "quick": None, "guide_done": False, "seconds": 14, "max_lines": 7, "style": {}, "obs_same": True, "obs_custom": False, "obs_style": {}, "obs_text": True, "obs_voice": True, "obs_split": False, "obs_filter": "", "filter": "", "auto_mute": 0, "obs_voice_style": {},
             "only_translated": True, "log_unknown": True, "check_updates": True, "update_lists": True, "share": False, "share_asked": False, "train": False, "gather_only": False, "gather_voice": False, "ignore_name": "", "show_own": True, "game_folder": "", "muted": [],
             "reply_language": "Russian", "to_tray": False, "tray_explained": False, "hotkeys": {}, "x": 20, "right": 0, "bottom": 0, "top": 0, "grow_down": False, "voice": False, "voice_agreed": False, "voice_model": "parakeet", "voice_folder": "", "voice_apart": False, "voice_style": {}, "voice_place": {},
-            "voice_discord": False, "voice_program": "", "voice_hidden": [], "retry": False, "chat_window": False, "chat_place": ""}
+            "voice_discord": False, "voice_program": "", "voice_hidden": [], "retry": False, "chat_window": False, "chat_place": "", "places_scaled": False}
 
 
 def load_settings():
@@ -109,11 +110,33 @@ class Reheard(Retry):
     """A line of the Voice page that was misheard, and what was really said (in place of the language)."""
 
 
+class _UiBridge(QObject):
+    """Wakes Qt's main thread instantly whenever a worker thread calls self.ui.put(...)."""
+
+    wake = Signal()
+
+
+class _UiQueue(queue.Queue):
+    def __init__(self, bridge):
+        super().__init__()
+        self._bridge = bridge
+
+    def put(self, item, block=True, timeout=None):
+        super().put(item, block, timeout)
+        self._bridge.wake.emit()
+
+
 class App:
     def __init__(self, log_path=None, with_game=False):
         self.settings = load_settings()
         lang.use(self.settings["app_language"])
-        self.incoming, self.replies, self.ui = queue.Queue(), queue.Queue(), queue.Queue()
+        self.root = RootWindow()
+        if not self.settings["places_scaled"]:
+            from_pixels(self.settings)
+            self.settings["places_scaled"] = True
+        self._ui_bridge = _UiBridge(self.root)
+        self._ui_bridge.wake.connect(self._drain_ui, Qt.ConnectionType.QueuedConnection)
+        self.incoming, self.replies, self.ui = queue.Queue(), queue.Queue(), _UiQueue(self._ui_bridge)
         self.fixed_log = log_path
         self.follower = None
         self.tray = self.new_version = None
@@ -138,30 +161,27 @@ class App:
         self.history, self.heard_count = deque(maxlen=200), 0  # this session's chat; never saved
         self.voices = deque(maxlen=200)  # and what was said
 
-        self.root = tk.Tk()
-        self.root.withdraw()  # until it is finished
-        self.root.title(f"CS2 Chat Translator {__version__}")
-        self.root.iconbitmap(default=str(ROOT / "cs2trans" / "icon.ico"))
+        self.root.setWindowTitle(f"CS2 Chat Translator {__version__}")
         self.window = Window(self)
-        self.root.protocol("WM_DELETE_WINDOW", self.close)
+        self.root.set_close_handler(self.close)
         if not self.settings["bottom"]:
-            self.settings["bottom"] = int(self.root.winfo_screenheight() * 0.6)
+            self.settings["bottom"] = place(self.root, False)["bottom"]
         if not SETTINGS_FILE.exists():  # never part of a release, so an update cannot replace it
             self.save()
         self.overlay, self.voice_overlay = Overlay(self.root, self.settings, self.save), None
         if self.settings["voice_apart"]:
             self.set_voice_apart(True)
         self.reply = ReplyWindow(self.root, lambda text, language: (self.replies.put((text, language)), self.incoming.put(None)), lambda: self.last_language, self.settings, self.quick)
-        self.feed = obs.Feed(self.settings, self.root.winfo_screenheight())
+        self.feed = obs.Feed(self.settings, screen_pixels())
         try:
             obs.refresh()
         except OSError:
             pass  # OBS is using it; next time
         self.feed.clear()
         self.voice = Voice(lambda text, discord=False: self.incoming.put(VoiceMessage("", "VOICE", "Discord" if discord else t("Teammate"), False, text)), lambda: self.ui.put(self.window.sync))
-        self.status, self.log_status = tk.StringVar(), tk.StringVar()
+        self.status, self.log_status = Var(""), Var("")
         self.say(mark("Loading the translation model…"))
-        self.status.trace_add("write", lambda *_: self.window.sync())
+        self.status.on_change(lambda *_: self.window.sync())
         self.follow()
         if not with_game:
             self.show()
@@ -177,7 +197,6 @@ class App:
         self.chat = None
         if self.settings["chat_window"]:
             self.set_chat_window(True)
-        self.root.after(100, self.pump)
         self.root.after(3000, self.look_for_update)
         self.root.after(20000, self.look_for_slang)
         threading.Thread(target=update.clean_up, daemon=True).start()
@@ -863,8 +882,7 @@ class App:
         """Opens a filled-in issue on GitHub. The user reads it and submits it there."""
         count, text, link = report.make(self.unknown.snapshot(), self.settings["language"], self.known_players())
         if count:
-            self.root.clipboard_clear()
-            self.root.clipboard_append(text)
+            clipboard_set(text)
             os.startfile(link)
         return count
 
@@ -992,7 +1010,7 @@ class App:
         if voice:
             self.incoming.put(TestMessage("", "VOICE", t("Teammate"), False, "идём на б быстро" if russian else "chodźmy na B, szybko"))
 
-    # ---- threads: only talk to tkinter through self.ui ----
+    # ---- threads: only talk to Qt through self.ui ----
     def work(self):
         translator = self.load_model()
         spoken = {}  # player: the last three languages they were seen to write, while the app runs
@@ -1133,15 +1151,14 @@ class App:
                          self.keys_set)
         self.tray.run()
 
-    def pump(self):
+    def _drain_ui(self):
         try:
             while not self.closing:
                 self.ui.get_nowait()()
         except queue.Empty:
             pass
-        if self.closing:
-            return
-        self.root.after(100, self.pump)
+
+    pump = _drain_ui
 
     def wanted_keys(self):
         do = {"mute": self.mute_last, "reply": self.reply.open, "overlay": self.toggle_overlay, "move": self.overlay.toggle_move, "panic": self.hide_stream}
@@ -1206,7 +1223,6 @@ def main():
             ctypes.windll.user32.MessageBoxW(None, t("CS2 Chat Translator is already running."), "CS2 Chat Translator", 0x40)
         return
     problems.watch(DATA / "problems.json")
-    ctypes.windll.shcore.SetProcessDpiAwareness(1)
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("CS2ChatTranslator")  # own taskbar icon, not Python's
     k32.GetCurrentProcess.restype = wintypes.HANDLE
     k32.SetPriorityClass.argtypes = [wintypes.HANDLE, wintypes.DWORD]

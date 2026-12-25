@@ -399,7 +399,6 @@
   "Sends misunderstood chat phrases in the main menu without names. Click \"What is sent?\" for details.": "Отправляет непонятые фразы чата в главном меню без имён. Подробности — по кнопке «Что отправляется?».",
   "Sends anonymised game chat and voice transcripts in the main menu. Click \"What is sent?\" for details.": "Отправляет обезличенный игровой чат и расшифровки голоса в главном меню. Подробности — по кнопке «Что отправляется?».",
   "Type to search, or use arrow keys to preview fonts live.": "Введите название для поиска или листайте стрелками для предпросмотра.",
-  "Stops at 30 because the text fades with the background.": "Ограничено значением 30, так как текст тускнеет вместе с фоном.",
   "Blue for CT, yellow for T, and grey for all-chat (CS2 doesn't log teams there).": "Синий для CT, жёлтый для T и серый для общего чата (CS2 не записывает там команду).",
   "Replaces matched words with *** in text and names (not 100% exhaustive). The app's Text and Voice pages stay unfiltered.": "Заменяет найденные слова на *** в тексте и именах (ловит не всё). Страницы «Текст» и «Голос» не фильтруются.",
   "During a match, press Esc in CS2 first to get a mouse pointer.": "Во время матча сначала нажмите Esc в CS2, чтобы появился курсор.",

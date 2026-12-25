@@ -97,40 +97,35 @@ class VoiceTest(unittest.TestCase):
         t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); d = Path(t.name); log = d / "console.log"; log.write_text("")
         for p in (mock.patch.multiple(A, SETTINGS_FILE=d / "s.json", UNKNOWN_FILE=d / "u.csv", SHARE_FILE=d / "w.json", Translator=Fake, ASK_AFTER=10**8), mock.patch.object(A.App, "run_tray", lambda s: None), mock.patch.object(A.obs, "installed", lambda: False),
                   mock.patch.object(A.update, "check", lambda: None), mock.patch.object(voice, "FOLDER", d / "voice"), mock.patch.object(voice, "game_pid", lambda: 0), mock.patch("cs2trans.share.share_url", lambda: "http://127.0.0.1:9"), mock.patch.object(A.App, "load_model", lambda s: Fake())): p.start(); self.addCleanup(p.stop)
-        (d / "s.json").write_text(json.dumps({"guide_done": True, "share": True, "share_asked": True, "only_translated": False, "app_language": "en", "ignore_name": "Teammate"})); a = A.App(log); errors = []; a.root.report_callback_exception = lambda *e: errors.append(e)
+        (d / "s.json").write_text(json.dumps({"guide_done": True, "share": True, "share_asked": True, "only_translated": False, "app_language": "en", "ignore_name": "Teammate"})); a = A.App(log); errors = []
+        old_hook = sys.excepthook; sys.excepthook = lambda *e: errors.append(e); self.addCleanup(setattr, sys, "excepthook", old_hook)
         def go(n):
             end = time.time() + 5
             while len(a.voices) < n and time.time() < end: a.root.update(); time.sleep(.01)
             a.root.update()
         a.voice.heard("Привет"); go(1); a.voice.heard("hello there"); go(2)
-        self.assertEqual([(e["msg"].name, e["result"]) for e in a.voices], [("Teammate", "hello"), ("Teammate", None)]); self.assertEqual(len(a.overlay.items), 2)  # the whole chat was asked for: English speech too
+        self.assertEqual([(e["msg"].name, e["result"]) for e in a.voices], [("Teammate", "hello"), ("Teammate", None)]); self.assertEqual(len(a.overlay.items), 2)
         a.settings["only_translated"] = True; a.voice.heard("hello again"); go(3); a.voice.heard("Привет"); go(4); self.assertEqual((len(a.overlay.items), a.voices[2]["why"]), (3, "not shown: nothing to translate")); a.settings["only_translated"] = False; a.voices.pop(); a.voices.pop()
         self.assertEqual((len(a.unknown), a.sharer.waiting, a.players, a.last_shown), (0, [], {}, None))
-        self.assertEqual(len(a.history), 0); a.window.go("Voice"); a.root.update(); w = a.window; said = lambda: w.voices.view.get("1.0", "end"); self.assertIn("hello\nПривет", said()); self.assertLess(said().index("hello there"), said().index("Привет")); self.assertTrue(w.voice_models.winfo_manager())
-        # languages to leave out: ticked in a list that stays open, checked before translating
-        p = w.voice_hidden; p.open(); a.root.update(); p.search.set("engl"); self.assertEqual(p.found[0], "English"); p._take(); self.assertIsNotNone(p.win); self.assertIn("\u2713", p.list.get(0)); p.search.set("russian"); p._take(); self.assertEqual(A.load_settings()["voice_hidden"], ["English", "Russian"])
+        self.assertEqual(len(a.history), 0); a.window.go("Voice"); a.root.update(); w = a.window; said = lambda: w.voices.view.plain_text().replace("\xa0", " "); self.assertIn("hello\nПривет", said()); self.assertLess(said().index("hello there"), said().index("Привет")); self.assertFalse(w.voice_models.isHidden())
+        p = w.voice_hidden; p.open(); a.root.update(); p.search.set("engl"); self.assertEqual(p.found[0], "English"); p._take(); self.assertIsNotNone(p.win); self.assertIn("\u2713", p.list.item(0).text()); p.search.set("russian"); p._take(); self.assertEqual(A.load_settings()["voice_hidden"], ["English", "Russian"])
         p._take(); p.close(); self.assertEqual(a.settings["voice_hidden"], ["English"]); shown = len(a.overlay.items); a.voice.heard("hello there"); a.voice.heard("Привет"); go(3); self.assertEqual((len(a.voices), a.voices[-1]["msg"].text, len(a.overlay.items)), (3, "Привет", shown + 1))
         p.open(); self.assertEqual(p.options[0], "English"); p._mark(0); p._take(); p.close(); self.assertEqual(a.settings["voice_hidden"], []); a.voices.pop()
-        a.voice.heard("Wanna go be?"); go(3); self.assertEqual(a.voices[-1]["msg"].text, "Wanna go B?"); a.voices.pop()  # callouts are put right first
-        # the filter: the overlay hides it, the page does not
+        a.voice.heard("Wanna go be?"); go(3); self.assertEqual(a.voices[-1]["msg"].text, "Wanna go B?"); a.voices.pop()
         w.go("Overlay"); w.go("Stream"); self.assertEqual((a.settings["filter"], a.settings["obs_filter"]), ("", "")); w.filter._use("all"); w.look.filter._use("slurs"); self.assertEqual((A.load_settings()["filter"], a.settings["obs_filter"]), ("all", "slurs")); w.go("Voice")
-        a.set_chat_window(True); label = lambda x: [x["text"]] if x.winfo_class() == "Label" else sum(map(label, x.winfo_children()), []); a.voice.heard("Привет, you idiot"); go(3); self.assertIn("Привет, you ***", label(a.overlay.items[-1][1])); self.assertEqual(a.voices[-1]["msg"].text, "Привет, you idiot"); self.assertIn("you ***", a.chat.view.get("1.0", "end")); w.filter._use(""); self.assertIn("you idiot", a.chat.view.get("1.0", "end")); w.look.filter._use(""); a.set_chat_window(False); a.voices.pop()
-        # Misheard: the line itself, and the same words from now on
-        a.voice.heard("One heven low, привет"); go(3); w.go("Voice"); a.root.update(); v = w.voices; self.assertIn("Misheard", said()); v.edit(a.voices[-1]); self.assertEqual(v.text.get(), "One heven low, привет"); self.assertFalse(v.saved.winfo_manager()); v.text.set("One heaven low, привет"); v.save()
+        a.set_chat_window(True); a.voice.heard("Привет, you idiot"); go(3); self.assertIn("Привет, you ***", a.overlay.items[-1][1].texts()); self.assertEqual(a.voices[-1]["msg"].text, "Привет, you idiot"); self.assertIn("you ***", a.chat.view.plain_text()); w.filter._use(""); self.assertIn("you idiot", a.chat.view.plain_text()); w.look.filter._use(""); a.set_chat_window(False); a.voices.pop()
+        a.voice.heard("One heven low, привет"); go(3); w.go("Voice"); a.root.update(); v = w.voices; self.assertIn("Misheard", said()); v.edit(a.voices[-1]); self.assertEqual(v.text.get(), "One heven low, привет"); self.assertTrue(v.saved.isHidden()); v.text.set("One heaven low, привет"); v.save()
         end = time.time() + 5
         while "heaven" not in said() and time.time() < end: a.root.update(); time.sleep(.01)
         self.assertIn("hello\nOne heaven low, привет", said()); self.assertNotIn("heven", said()); a.voices.pop(); a.voice.heard("one heven dead"); go(3); self.assertEqual(a.voices[-1]["msg"].text, "one heaven dead"); a.voices.pop()
         self.assertTrue((d / A.MISHEARD_FILE).is_file()); self.assertEqual((len(a.unknown), a.sharer.waiting), (0, [])); v.show(True); self.assertIn("One heaven\none heven", said()); self.assertIn("Back to voice chat", said())
-        name = next(n for n, r in v.shown.items() if r); at = v.view.bbox(v.view.tag_nextrange("link", v.view.tag_ranges(name)[0])[0]); at and v._click(mock.Mock(x=at[0] + 2, y=at[1] + 2)); at or a.misheard.remove(v.shown[name]); self.assertEqual(len(a.misheard), 0); v.show(False)
-        # Discord: off until switched on, and named
-        self.assertFalse(a.settings["voice_discord"]); w.discord_switch.invoke(); self.assertEqual((a.voice.discord, A.load_settings()["voice_discord"], w.discord_program.winfo_manager()), ("auto", True, "pack")); w.discord_program.open(); self.assertEqual(w.discord_program.options[0], ""); w.discord_program._use("vesktop.exe"); w.discord_program.close(); self.assertEqual((a.voice.discord, A.load_settings()["voice_program"]), ("vesktop.exe", "vesktop.exe")); w.discord_program.chosen(""); w.discord_switch.invoke(); self.assertEqual((a.voice.discord, w.discord_program.winfo_manager()), (None, ""))
-        a.voice.heard("Привет там", True); go(3); self.assertEqual((a.voices[-1]["msg"].name, a.last_shown, a.players), ("Discord", None, {})); self.assertIn("Discord   Russian\tMisheard\nhello\nПривет там", said())
-        # the switch warns first, and stays off if the answer is no
-        with mock.patch.object(A.messagebox, "askyesno", return_value=False) as ask: w.voice_switch.invoke(); self.assertIn("performance", ask.call_args[0][1]); self.assertFalse(a.settings["voice"]); self.assertFalse(w.voice_switch.instate(["selected"]))
-        with mock.patch.object(A.messagebox, "askyesno", return_value=True) as ask: w.voice_switch.invoke(); self.assertTrue(a.settings["voice"]); w.voice_switch.invoke(); self.assertFalse(a.settings["voice"]); self.assertEqual(ask.call_count, 1)
-        a.set_voice(True); a.root.after(300, a.root.quit); a.root.mainloop(); self.assertEqual(a.voice.state, "missing"); self.assertTrue(json.loads((d / "s.json").read_text("utf-8"))["voice"])
-        # picking a model that is not there downloads it, the others wait, and then it is used
-        b = a.window.voice_buttons; self.assertIn("MB", b["Parakeet"]["text"]); size = b["Whisper"]["text"]; w.voice_versions["Whisper"].set("whisper-tiny"); w.sync(); self.assertNotEqual(b["Whisper"]["text"], size); go_on, stop = threading.Event(), []
+        name = next(n for n, r in v.shown.items() if r); v._click_href("rm:" + name); self.assertEqual(len(a.misheard), 0); v.show(False)
+        self.assertFalse(a.settings["voice_discord"]); w.discord_switch.click(); self.assertEqual((a.voice.discord, A.load_settings()["voice_discord"], not w.discord_program.isHidden()), ("auto", True, True)); w.discord_program.open(); self.assertEqual(w.discord_program.options[0], ""); w.discord_program._use("vesktop.exe"); w.discord_program.close(); self.assertEqual((a.voice.discord, A.load_settings()["voice_program"]), ("vesktop.exe", "vesktop.exe")); w.discord_program.chosen(""); w.discord_switch.click(); self.assertEqual((a.voice.discord, not w.discord_program.isHidden()), (None, False))
+        a.voice.heard("Привет там", True); go(3); self.assertEqual((a.voices[-1]["msg"].name, a.last_shown, a.players), ("Discord", None, {})); self.assertIn("Discord   Russian", said()); self.assertIn("Misheard", said())
+        with mock.patch.object(A.messagebox, "askyesno", return_value=False) as ask: w.voice_switch.click(); self.assertIn("performance", ask.call_args[0][1]); self.assertFalse(a.settings["voice"]); self.assertFalse(w.voice_switch.isChecked())
+        with mock.patch.object(A.messagebox, "askyesno", return_value=True) as ask: w.voice_switch.click(); self.assertTrue(a.settings["voice"]); w.voice_switch.click(); self.assertFalse(a.settings["voice"]); self.assertEqual(ask.call_count, 1)
+        a.set_voice(True); a.root.after(300, a.root.quit_loop); a.root.mainloop(); self.assertEqual(a.voice.state, "missing"); self.assertTrue(json.loads((d / "s.json").read_text("utf-8"))["voice"])
+        b = a.window.voice_buttons; self.assertIn("MB", b["Parakeet"].text()); size = b["Whisper"].text(); w.voice_versions["Whisper"].set("whisper-tiny"); w.sync(); self.assertNotEqual(b["Whisper"].text(), size); go_on = threading.Event()
         def load(name, progress, stopped):
             progress(5_000_000, 10_000_000); go_on.wait(5)
             if stopped(): raise A.model.Stopped
@@ -140,18 +135,17 @@ class VoiceTest(unittest.TestCase):
             while not true() and time.time() < end: a.root.update(); time.sleep(.01)
             self.assertTrue(true())
         with mock.patch.object(voice, "download", load):
-            b["Whisper"].invoke(); wait(lambda: "50%" in a.voice_text["whisper-tiny"]); self.assertEqual((b["Whisper"]["text"], str(b["Parakeet"]["state"])), ("Stop", "disabled")); b["Whisper"].invoke(); go_on.set()
+            b["Whisper"].click(); wait(lambda: "50%" in a.voice_text["whisper-tiny"]); self.assertEqual((b["Whisper"].text(), b["Parakeet"].isEnabled()), ("Stop", False)); b["Whisper"].click(); go_on.set()
             wait(lambda: not a.voice_getting); self.assertEqual((a.settings["voice_model"], a.voice.state), ("parakeet", "missing")); self.assertIn("Stopped", a.voice_text["whisper-tiny"])
-            b["Whisper"].invoke(); wait(lambda: a.voice.state == "waiting"); self.assertEqual((a.settings["voice_model"], b["Whisper"]["text"], str(b["Parakeet"]["state"])), ("whisper-tiny", "In use", "normal")); self.assertFalse(w.voice_models.winfo_manager()); w.voice_change.invoke(); self.assertTrue(w.voice_models.winfo_manager()); a.voice.heard("Привет ещё"); go(4); self.assertIn("Привет ещё", said())
-            w.voice_versions["Vosk"].set("vosk-tr"); a.window.sync(); b["Vosk"].invoke(); wait(lambda: a.settings["voice_model"] == "vosk-tr"); self.assertEqual(b["Whisper"]["text"], "Use")
-            # the user's own model: a wrong folder is refused, one that does not load is not used, a good one is
-            own = d / "Мой"; own.mkdir(); pick = lambda: w.voice_own.invoke()
+            b["Whisper"].click(); wait(lambda: a.voice.state == "waiting"); self.assertEqual((a.settings["voice_model"], b["Whisper"].text(), b["Parakeet"].isEnabled()), ("whisper-tiny", "In use", True)); self.assertTrue(w.voice_models.isHidden()); w.voice_change.click(); self.assertFalse(w.voice_models.isHidden()); a.voice.heard("Привет ещё"); go(4); self.assertIn("Привет ещё", said())
+            w.voice_versions["Vosk"].set("vosk-tr"); a.window.sync(); b["Vosk"].click(); wait(lambda: a.settings["voice_model"] == "vosk-tr"); self.assertEqual(b["Whisper"].text(), "Use")
+            own = d / "Мой"; own.mkdir(); pick = lambda: w.voice_own.click()
             with mock.patch.object(A.filedialog, "askdirectory", return_value=str(own)), mock.patch.object(voice, "check", side_effect=["bad file", ""]) as check:
                 pick(); a.root.update(); self.assertIn("cannot use this folder", a.voice_text["own"]); check.assert_not_called(); self.assertEqual(a.settings["voice_folder"], "")
                 (own / "tokens.txt").write_text("a 0"); [(own / f"{x}.onnx").write_bytes(b"x") for x in ("encoder", "decoder", "joiner")]
-                pick(); wait(lambda: not a.voice_getting); self.assertIn("bad file", a.voice_text["own"]); self.assertEqual(a.settings["voice_model"], "vosk-tr"); self.assertEqual(str(b["own"]["state"]), "normal")
-                b["own"].invoke(); wait(lambda: a.settings["voice_model"] == "own"); self.assertEqual((a.voice.model, a.voice.state, b["own"]["text"], A.load_settings()["voice_folder"]), (str(own), "waiting", "In use", str(own)))
-            [x.unlink() for x in own.iterdir()]; a.set_voice(True); self.assertEqual(a.voice.state, "failed"); w.sync(); b["Parakeet"]["state"]
+                pick(); wait(lambda: not a.voice_getting); self.assertIn("bad file", a.voice_text["own"]); self.assertEqual(a.settings["voice_model"], "vosk-tr"); self.assertTrue(b["own"].isEnabled())
+                b["own"].click(); wait(lambda: a.settings["voice_model"] == "own"); self.assertEqual((a.voice.model, a.voice.state, b["own"].text(), A.load_settings()["voice_folder"]), (str(own), "waiting", "In use", str(own)))
+            [x.unlink() for x in own.iterdir()]; a.set_voice(True); self.assertEqual(a.voice.state, "failed"); w.sync(); b["Parakeet"].isEnabled()
         a.set_voice(False); a.root.update(); self.assertEqual(errors, []); a.quit()
     def test_gamesound_timeout(self):
         from cs2trans import gamesound

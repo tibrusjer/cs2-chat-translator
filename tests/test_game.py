@@ -39,8 +39,8 @@ class Game(unittest.TestCase):
         with mock.patch.multiple(A, SETTINGS_FILE=self.d / "s.json", UNKNOWN_FILE=self.d / "u.csv", find_game=lambda: auto,
                                  Translator=mock.Mock(side_effect=RuntimeError("not needed"))), mock.patch.object(A.App, "run_tray", lambda s: None):
             a = A.App(); a.window.go("Text"); a.root.update()
-            self.assertIn("detected automatically", a.log_status.get()); self.assertTrue(a.log_missing); self.assertTrue(a.window.help_card.winfo_manager()); a.window.go("Settings")
-            self.assertEqual(str(a.window.auto_button["state"]), "disabled")
+            self.assertIn("detected automatically", a.log_status.get()); self.assertTrue(a.log_missing); self.assertFalse(a.window.help_card.isHidden()); a.window.go("Settings")
+            self.assertFalse(a.window.auto_button.isEnabled())
             with mock.patch.object(A.filedialog, "askdirectory", return_value=str(mine / "game")): a.choose_game()
             self.assertEqual(a.follower.path.parents[2], mine); self.assertEqual(A.load_settings()["game_folder"], str(mine))
             with mock.patch.object(A.filedialog, "askdirectory", return_value=str(self.steam)), mock.patch.object(A.messagebox, "showwarning") as w: a.choose_game()
@@ -49,6 +49,6 @@ class Game(unittest.TestCase):
             self.assertIn("folder is gone", a.log_status.get()); self.assertEqual(a.follower.path.parents[2], auto)
             a.auto_game(); self.assertEqual(a.settings["game_folder"], "")
             with mock.patch.object(A, "find_game", lambda: None): a.follow()
-            self.assertIn("Could not find", a.log_status.get()); a.window.go("Text"); self.assertTrue(a.window.lost_box.winfo_manager()); a.follow(); a.window.sync(); a.root.update(); a.quit()
+            self.assertIn("Could not find", a.log_status.get()); a.window.go("Text"); self.assertFalse(a.window.lost_box.isHidden()); a.follow(); a.window.sync(); a.root.update(); a.quit()
 
 unittest.main()

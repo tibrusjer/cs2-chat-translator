@@ -77,9 +77,9 @@ def click(folder, new, version):
     app.check_now()
 
     def press():
-        if app.new_version and version in app.window.check_button["text"]:
-            print("the button says:", app.window.check_button["text"], flush=True)
-            app.window.check_button.invoke()
+        if app.new_version and version in app.window.check_button.text():
+            print("the button says:", app.window.check_button.text(), flush=True)
+            app.window.check_button.click()
         else:
             app.root.after(100, press)
     app.root.after(100, press)

@@ -1,69 +1,110 @@
-"""The search field in the menu: finds every setting in the app by what it is called or what its explanation says, and leads to it."""
-import tkinter as tk
-from tkinter import ttk
+"""The search field in the sidebar: finds every setting by name, description, or synonym and takes you there."""
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtGui import QFont
+from PySide6.QtWidgets import (
+    QAbstractButton,
+    QApplication,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QVBoxLayout,
+    QWidget,
+)
+from shiboken6 import isValid
 
-from .lang import fold, mark, t
 from .history import EDGE
-from .widgets import ACCENT, CARD, FONT, HOVER, ICONS, MUTED, SIDE, TEXT, Card, Scroll
+from .lang import fold, mark, t
+from .widgets import ACCENT, CARD, FONT, HOVER, ICONS, MUTED, TEXT, Card, Scroll, Var
 
-MOST = 8  # results, so that they fit in the smallest window
-ALSO = {  # what else people call it
-    "Shortcuts": mark("hotkeys, keybinds, keys"), "Hide slurs and insults": mark("censor, profanity, swear words, toxic"), "Background": mark("transparent, opacity, see-through"),
-    "Chat in its own window": mark("second monitor, separate window"), "Start with CS2": mark("autostart, startup, launch"), "Text colour": mark("color, colors")}
+MOST = 8
+ALSO = {
+    "Shortcuts": mark("hotkeys, keybinds, keys"),
+    "Hide slurs and insults": mark("censor, profanity, swear words, toxic"),
+    "Background": mark("transparent, opacity, see-through"),
+    "Chat in its own window": mark("second monitor, separate window"),
+    "Start with CS2": mark("autostart, startup, launch"),
+    "Text colour": mark("color, colors"),
+}
 
 
 def texts(w):
-    """Everything there is to read in this part of a page."""
-    own = [str(w["text"])] if w.winfo_class() in ("TLabel", "TButton", "TRadiobutton", "TCheckbutton") else []
-    return own + [x for c in w.winfo_children() for x in texts(c)]
+    if not isValid(w):
+        return []
+    own = [w.text()] if isinstance(w, (QLabel, QAbstractButton)) and w.text() else []
+    for c in w.children():
+        if isinstance(c, QWidget):
+            own.extend(texts(c))
+    return own
 
 
 class Finder:
-    def __init__(self, window, side):
-        self.window, self.root = window, window.root
-        k = self.k = window.k
-        self.text, self.found, self.at, self.page, self.lines, self.bar, self.timer = tk.StringVar(self.root), [], 0, None, [], None, None
-        self.entry = ttk.Entry(side, textvariable=self.text, style="Side.TEntry")
-        self.entry.pack(fill="x", pady=(0, round(12 * k)))
-        self.hint = tk.Label(self.entry, text=t("Find a setting"), bg=SIDE, fg=MUTED, font=(FONT, 9), cursor="xterm")
-        self.hint.bind("<Button-1>", lambda _: self.entry.focus_set())
-        icon = tk.Label(self.entry, text="\ue721", bg=SIDE, fg=MUTED, font=(ICONS, 9))
-        icon.place(x=round(12 * k), rely=0.5, anchor="w")
-        icon.bind("<Button-1>", lambda _: self.entry.focus_set())
-        self.hint.place(x=round(32 * k), rely=0.5, anchor="w")
-        self.text.trace_add("write", lambda *_: self.search())
-        self.entry.bind("<FocusIn>", lambda _: self.prepare())
-        self.entry.bind("<Return>", lambda _: self.open())
-        self.entry.bind("<Escape>", lambda _: self.text.set(""))
-        for key, step in (("<Down>", 1), ("<Up>", -1)):
-            self.entry.bind(key, lambda _, step=step: self.mark(self.at + step) or "break")
+    def __init__(self, window, side_layout):
+        self.window = window
+        self.root = window.root
+        self.text = Var("")
+        self.found = []
+        self.at = 0
+        self.page = None
+        self.lines = []
+        self.bar = None
+        self.pointed = None
+        self._pointed_prev_style = ""
+        self.timer = None
+
+        self.entry = QLineEdit(window.side)
+        self.entry.setObjectName("SideEntry")
+        self.entry.setPlaceholderText(t("Find a setting"))
+        self.entry.installEventFilter(window.root)
+
+        icon = QLabel("\ue721", self.entry)
+        icon.setFont(QFont(ICONS, 9))
+        icon.setObjectName("Muted")
+        icon.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        icon.move(11, 8)
+        icon.resize(16, 16)
+
+        side_layout.addWidget(self.entry)
+        self.text.on_change(self._on_var)
+        self.entry.textChanged.connect(lambda txt: self.text.set(txt))
+        self.entry.returnPressed.connect(self.open)
+        self.entry.installEventFilter(_FinderKeyFilter(self))
+
+    def _on_var(self, val):
+        if isValid(self.entry) and self.entry.text() != val:
+            self.entry.setText(val)
+        self.search()
 
     def prepare(self):
-        """The pages that were not opened yet are built one by one, so that the first letter does not have to wait for all of them."""
-        if self.window.make_all(1) and self.entry.winfo_exists():
-            self.entry.after(20, self.prepare)
+        if self.window.make_all(1) and isValid(self.entry):
+            self.root.after(20, self.prepare)
 
-    # ---- what there is ----
     def places(self):
-        """(title, explanation, all its words, where it is, what opens that place, what to point at)."""
-        w, app = self.window, self.window.app
-        self.root.rows[:] = [r for r in self.root.rows if r[0].winfo_exists()]
+        w = self.window
+        self.root.rows[:] = [r for r in self.root.rows if isValid(r[0])]
         for row, title, about, tip in list(self.root.rows):
-            steps, part, page = [(None, row.opens)] if hasattr(row, "opens") else [], row, None
+            steps = [(None, row.opens)] if hasattr(row, "opens") else []
+            part = row
+            page = None
+            unlisted = False
             while part is not None:
                 if getattr(part, "unlisted", None) and part.unlisted():
+                    unlisted = True
                     break
                 if getattr(part, "where", None) and part is not row:
                     steps.insert(0, part.where)
                 page = next((name for name, p in w.pages.items() if p is part), None)
                 if page:
                     break
-                part = part.master
-            if page and page != "Guide":
-                yield title, about.strip(), " ".join([about, tip, *texts(row), *(t(words) for name, words in ALSO.items() if t(name) == title)]), [t(page), *(name for name, _ in steps if name)], self._way(page, [do for _, do in steps]), row
+                part = part.parentWidget()
+            if not unlisted and page and page != "Guide":
+                words = " ".join([about, tip, *texts(row), *(t(syn) for name, syn in ALSO.items() if t(name) == title)])
+                yield title, about.strip(), words, [t(page), *(name for name, _ in steps if name)], self._way(page, [do for _, do in steps]), row
+
         def tab(value):
             w.history.which.set(value)
             w.history.refresh()
+
         chat = [t("Text")]
         yield t("Translate to"), "", t("Your language"), chat, self._way("Text", []), w.language
         yield t("Players"), t("Mute a player, or undo it."), "", chat, self._way("Text", [lambda: tab("players")]), w.history.tabs["players"]
@@ -78,10 +119,8 @@ class Finder:
                 do()
         return go
 
-    # ---- results ----
     def search(self):
         words = fold(self.text.get()).split()
-        self.hint.place_forget() if self.text.get() else self.hint.place(x=round(32 * self.k), rely=0.5, anchor="w")
         if not words:
             self.close()
             return
@@ -90,90 +129,175 @@ class Finder:
         for n, place in enumerate(self.places()):
             title, about, rest = fold(place[0]), fold(place[1]), fold(place[2])
             if all(x in title or x in about or x in rest for x in words):
-                rank = 0 if title.startswith(words[0]) and all(x in title for x in words) else 1 if all(x in title for x in words) else 2 if all(x in title or x in about for x in words) else 3
+                rank = (
+                    0 if title.startswith(words[0]) and all(x in title for x in words)
+                    else 1 if all(x in title for x in words)
+                    else 2 if all(x in title or x in about for x in words)
+                    else 3
+                )
                 hits.setdefault((place[0], tuple(place[3])), (rank, n, place))
         self.found = [place for *_, place in sorted(hits.values(), key=lambda h: h[:2])][:MOST]
         self.draw()
 
     def draw(self):
-        w, k = self.window, self.k
-        if self.page:
-            self.page.destroy()
-        elif w.current:
-            w.pages[w.current].pack_forget()
+        w = self.window
+        if self.page is not None and isValid(self.page):
+            w.area_layout.removeWidget(self.page)
+            self.page.deleteLater()
+        elif w.current and w.current in w.pages:
+            w.pages[w.current].hide()
         self.root.tip.hide()
-        self.page, self.lines = ttk.Frame(w.area), []
-        self.page.pack(fill="both", expand=True)
-        ttk.Label(self.page, text=t("Search"), style="Title.TLabel").pack(anchor="w", pady=(0, round(8 * k)))
-        box = Card(self.page).box
-        box.pack_configure(padx=(0, round(EDGE * k)))
-        if not self.found:
-            ttk.Label(box, text=t("Nothing found. Try another word."), style="Card.Muted.TLabel").pack(anchor="w", pady=round(10 * k))
-        for n, (title, about, _, path, *_) in enumerate(self.found):
-            line = tk.Frame(box, bg=CARD, padx=round(10 * k), pady=round(5 * k), cursor="hand2")
-            line.pack(fill="x")
-            top = tk.Frame(line, bg=CARD)
-            top.pack(fill="x")
-            tk.Label(top, text=title, bg=CARD, fg=TEXT, font=(FONT, 10)).pack(side="left")
-            tk.Label(top, text="  \u203a  ".join(path), bg=CARD, fg=ACCENT, font=(FONT, 9)).pack(side="right")
-            if about:
-                tk.Label(line, text=about if len(about) < 86 else about[:84].rstrip() + "\u2026", bg=CARD, fg=MUTED, font=(FONT, 9)).pack(anchor="w")
-            self.lines.append(line)
-            self._each(line, lambda x, n=n: (x.bind("<Button-1>", lambda _: self.open(n)), x.bind("<Enter>", lambda _: self.mark(n))))
-        self.mark(0)
 
-    def _each(self, w, do):
-        do(w)
-        for c in w.winfo_children():
-            self._each(c, do)
+        self.page = QWidget(w.area)
+        self.page.setObjectName("Page")
+        lay = QVBoxLayout(self.page)
+        lay.setContentsMargins(0, 0, EDGE, 0)
+        lay.setSpacing(0)
+        title_lbl = QLabel(t("Search"), self.page)
+        title_lbl.setObjectName("Title")
+        title_lbl.setContentsMargins(0, 0, 0, 8)
+        lay.addWidget(title_lbl)
+
+        card = Card(self.page)
+        self.lines = []
+        if not self.found:
+            empty = QLabel(t("Nothing found. Try another word."), card.box)
+            empty.setObjectName("Muted")
+            empty.setContentsMargins(0, 10, 0, 10)
+            card.box_layout.addWidget(empty)
+        for n, (title, about, _, path, *_) in enumerate(self.found):
+            line = QWidget(card.box)
+            line.setCursor(Qt.CursorShape.PointingHandCursor)
+            line_lay = QVBoxLayout(line)
+            line_lay.setContentsMargins(10, 6, 10, 6)
+            line_lay.setSpacing(1)
+            top = QHBoxLayout()
+            t_lbl = QLabel(title, line)
+            p_lbl = QLabel("  \u203a  ".join(path), line)
+            p_lbl.setStyleSheet(f"color: {ACCENT}; font-size: 9pt; background: transparent;")
+            top.addWidget(t_lbl)
+            top.addStretch(1)
+            top.addWidget(p_lbl)
+            line_lay.addLayout(top)
+            if about:
+                a_lbl = QLabel(about if len(about) < 86 else about[:84].rstrip() + "\u2026", line)
+                a_lbl.setObjectName("Muted")
+                line_lay.addWidget(a_lbl)
+            line.installEventFilter(_ResultFilter(self, n))
+            card.box_layout.addWidget(line)
+            self.lines.append(line)
+        lay.addStretch(1)
+        w.area_layout.addWidget(self.page)
+        self.page.show()
+        self.mark(0)
 
     def mark(self, n):
         if self.lines:
             self.at = n % len(self.lines)
             for i, line in enumerate(self.lines):
-                self._each(line, lambda x, color=HOVER if i == self.at else CARD: x.configure(bg=color))
+                if isValid(line):
+                    bg = HOVER if i == self.at else CARD
+                    line.setStyleSheet(f"background-color: {bg}; border-radius: 6px;")
 
     def close(self, restore=True):
-        """Back to the page that was open."""
-        if self.page:
-            self.page.destroy()
-            self.page, self.lines, self.found = None, [], []
-            if restore and self.window.current:
-                self.window.pages[self.window.current].pack(fill="both", expand=True)
+        if self.page is not None:
+            page = self.page
+            self.page = None
+            self.lines = []
+            self.found = []
+            if isValid(page):
+                self.window.area_layout.removeWidget(page)
+                page.hide()
+                page.deleteLater()
+            if restore and self.window.current and self.window.current in self.window.pages:
+                self.window.pages[self.window.current].show()
 
     def open(self, n=None):
         if not self.found:
             return
-        *_, go, widget = self.found[self.at if n is None else n]
+        idx = self.at if n is None else n
+        *_, go, widget = self.found[idx]
         go()
-        self.root.update_idletasks()
+        QApplication.processEvents()
         part = widget
         while part is not None and not isinstance(part, Scroll):
-            part = part.master
-        if part:
+            part = part.parentWidget()
+        if part is not None:
             part.reveal(widget)
         self.point(widget)
 
     def point(self, widget):
-        """Shows for a moment which one it is."""
         self.unpoint()
-        self.root.focus_set()
-        if widget.winfo_class() != "TFrame":
-            widget.focus_set()
+        self.root.setFocus()
+        if hasattr(widget, "head") and isValid(widget.head):
+            widget.head.setFocus()
             return
-        if getattr(widget, "head", None):  # a section
-            widget.head.focus_set()
+        if isinstance(widget, QAbstractButton):
+            widget.setFocus()
             return
-        bar = self.bar = tk.Frame(widget.master, bg=ACCENT, width=round(3 * self.k))
-        self.pointed = widget.winfo_children()[0].winfo_children()[0].winfo_children()[0]
-        bar.place(in_=widget, x=-round(10 * self.k), rely=0.15, relheight=0.7)  # in the edge of the card, beside the words
-        self.pointed.configure(foreground=ACCENT)
+        if not isValid(widget):
+            return
+        bar = self.bar = QFrame(widget)
+        bar.setStyleSheet(f"background-color: {ACCENT}; border-radius: 1px;")
+        bar.setGeometry(0, int(widget.height() * 0.15), 3, max(12, int(widget.height() * 0.7)))
+        bar.show()
+        bar.raise_()
+        if hasattr(widget, "title_label") and isValid(widget.title_label):
+            self.pointed = widget.title_label
+            self._pointed_prev_style = self.pointed.styleSheet()
+            self.pointed.setStyleSheet(f"color: {ACCENT}; background: transparent;")
         self.timer = self.root.after(3000, self.unpoint)
 
     def unpoint(self):
-        if self.timer:  # a timer that is left behind can call something else
+        if self.timer is not None:
             self.root.after_cancel(self.timer)
             self.timer = None
-        if self.bar and self.bar.winfo_exists():
-            self.bar.destroy()
-            self.pointed.configure(foreground="")
+        if self.bar is not None and isValid(self.bar):
+            self.bar.hide()
+            self.bar.deleteLater()
+        self.bar = None
+        if self.pointed is not None and isValid(self.pointed):
+            self.pointed.setStyleSheet(self._pointed_prev_style)
+        self.pointed = None
+
+
+class _FinderKeyFilter:
+    """Installed as a Qt eventFilter helper."""
+
+    def __new__(cls, finder):
+        from PySide6.QtCore import QObject
+
+        class _Filter(QObject):
+            def eventFilter(self, _obj, event):
+                t_ev = event.type()
+                if t_ev == QEvent.Type.FocusIn:
+                    finder.prepare()
+                elif t_ev == QEvent.Type.KeyPress:
+                    if event.key() == Qt.Key.Key_Down:
+                        finder.mark(finder.at + 1)
+                        return True
+                    if event.key() == Qt.Key.Key_Up:
+                        finder.mark(finder.at - 1)
+                        return True
+                    if event.key() == Qt.Key.Key_Escape:
+                        finder.text.set("")
+                        return True
+                return False
+
+        return _Filter(finder.entry)
+
+
+class _ResultFilter:
+    def __new__(cls, finder, index):
+        from PySide6.QtCore import QObject
+
+        class _Filter(QObject):
+            def eventFilter(self, _obj, event):
+                if event.type() == QEvent.Type.Enter:
+                    finder.mark(index)
+                elif event.type() == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+                    finder.open(index)
+                    return True
+                return False
+
+        return _Filter(finder.page)

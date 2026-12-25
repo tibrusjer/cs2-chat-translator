@@ -1,6 +1,6 @@
 # CS2 Chat Translator: how to work on it
 
-A Windows app (Python 3.14, tkinter) that reads Counter-Strike 2's own chat log, translates it on the user's PC and shows it in an overlay. Public repository, MIT.
+A Windows app (Python 3.14, Qt Widgets through PySide6) that reads Counter-Strike 2's own chat log, translates it on the user's PC and shows it in an overlay. Public repository, MIT.
 Read `docs/DEVELOPING.md` for how it fits together and `RELEASING.md` for releases. If there is a `HANDOFF.md`, read it first: it says where the work was left.
 
 ## Rules from the owner
@@ -16,7 +16,7 @@ Read `docs/DEVELOPING.md` for how it fits together and `RELEASING.md` for releas
 
 ## Technical rules
 
-- tkinter only from the main thread. Other threads use `self.ui.put(...)` in `cs2trans/app.py`.
+- Qt only from the main thread. Other threads use `self.ui.put(...)` in `cs2trans/app.py`.
 - Every text a user can see goes through `t()` or `mark()` with the English text, and needs a translation in all five files in `cs2trans/ui`. `tests/test_lang.py` fails otherwise.
 - `README.md` and the five `docs/README.*.md` have the same structure. Change all six.
 - Text files are UTF-8 with `\n`. `installer/setup.iss` and `installer/about_*.txt` are UTF-8 with BOM.

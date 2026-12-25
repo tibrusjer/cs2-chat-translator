@@ -1,4 +1,4 @@
-"""Appearance: old settings, bad values, live changes in the game overlay, and what OBS receives."""
+"""Appearance: old settings, bad values, live changes in the game overlay (including 0% background & outline), and what OBS receives."""
 import json, sys, tempfile, unittest
 from pathlib import Path
 from unittest import mock
@@ -6,9 +6,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import cs2trans.app as A
 from cs2trans import obs, style
 from cs2trans.chatlog import ChatMessage
-
-def labels(w):
-    return ([w] if w.winfo_class() == "Label" else []) + [x for c in w.winfo_children() for x in labels(c)]
 
 class Style(unittest.TestCase):
     def setUp(self):
@@ -31,28 +28,34 @@ class Style(unittest.TestCase):
             return self.sent()
         a.shown(ChatMessage("", "CT", "Ivan", False, "привет"), "hi", "Russian")
         a.window.go("Overlay"); w = a.window.appearance; a.root.update()
-        text = lambda: (a.window.appearance.draw_now(), next(l for l in labels(a.overlay.body) if l["text"] == "hi"))[1]
+        msg_item = lambda: (w.draw_now(), a.overlay.items[0][1])[1]
+        # 0% background + outline works in the game overlay now!
+        w.game.vars["opacity"].set("0"); w.game.vars["outline"].set("3")
+        self.assertEqual((a.settings["style"]["opacity"], a.settings["style"]["outline"], msg_item().outline), (0, 3, 3))
         w.game.vars["font"].set("Arial"); w.game.vars["size"].set("22"); w.game.vars["italic"].set(True); w.game._set("italic", True)
-        p = w.game._pick("text_color"); p.code.set("#00ff0"); p.code.set("#00ff00"); self.assertEqual(text()["fg"], "#00ff00")  # live, before OK
-        p.cancel(); self.assertEqual(text()["fg"], "#ffffff")
-        p = w.game._pick("text_color"); p.values[0].set(0); p.values[1].set(1); p.values[2].set(1); p._slid(); p.destroy()
-        p = w.game._pick("name_color"); p.code.set("#123456"); self.assertFalse(a.settings["style"]["team_colors"]); p.cancel(); self.assertTrue(a.settings["style"]["team_colors"])
-        f = str(text()["font"]); self.assertIn("Arial", f); self.assertIn("22", f); self.assertIn("italic", f); self.assertEqual(text()["fg"], "#ff0000")
-        self.assertEqual((sent()["font"], sent()["text_color"]), ("Arial", "#ff0000"))  # OBS follows
-        live = lambda: [(w.preview.itemcget(i, "text"), w.preview.itemcget(i, "fill")) for i in w.preview.find_withtag("chat") if w.preview.type(i) == "text"]
-        self.assertIn("thank you very much", [t for t, _ in live()]); w.game.vars["size"].set("48"); w.draw_now(); self.assertLess(w.preview.shown, 1)
-        x0, y0, x1, y1 = w.preview.bbox("chat"); self.assertTrue(x0 >= 0 and y0 >= 0 and x1 <= w.preview.WIDTH and y1 <= w.preview.HEIGHT, (x0, y0, x1, y1)); w.game.vars["size"].set("22")
+        p = w.game._pick("text_color"); p.code.setText("#00ff0"); p.code.setText("#00ff00"); self.assertEqual(msg_item().style_data["text_color"], "#00ff00")
+        p.cancel(); self.assertEqual(msg_item().style_data["text_color"], "#ffffff")
+        p = w.game._pick("text_color"); p.sliders[0].setValue(0); p.sliders[1].setValue(1000); p.sliders[2].setValue(1000); p.accept()
+        p = w.game._pick("name_color"); p.code.setText("#123456"); self.assertFalse(a.settings["style"]["team_colors"]); p.cancel(); self.assertTrue(a.settings["style"]["team_colors"])
+        sd = msg_item().style_data
+        self.assertEqual((sd["font"], sd["size"], sd["italic"], sd["text_color"]), ("Arial", 22, True, "#ff0000"))
+        self.assertEqual((sent()["font"], sent()["text_color"]), ("Arial", "#ff0000"))
+        self.assertIn("thank you very much", [t for t, _ in w.preview.rendered])
+        w.game.vars["size"].set("48"); w.draw_now(); self.assertLess(w.preview.shown, 1)
+        r = w.preview.content_rect; self.assertTrue(r.left() >= 0 and r.top() >= 0 and r.right() <= w.preview.WIDTH and r.bottom() <= w.preview.HEIGHT)
+        w.game.vars["size"].set("22")
         # right edge stays put when aligned right
-        w.game._set("align", "right"); w.draw_now(); a.root.update(); edge = a.overlay.win.winfo_x() + a.overlay.win.winfo_width()
+        w.game._set("align", "right"); w.draw_now(); a.root.update(); edge = a.overlay.win.x() + a.overlay.win.width()
         a.shown(ChatMessage("", "T", "Jan", False, "x"), "a much longer message than before", None); a.root.update()
-        self.assertEqual(a.overlay.win.winfo_x() + a.overlay.win.winfo_width(), edge)
+        self.assertEqual(a.overlay.win.x() + a.overlay.win.width(), edge)
         # separate look for OBS
-        a.window.go("Stream"); g, w = w, a.window.look; self.assertFalse(w.scroll.winfo_manager()); w.same.set(False); w.toggle_same(); self.assertTrue(w.scroll.winfo_manager()); w.stream.vars["font"].set("Verdana"); w.stream.vars["opacity"].set("0")
-        self.assertEqual((sent()["font"], sent()["opacity"]), ("Verdana", 0)); self.assertIn("Arial", str(text()["font"]))
+        a.window.go("Stream"); g, w = w, a.window.look; self.assertTrue(w.scroll.isHidden()); w.same.set(False); w.toggle_same(); self.assertFalse(w.scroll.isHidden())
+        w.stream.vars["font"].set("Verdana"); w.stream.vars["opacity"].set("0")
+        self.assertEqual((sent()["font"], sent()["opacity"]), ("Verdana", 0)); self.assertEqual(msg_item().style_data["font"], "Arial")
         sent(); saved = A.load_settings(); self.assertEqual((saved["style"]["font"], saved["obs_style"]["font"], saved["obs_same"]), ("Arial", "Verdana", False))
-        g.game.load(style.DEFAULT, True); g.draw_now(); self.assertEqual(text()["fg"], "#ffffff"); self.assertEqual(sent()["font"], "Verdana")
+        g.game.load(style.DEFAULT, True); g.draw_now(); self.assertEqual(msg_item().style_data["text_color"], "#ffffff"); self.assertEqual(sent()["font"], "Verdana")
         w.same.set(True); w.toggle_same(); self.assertEqual(sent()["font"], "Segoe UI")
-        w.same.set(False); w.toggle_same(); self.assertEqual(sent()["font"], "Verdana")  # the OBS look was kept
+        w.same.set(False); w.toggle_same(); self.assertEqual(sent()["font"], "Verdana")
         a.quit()
 
 unittest.main()

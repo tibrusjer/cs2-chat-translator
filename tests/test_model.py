@@ -59,13 +59,14 @@ class Model(unittest.TestCase):
             def translate(s, t, spoken=()): return "tr " + t
         d = self.d
         with mock.patch.multiple(A, SETTINGS_FILE=d / "s.json", UNKNOWN_FILE=d / "u.csv", SHARE_FILE=d / "w.json", Translator=T), mock.patch.object(A.App, "run_tray", lambda s: None), mock.patch.object(A.obs, "installed", lambda: False):
-            a = A.App(d / "l"); w = a.window; w.go("Text"); errors = []; a.root.report_callback_exception = lambda *e: errors.append(e)
+            a = A.App(d / "l"); w = a.window; w.go("Text"); errors = []
+            old_hook = sys.excepthook; sys.excepthook = lambda *e: errors.append(e); self.addCleanup(setattr, sys, "excepthook", old_hook)
             def until(f):
                 end = time.time() + 8
                 while not f(): self.assertLess(time.time(), end, (a.model_state, a.model_text, a.status.get())); a.root.update(); time.sleep(.005)
-            until(lambda: a.model_state == "missing"); self.assertTrue(w.model_box.winfo_manager()); self.assertIn("Download (", w.model_button["text"]); a.test()
-            with mock.patch.object(model, "URL", "http://127.0.0.1:9/"): w.model_button.invoke(); self.assertEqual(w.model_button["text"], "Stop"); until(lambda: a.model_state == "missing"); self.assertIn("internet", a.model_text)
-            w.model_button.invoke(); until(lambda: a.status.get().startswith("Ready")); self.assertFalse(w.model_box.winfo_manager())
-            a.test(); until(lambda: len(a.overlay.items) == 2); self.assertEqual(errors, []); a.quit()  # the messages from before are dropped
+            until(lambda: a.model_state == "missing"); self.assertFalse(w.model_box.isHidden()); self.assertIn("Download (", w.model_button.text()); a.test()
+            with mock.patch.object(model, "URL", "http://127.0.0.1:9/"): w.model_button.click(); self.assertEqual(w.model_button.text(), "Stop"); until(lambda: a.model_state == "missing"); self.assertIn("internet", a.model_text)
+            w.model_button.click(); until(lambda: a.status.get().startswith("Ready")); self.assertTrue(w.model_box.isHidden())
+            a.test(); until(lambda: len(a.overlay.items) == 2); self.assertEqual(errors, []); a.quit()
 
 unittest.main()

@@ -54,25 +54,26 @@ class Update(unittest.TestCase):
                 end = time.time() + 10
                 while not f():
                     self.assertLess(time.time(), end); a.root.update(); time.sleep(.01)
-            until(lambda: a.new_version and "1.10" in str(a.window.update_button["text"])); a.get_update(); until(lambda: install.called)
+            until(lambda: a.new_version and "1.10" in a.window.update_button.text()); a.get_update(); until(lambda: install.called)
             self.assertEqual(install.call_args[0][0].read_bytes(), FILE); a.quit()
 
 class CheckNow(Update):
     test_versions = test_damaged_file_is_refused = test_button = None
     def test_check_now(self):
+        from PySide6.QtWidgets import QLabel
         with tempfile.TemporaryDirectory() as d, mock.patch.multiple(A, SETTINGS_FILE=Path(d) / "s.json", UNKNOWN_FILE=Path(d) / "u.csv", SHARE_FILE=Path(d) / "w.json", INSTALLED=True,
                 Translator=mock.Mock(side_effect=RuntimeError("no"))), mock.patch.object(A.obs, "installed", lambda: False), mock.patch.object(A.App, "run_tray", lambda s: None), \
              mock.patch.object(A.App, "look_for_update", lambda s: None), mock.patch.object(A.App, "get_update") as get:
             a = A.App(Path(d) / "x.log"); a.settings["check_updates"] = False; a.window.go("Settings"); b = a.window.check_button
-            words = lambda w: ([str(w["text"])] if w.winfo_class() == "TLabel" and w.winfo_manager() else []) + [t for c in w.winfo_children() for t in words(c)]
+            words = lambda w: [l.text() for l in w.findChildren(QLabel) if not l.isHidden()]
             def click(expect):
-                b.invoke(); self.assertEqual((b["text"], str(b["state"])), ("Checking…", "disabled")); b.invoke(); end = time.time() + 10
-                while b["text"] == "Checking…": self.assertLess(time.time(), end); a.root.update(); time.sleep(.01)
+                b.click(); self.assertEqual((b.text(), b.isEnabled()), ("Checking…", False)); b.click(); end = time.time() + 10
+                while b.text() == "Checking…": self.assertLess(time.time(), end); a.root.update(); time.sleep(.01)
                 self.assertTrue(any(expect in t for t in words(a.window.pages["Settings"])), expect)
-            self.assertEqual(b["text"], "Check for updates")
+            self.assertEqual(b.text(), "Check for updates")
             with mock.patch.object(update, "API", "http://127.0.0.1:9"): click("Could not reach GitHub")
-            self.offer("v0.1"); click("newest version"); self.assertEqual(b["text"], "Check for updates")
-            self.offer("v99.0"); click("99.0 is available"); self.assertEqual(b["text"], "Update to 99.0"); b.invoke(); get.assert_called_once(); a.quit()
+            self.offer("v0.1"); click("newest version"); self.assertEqual(b.text(), "Check for updates")
+            self.offer("v99.0"); click("99.0 is available"); self.assertEqual(b.text(), "Update to 99.0"); b.click(); get.assert_called_once(); a.quit()
 
 class Portable(unittest.TestCase):
     """The portable version replaces itself."""

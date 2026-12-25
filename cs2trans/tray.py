@@ -67,7 +67,7 @@ def look(item):
 
 class Tray:
     def __init__(self, icon_path, call, show, quit_app, menu, keys, on_keys):
-        """call(fn) runs fn on the tkinter thread. menu: [(text, fn)], or (text, fn, ticked, usable) with functions that tell how it is right now; None is a line.
+        """call(fn) runs fn on the main (Qt) thread. menu: [(text, fn)], or (text, fn, ticked, usable) with functions that tell how it is right now; None is a line.
 
         keys: [(modifiers, key code, fn)]. on_keys(keys, taken) tells which numbers in that list another program already has."""
         self.quit_app = quit_app

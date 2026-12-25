@@ -399,7 +399,6 @@
   "Sends misunderstood chat phrases in the main menu without names. Click \"What is sent?\" for details.": "Wysyła w menu głównym nierozpoznane frazy z czatu bez nazw. Kliknij „Co jest wysyłane?”, aby poznać szczegóły.",
   "Sends anonymised game chat and voice transcripts in the main menu. Click \"What is sent?\" for details.": "Wysyła w menu głównym zanonimizowany czat gry i transkrypcje głosu. Kliknij „Co jest wysyłane?”, aby poznać szczegóły.",
   "Type to search, or use arrow keys to preview fonts live.": "Wpisz, aby szukać, lub użyj strzałek do podglądu na żywo.",
-  "Stops at 30 because the text fades with the background.": "Zatrzymuje się na 30, bo tekst blaknie razem z tłem.",
   "Blue for CT, yellow for T, and grey for all-chat (CS2 doesn't log teams there).": "Niebieski dla CT, żółty dla T, szary dla czatu ogólnego (CS2 nie zapisuje tam drużyny).",
   "Replaces matched words with *** in text and names (not 100% exhaustive). The app's Text and Voice pages stay unfiltered.": "Zastępuje rozpoznane słowa znakami *** w tekście i nazwach (nie wyłapie wszystkiego). Strony Tekst i Głos zostają bez filtra.",
   "During a match, press Esc in CS2 first to get a mouse pointer.": "Podczas meczu naciśnij najpierw Esc w CS2, aby pojawił się kursor.",

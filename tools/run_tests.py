@@ -24,18 +24,17 @@ k32, user32 = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("use
 
 def one(name):
     """In the process of a single test."""
-    import tkinter as tk
     k32.GetCurrentProcess.restype = ctypes.c_void_p
     k32.SetPriorityClass(ctypes.c_void_p(k32.GetCurrentProcess()), 0x40)
-    clip = []  # not the user's clipboard
-
-    def get(_, **__):
-        if not clip:
-            raise tk.TclError("empty")
-        return "".join(clip)
-    tk.Misc.clipboard_clear, tk.Misc.clipboard_append, tk.Misc.clipboard_get = lambda s, **a: clip.clear(), lambda s, x, **a: clip.append(x), get
     os.chdir(ROOT)
     sys.path.insert(0, str(ROOT))
+    clip = [""]  # not the user's clipboard
+    import cs2trans.widgets as widgets
+    import cs2trans.app as app_mod
+    import cs2trans.window as win_mod
+    import cs2trans.reply as reply_mod
+    widgets.clipboard_set = app_mod.clipboard_set = win_mod.clipboard_set = reply_mod.clipboard_set = lambda text: clip.__setitem__(0, str(text))
+    widgets.clipboard_get = app_mod.clipboard_get = lambda: clip[0]
     if name in ("hotkeys", "reply"):  # there is no notification area on a hidden desktop
         os.environ["CS2T_TEST"] = "Hidden" + name
         import cs2trans.tray as tray

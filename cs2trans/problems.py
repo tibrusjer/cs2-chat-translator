@@ -8,7 +8,6 @@ import platform
 import sys
 import threading
 import time
-import tkinter as tk
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -57,15 +56,15 @@ def watch(file):
         recent[:] = [{"when": str(e["when"]), "version": str(e["version"]), "what": str(e["what"]), "times": int(e["times"])} for e in saved][-KEEP:]
     except (OSError, ValueError, KeyError, TypeError):
         pass
-    before = sys.excepthook, threading.excepthook, tk.Tk.report_callback_exception
-    sys.excepthook = lambda kind, e, tb: (note(e), before[0](kind, e, tb))
-    threading.excepthook = lambda a: (note(a.exc_value), before[1](a))
+    before = sys.excepthook, threading.excepthook
 
-    def in_window(root, kind, e, tb):
+    def in_main(kind, e, tb):
         note(e)
         if sys.stderr:  # there is none in the packed app
-            before[2](root, kind, e, tb)
-    tk.Tk.report_callback_exception = in_window
+            before[0](kind, e, tb)
+
+    sys.excepthook = in_main
+    threading.excepthook = lambda a: (note(a.exc_value), before[1](a))
 
 
 def details(settings, state=""):

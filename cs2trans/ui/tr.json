@@ -399,7 +399,6 @@
   "Sends misunderstood chat phrases in the main menu without names. Click \"What is sent?\" for details.": "Ana menüdeyken anlaşılmayan sohbet ifadelerini adlar olmadan gönderir. Ayrıntılar için \"Neler gönderiliyor?\" düğmesine tıklayın.",
   "Sends anonymised game chat and voice transcripts in the main menu. Click \"What is sent?\" for details.": "Ana menüdeyken anonimleştirilmiş oyun sohbetini ve ses dökümlerini gönderir. Ayrıntılar için \"Neler gönderiliyor?\" düğmesine tıklayın.",
   "Type to search, or use arrow keys to preview fonts live.": "Aramak için yazın veya yazı tiplerini canlı görmek için ok tuşlarını kullanın.",
-  "Stops at 30 because the text fades with the background.": "Metin de arka planla birlikte solduğu için 30'da durur.",
   "Blue for CT, yellow for T, and grey for all-chat (CS2 doesn't log teams there).": "CT için mavi, T için sarı, genel sohbet için gri (CS2 orada takımı kaydetmez).",
   "Replaces matched words with *** in text and names (not 100% exhaustive). The app's Text and Voice pages stay unfiltered.": "Eşleşen sözcükleri metin ve adlarda *** ile değiştirir (her şeyi yakalamaz). Metin ve Ses sayfaları filtresiz kalır.",
   "During a match, press Esc in CS2 first to get a mouse pointer.": "Maç sırasında fare imlecini görmek için önce CS2'de Esc'ye basın.",

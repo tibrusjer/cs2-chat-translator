@@ -58,14 +58,14 @@ class Share(unittest.TestCase):
                 while time.time() < end and len(shown) == n: a.root.update(); time.sleep(.01)
             chat = lambda n, t: say(ChatMessage("", "ALL", n, False, t)); voice = lambda n, t: say(A.VoiceMessage("", "VOICE", n, False, t))
             chat("Oleg", "раз два"); self.assertEqual(a.samples.waiting, [])
-            with mock.patch.object(A.messagebox, "askyesno", return_value=False) as ask: a.window.train.invoke()
+            with mock.patch.object(A.messagebox, "askyesno", return_value=False) as ask: a.window.train.click()
             self.assertIn("train a custom model for translation and localization", ask.call_args[0][1]); self.assertFalse(a.settings["train"]); self.assertFalse(a.window.train.variable.get()); chat("Oleg", "раз три"); self.assertEqual(a.samples.waiting, [])
-            with mock.patch.object(A.messagebox, "askyesno", return_value=True): a.window.train.invoke()
+            with mock.patch.object(A.messagebox, "askyesno", return_value=True): a.window.train.click()
             self.assertTrue(A.load_settings()["train"]); self.assertFalse(a.settings["share"])
             chat("Petr", "три четыре"); chat("Anna", "oleg лох"); chat("Anna", "gg"); chat("Anna", "пиши на www.site.ru мне"); voice("Teammate", "иди на базу"); voice("Discord", "это частный разговор")
             self.assertEqual([(w["message"], w["why"], w["translation"]) for w in a.samples.waiting], [("три четыре", "chat", ""), ("иди на базу", "voice", "")]); self.assertEqual(a.sharer.waiting, [])
             text = (self.d / "training_waiting.json").read_text("utf-8"); self.assertNotIn("Petr", text); self.assertNotIn("частный", text)
-            a.window.train.invoke(); self.assertEqual((a.samples.waiting, a.settings["train"]), ([], False)); chat("Petr", "пять шесть"); self.assertEqual(a.samples.waiting, []); a.quit()
+            a.window.train.click(); self.assertEqual((a.samples.waiting, a.settings["train"]), ([], False)); chat("Petr", "пять шесть"); self.assertEqual(a.samples.waiting, []); a.quit()
     def test_only_gathering(self):
         """Nothing on screen or on the stream and no translating, but the chat is collected. Ends when the user takes back their yes."""
         did = []
@@ -84,14 +84,14 @@ class Share(unittest.TestCase):
                 a.root.update()
             chat = lambda t: say(ChatMessage("", "ALL", "Petr", False, t)); chat("раз два"); self.assertEqual((len(a.overlay.items), len(fed)), (1, 1))
             a.settings["gather_only"] = True; chat("два три"); self.assertEqual(len(a.overlay.items), 2); a.settings["gather_only"] = False  # means nothing without the yes
-            with mock.patch.object(A.messagebox, "askyesno", return_value=False): w.gather.invoke()
+            with mock.patch.object(A.messagebox, "askyesno", return_value=False): w.gather.click()
             self.assertEqual((a.settings["gather_only"], a.settings["train"], w.gather.variable.get()), (False, False, False))
-            with mock.patch.object(A.messagebox, "askyesno", return_value=True): w.gather.invoke()
+            with mock.patch.object(A.messagebox, "askyesno", return_value=True): w.gather.click()
             self.assertEqual((a.settings["train"], w.gather.variable.get(), w.train.variable.get(), a.settings["voice"]), (True, True, True, False)); self.assertTrue(A.load_settings()["gather_only"]); self.assertEqual(a.overlay.items, []); did.clear()
             chat("три четыре"); say(A.VoiceMessage("", "VOICE", "Teammate", False, "иди на базу")); a.overlay.notice("x"); a.toggle_overlay(); a.test(True)
             self.assertEqual((a.overlay.items, a.overlay.partner.items, len(fed), a.overlay.visible), ([], [], 2, True)); self.assertNotIn("три четыре", did); self.assertEqual(w.current, "Text")
-            self.assertEqual([x["message"] for x in a.samples.waiting], ["три четыре", "иди на базу"]); self.assertEqual((a.history[-1]["language"], a.history[-1]["result"]), ("Russian", None)); self.assertTrue(w.gather_box.winfo_manager()); self.assertTrue(a.said[0].startswith("Gathering"))
-            w.go("Settings"); w.train.invoke(); self.assertFalse(a.settings["gather_only"]); self.assertTrue(a.said[0].startswith("Ready")); chat("пять шесть"); self.assertEqual((len(a.overlay.items), did[-1]), (1, "пять шесть")); w.go("Text"); self.assertFalse(w.gather_box.winfo_manager()); a.quit()
+            self.assertEqual([x["message"] for x in a.samples.waiting], ["три четыре", "иди на базу"]); self.assertEqual((a.history[-1]["language"], a.history[-1]["result"]), ("Russian", None)); self.assertFalse(w.gather_box.isHidden()); self.assertTrue(a.said[0].startswith("Gathering"))
+            w.go("Settings"); w.train.click(); self.assertFalse(a.settings["gather_only"]); self.assertTrue(a.said[0].startswith("Ready")); chat("пять шесть"); self.assertEqual((len(a.overlay.items), did[-1]), (1, "пять шесть")); w.go("Text"); self.assertTrue(w.gather_box.isHidden()); a.quit()
     def test_switched_off(self):
         """Nothing is read, translated, shown, listened to or collected, also after a restart. The menu shows it in colour."""
         did, voices = [], []
@@ -109,12 +109,12 @@ class Share(unittest.TestCase):
                 end = time.time() + s
                 while time.time() < end and not done(): a.root.update(); time.sleep(.01)
                 a.root.update()
-            a = start(); w = a.window; look = lambda: (w.power["text"], w.power.instate(["selected"]), w.power.instate(["user1"]), w.power.instate(["user2"]), bool(w.off_box.winfo_manager()))
+            a = start(); w = a.window; look = lambda: (w.power.text(), w.power.mode == "translating" or w.power.isChecked(), w.power.mode == "gathering", w.power.mode == "waiting", not w.off_box.isHidden())
             say = lambda text: a.incoming.put(ChatMessage("", "ALL", "Petr", False, text)); self.assertEqual(look(), ("Translating", True, False, False, False)); a.settings["voice"] = a.settings["train"] = True; say("раз два"); wait(a, lambda: a.overlay.items); self.assertEqual(len(a.overlay.items), 1)
-            w.power.invoke(); self.assertEqual((look(), a.overlay.items, voices[-1]), (("Off", False, False, False, True), [], False)); wait(a, lambda: did[-1] == "rest"); a.samples.waiting.clear(); say("два три"); a.incoming.put(A.VoiceMessage("", "VOICE", "Teammate", False, "иди")); a.test(); wait(a, lambda: False, .3)
+            w.power.click(); self.assertEqual((look(), a.overlay.items, voices[-1]), (("Off", False, False, False, True), [], False)); wait(a, lambda: did[-1] == "rest"); a.samples.waiting.clear(); say("два три"); a.incoming.put(A.VoiceMessage("", "VOICE", "Teammate", False, "иди")); a.test(); wait(a, lambda: False, .3)
             self.assertEqual((did[-1], a.overlay.items, len(a.history), len(a.voices), a.samples.waiting), ("rest", [], 1, 0, [])); a.quit()
-            a = start(); w = a.window; self.assertEqual((look()[0], a.said[0][:3], voices[-1]), ("Off", "Off", False)); w.power.invoke(); self.assertEqual((look(), voices[-1]), (("Translating", True, False, False, False), True))
-            a.gather(True); self.assertEqual(look(), ("Gathering", True, True, False, False)); a.say("Loading the translation model…"); self.assertEqual(look()[:4], ("Loading…", True, False, True)); a.say("Ready - waiting for chat"); w.power.invoke(); a.gather(True); self.assertEqual(look()[0], "Gathering"); a.quit()
+            a = start(); w = a.window; self.assertEqual((look()[0], a.said[0][:3], voices[-1]), ("Off", "Off", False)); w.power.click(); self.assertEqual((look(), voices[-1]), (("Translating", True, False, False, False), True))
+            a.gather(True); self.assertEqual(look(), ("Gathering", True, True, False, False)); a.say("Loading the translation model…"); self.assertEqual(look()[:4], ("Loading…", True, False, True)); a.say("Ready - waiting for chat"); w.power.click(); a.gather(True); self.assertEqual(look()[0], "Gathering"); a.quit()
     def test_gathering_turns_on_voice(self):
         """Only with a speech model, and only until gathering ends, unless the user had it on or decides about it."""
         with mock.patch.multiple(A, SETTINGS_FILE=self.d / "s.json", UNKNOWN_FILE=self.d / "u.csv", SHARE_FILE=self.d / "w.json", ASK_AFTER=10**8), mock.patch.object(A.App, "work", lambda s: None), mock.patch.object(A.App, "run_tray", lambda s: None), \
