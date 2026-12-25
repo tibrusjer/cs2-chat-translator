@@ -2,7 +2,7 @@
 import html
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QFont, QTextCursor
+from PySide6.QtGui import QFont, QTextBlockFormat, QTextCursor
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
@@ -56,6 +56,27 @@ class ChatView(QTextBrowser):
 
     def plain_text(self):
         return self.toPlainText()
+
+    def add_first(self, content):
+        """Puts one more entry at the top. Drawing the whole list again costs a lot once it is long. Someone who is reading further down is not moved."""
+        bar = self.verticalScrollBar()
+        value, most = bar.value(), bar.maximum()
+        cur = QTextCursor(self.document())
+        if not content.startswith("<table"):  # a table is apart from what follows by itself
+            cur.insertBlock()
+            cur.movePosition(QTextCursor.MoveOperation.Start)
+            cur.setBlockFormat(QTextBlockFormat())
+        cur.insertHtml(content)
+        bar.setValue(0 if value <= 0 else max(0, value + bar.maximum() - most))
+
+    def drop_last(self):
+        """Takes away the oldest entry. Each one on the Text and Voice pages begins with a table."""
+        tables = self.document().rootFrame().childFrames()
+        if tables:
+            cur = QTextCursor(self.document())
+            cur.setPosition(max(f.firstPosition() for f in tables) - 1)
+            cur.movePosition(QTextCursor.MoveOperation.End, QTextCursor.MoveMode.KeepAnchor)
+            cur.removeSelectedText()
 
 
 def chat_text(parent, _k=1.0):
@@ -243,10 +264,10 @@ class VoiceList:
         name = f"said{self.count}"
         self.shown[name] = entry
         self._order.insert(0, name)
+        self.view.add_first(self._entry_html(entry, name))
         if len(self._order) > 200 and not self.editing:
-            drop = self._order.pop()
-            self.shown.pop(drop, None)
-        self._render(keep_scroll=True)
+            self.shown.pop(self._order.pop(), None)
+            self.view.drop_last()
 
 
 class HistoryPage:
@@ -491,27 +512,14 @@ class HistoryPage:
         if not self.shown:
             self.refresh()
             return
-        bar = self.view.verticalScrollBar()
-        old_val = bar.value()
-        old_max = bar.maximum()
-        at_top = old_val <= 0
         name = f"entry{entry['id']}"
         self.shown[name] = entry
         self._order.insert(0, name)
-        if gone and (old := f"entry{gone['id']}") in self.shown:
-            self.shown.pop(old, None)
-            if old in self._order:
-                self._order.remove(old)
-            self._render(keep_scroll=True)
-            return
-        doc = self.view.document()
-        cur = QTextCursor(doc)
-        cur.movePosition(QTextCursor.MoveOperation.Start)
-        cur.insertHtml(self._message_html(name, entry))
-        if at_top:
-            bar.setValue(0)
-        else:
-            bar.setValue(max(0, old_val + (bar.maximum() - old_max)))
+        self.view.add_first(self._message_html(name, entry))
+        if gone and (old := f"entry{gone['id']}") in self.shown:  # always the last one
+            del self.shown[old]
+            self._order.remove(old)
+            self.view.drop_last()
 
     def _click_href(self, href):
         action, _, name = href.partition(":")

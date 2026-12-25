@@ -120,6 +120,17 @@ class Page(unittest.TestCase):
         a = self.a; a.settings["ignore_name"] = "Me"; self.say("спасибо", "Me"); self.assertEqual((len(a.history), a.last_shown, a.last_language), (1, None, None)); self.say("привет", "Ivan"); self.assertEqual((a.last_shown, a.last_language), ("Ivan", "Russian"))
         a.settings["show_own"] = False; a.incoming.put(ChatMessage("", "ALL", "Me", False, "спасибо")); self.say("привет", "Oleg"); self.assertEqual([e["msg"].name for e in a.history], ["Me", "Ivan", "Oleg"]); a.quit()
         for saved, own in (({"ignore_name": "Me"}, False), ({"ignore_name": ""}, True), ({"ignore_name": "Me", "show_own": True}, True), ({}, True)): A.SETTINGS_FILE.write_text(json.dumps(saved)); self.assertEqual(A.load_settings()["show_own"], own)
+    def test_new_ones_do_not_draw_the_list_again(self):
+        """That costs a lot with 200 in it, and a game is running. It has to look the same as when all of it is drawn at once."""
+        a = self.a; a.window.go("Text"); a.window.go("Voice"); a.set_chat_window(True); h, v, c = a.window.history, a.window.voices, a.chat
+        new = lambda i, voice=False: {"msg": A.VoiceMessage("", "VOICE", "Teammate", False, f"идём {i}") if voice else ChatMessage("", "ALL", "P", False, f"раз {i}"), "result": f"line {i}" if i % 3 else None, "language": "Russian", "target": "English", "fixed": False, "why": "not shown: nothing to translate"}
+        for i in range(195): a.read_chat(new(i)); a.hear_voice(new(i, True))
+        with mock.patch.object(type(h.view), "setHtml", side_effect=AssertionError("drawn again")):
+            for i in range(195, 215): a.read_chat(new(i)); a.hear_voice(new(i, True))
+        for view, again in ((h.view, h.refresh), (v.view, lambda: v.show(False))):
+            was = view.toPlainText(), view.document().size().height(); self.assertIn("line 214", was[0]); again(); self.assertEqual((view.toPlainText(), view.document().size().height()), was)
+        was = c.view.toPlainText(); c.refresh(); self.assertIn("line 214", was); self.assertTrue(was.startswith(c.view.toPlainText()))  # this one keeps more than there is to draw again
+        a.quit()
     def test_many_messages(self):
         a = self.a; a.window.go("Text"); h = a.window.history; T = []
         for i in range(260):

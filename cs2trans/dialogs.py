@@ -137,7 +137,7 @@ class _DarkDialog(QDialog):
             geo = screen.availableGeometry() if screen else self.geometry()
             x = geo.center().x() - self.width() // 2
             y = geo.center().y() - self.height() // 2
-        screen = QApplication.screenAt(self.rect().center()) or QApplication.primaryScreen()
+        screen = QApplication.screenAt(geo.center()) or QApplication.primaryScreen()
         if screen is not None:
             g = screen.availableGeometry()
             x = max(g.left(), min(x, g.right() - self.width()))

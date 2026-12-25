@@ -126,6 +126,30 @@ class WindowTest(unittest.TestCase):
             self.assertTrue(b.sub_label.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents))
             self.assertTrue(b.dot_label.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents))
         a.quit()
+    def test_wheel_does_not_change_a_setting(self):
+        from PySide6.QtCore import QPoint, QPointF, Qt
+        from PySide6.QtGui import QWheelEvent
+        from PySide6.QtWidgets import QApplication
+        a = A.App(self.log); w = a.window; before = dict(a.settings["style"]), a.settings["seconds"]
+        for name in ("Overlay", "Stream"):
+            w.go(name); a.root.update(); sliders = all_of(w.pages[name], QSlider); self.assertTrue(sliders)
+            for s in sliders:
+                at, was = QPointF(5, 5), s.value()
+                QApplication.sendEvent(s, QWheelEvent(at, s.mapToGlobal(at), QPoint(), QPoint(0, -120), Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False)); self.assertEqual(s.value(), was)
+        self.assertEqual((dict(a.settings["style"]), a.settings["seconds"]), before); a.quit(); self.assertEqual(self.errors, [])
+    def test_dialog_on_the_screen_of_the_window(self):
+        from PySide6.QtCore import QRect
+        from cs2trans import dialogs
+        a = A.App(self.log); a.root.move(2860, 100); a.root.update(); asked = []
+        class Screen:
+            def __init__(self, *r): self.r = QRect(*r)
+            def availableGeometry(self): return self.r
+        first, second = Screen(0, 0, 2560, 1440), Screen(2560, 0, 1920, 1080)
+        class App(dialogs.QApplication):
+            @staticmethod
+            def screenAt(point): asked.append(point); return second if point.x() >= 2560 else first
+        with mock.patch.object(dialogs, "QApplication", App): d = dialogs._DarkDialog("info", "x", "hello", [("OK", "ok", True)], 0, "ok", a.root)
+        self.assertTrue(asked); self.assertGreaterEqual(d.x(), 2560); d.deleteLater(); a.quit()
     def test_dark_dialog(self):
         a = A.App(self.log); a.root.update(); seen = {}
         def pick(text=None):

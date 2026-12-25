@@ -156,20 +156,15 @@ class ChatWindow:
         if self._empty:
             self.refresh()
             return
-        bar = self.view.verticalScrollBar()
-        old_val = bar.value()
-        old_max = bar.maximum()
-        at_top = old_val <= 0
         self._entries_html.insert(0, self._render_entry(entry))
-        max_entries = max(2, self.LINES // 3)
-        if len(self._entries_html) > max_entries:
-            self._entries_html = self._entries_html[:max_entries // 2]
-        self.view.setHtml("".join(self._entries_html))
-        if at_top:
-            bar.setValue(0)
-        else:
-            delta = bar.maximum() - old_max
-            bar.setValue(max(0, old_val + delta))
+        self.view.add_first(self._entries_html[0])
+        most = max(2, self.LINES // 3)
+        if len(self._entries_html) > most:  # now and then only the newest half again
+            bar = self.view.verticalScrollBar()
+            value = bar.value()
+            self._entries_html = self._entries_html[:most // 2]
+            self.view.setHtml("".join(self._entries_html))
+            bar.setValue(value)
 
     def close(self):
         self._force_close = True

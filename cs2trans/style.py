@@ -8,7 +8,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLineEdit,
     QPushButton,
-    QSlider,
     QVBoxLayout,
     QWidget,
 )
@@ -18,7 +17,7 @@ from . import dialogs as messagebox
 from .chatlog import ChatMessage
 from .lang import code, mark, name as language_name, t
 from .preview import ColorPicker, LiveView
-from .widgets import Card, LINE, Pick, Scroll, Switch, Var, set_kind
+from .widgets import Card, LINE, Pick, Scroll, Slider, Switch, Var, set_kind
 
 DEFAULT = {
     "font": "Segoe UI",
@@ -186,7 +185,7 @@ class Tab:
         v = self.vars[key] = Var(str(self.style[key]))
         side = card.row(title, tip=tip, wide=True)
         grid = side.layout()
-        slider = QSlider(Qt.Orientation.Horizontal, side)
+        slider = Slider(Qt.Orientation.Horizontal, side)
         slider.setRange(low, high)
         slider.setValue(int(self.style[key]))
         entry = QLineEdit(side)

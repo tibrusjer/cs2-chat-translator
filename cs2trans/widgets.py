@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QPushButton,
     QScrollArea,
+    QSlider,
     QVBoxLayout,
     QWidget,
 )
@@ -530,6 +531,13 @@ class RootWindow(QWidget):
         app = QApplication.instance()
         if app is not None:
             app.exit(0)
+
+
+class Slider(QSlider):
+    """The wheel scrolls the page, also with the mouse over a slider: otherwise it changes a setting unnoticed."""
+
+    def wheelEvent(self, event):
+        event.ignore()
 
 
 class Switch(QAbstractButton):

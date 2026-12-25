@@ -12,7 +12,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
-    QSlider,
     QVBoxLayout,
     QWidget,
 )
@@ -38,6 +37,7 @@ from .widgets import (
     PickMany,
     PowerSwitch,
     Scroll,
+    Slider,
     Switch,
     Var,
     clipboard_set,
@@ -346,7 +346,7 @@ class Window:
         grid = side.layout()
         shown = QLabel(side)
         shown.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        slider = QSlider(Qt.Orientation.Horizontal, side)
+        slider = Slider(Qt.Orientation.Horizontal, side)
         slider.setRange(low, high)
         slider.setValue(int(self.app.settings[key]))
 
