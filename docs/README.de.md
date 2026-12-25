@@ -53,7 +53,7 @@ Beides gibt es auf der [Release-Seite](https://github.com/tibrusjer/cs2-chat-tra
 3. **Nutze randloses Vollbild** in den Videoeinstellungen von CS2. Über echtem Vollbild lässt sich nichts anzeigen.
 4. Klicke auf **Testnachricht zeigen**, um zu sehen, wie es aussieht, und spiel los. Die Schritte findest du wieder unter **Einstellungen > Info**.
 
-Wenn du das Fenster schließt, läuft die App neben der Uhr weiter. Zum Beenden klicke mit rechts auf das Symbol. Das beendet auch den kleinen Helfer, der auf CS2 wartet, bis du die App öffnest oder Windows neu startest. Zeige auf ein ⓘ, um mehr über eine Einstellung zu lesen.
+Schalte **Einstellungen > Weiterlaufen, wenn ich das Fenster schließe** ein, wenn die App beim Schließen des Fensters neben der Uhr weiterlaufen soll. Zum Beenden klicke mit rechts auf das Symbol. Das beendet auch den kleinen Helfer, der auf CS2 wartet, bis du die App öffnest oder Windows neu startest. Zeige auf ein ⓘ, um mehr über eine Einstellung zu lesen.
 Du suchst etwas? Tippe es in das Suchfeld oben im Menü oder drücke Strg + F: Es findet jede Einstellung und bringt dich hin.
 Der Schalter oben im Menü schaltet die ganze App ein oder aus, und seine Farbe zeigt, was sie gerade tut: Grün übersetzt, Blau sammelt nur Daten, Orange ist noch nicht bereit, Rot ist aus.
 Ein Rechtsklick auf das Symbol neben der Uhr zeigt schnelle Schalter: Overlay, Sprachchat und **Nur Daten sammeln**. Deine eigenen Nachrichten werden wie alle anderen gezeigt. Um sie wegzulassen, schalte **Einstellungen > Chat > Meine eigenen Nachrichten zeigen** aus.

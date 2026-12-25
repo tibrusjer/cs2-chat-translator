@@ -53,7 +53,7 @@ Obie znajdziesz na [stronie wydań](https://github.com/tibrusjer/cs2-chat-transl
 3. **Ustaw pełny ekran w oknie** w ustawieniach wideo CS2. Nad zwykłym pełnym ekranem nie da się niczego pokazać.
 4. Kliknij **Pokaż test**, żeby zobaczyć, jak to wygląda, i graj. Te kroki znajdziesz ponownie w **Ustawienia > O aplikacji**.
 
-Po zamknięciu okna aplikacja działa dalej obok zegara. Aby ją zakończyć, kliknij ikonę prawym przyciskiem. Zatrzymuje to też małego pomocnika, który czeka na CS2, do czasu otwarcia aplikacji lub ponownego uruchomienia Windows. Najedź na ⓘ, aby przeczytać więcej o ustawieniu.
+Włącz **Ustawienia > Działaj dalej po zamknięciu okna**, jeśli chcesz, aby po zamknięciu okna aplikacja działała dalej obok zegara. Aby ją zakończyć, kliknij ikonę prawym przyciskiem. Zatrzymuje to też małego pomocnika, który czeka na CS2, do czasu otwarcia aplikacji lub ponownego uruchomienia Windows. Najedź na ⓘ, aby przeczytać więcej o ustawieniu.
 Szukasz czegoś? Wpisz to w polu wyszukiwania u góry menu lub naciśnij Ctrl + F: znajdzie każde ustawienie i cię tam zaprowadzi.
 Przełącznik u góry menu włącza lub wyłącza całą aplikację, a jego kolor pokazuje, co ona robi: zielony tłumaczy, niebieski tylko zbiera dane, pomarańczowy oznacza, że nie jest jeszcze gotowa, a czerwony, że jest wyłączona.
 Kliknij prawym przyciskiem ikonę obok zegara, aby szybko przełączać nakładkę, czat głosowy i **Tylko zbieraj dane**. Twoje wiadomości są pokazywane tak jak wszystkie inne. Aby je pominąć, wyłącz **Ustawienia > Czat > Pokazuj moje wiadomości**.

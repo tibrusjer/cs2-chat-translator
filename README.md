@@ -53,7 +53,7 @@ Get either one from the [releases page](https://github.com/tibrusjer/cs2-chat-tr
 3. **Use Fullscreen Windowed** in the CS2 video settings. Nothing can be shown on top of exclusive fullscreen.
 4. Click **Show test message** to see how it looks, and play. You find the steps again under **Settings > About**.
 
-Closing the window keeps the app running next to the clock. Right-click its icon to quit. That also stops the small helper that waits for CS2, until you open the app or start Windows again. Point at any setting with an ⓘ to read more about it.
+Turn on **Settings > Keep running when I close the window** if you want closing the window to leave the app running next to the clock. Right-click its icon to quit. That also stops the small helper that waits for CS2, until you open the app or start Windows again. Point at any setting with an ⓘ to read more about it.
 Looking for something? Type it in the search field at the top of the menu, or press Ctrl + F: it finds every setting and takes you there.
 The switch at the top of the menu turns the whole app on or off, and its colour shows what the app is doing: green is translating, blue is only gathering data, orange is not ready yet, and red is off.
 Right-click the icon next to the clock for quick switches: the overlay, voice chat and **Only gather data**. Your own messages are shown like everyone else's. To leave them out, switch off **Settings > Chat > Show my own messages**.

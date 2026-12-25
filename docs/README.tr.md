@@ -53,7 +53,7 @@ Tamamen kendi bilgisayarında çalışır: Google yok, yapay zekâ servisi yok, 
 3. CS2'nin video ayarlarında **pencereli tam ekranı kullan**. Gerçek tam ekranın üstünde hiçbir şey gösterilemez.
 4. Nasıl göründüğünü görmek için **Test mesajı göster** düğmesine tıkla ve oyna. Adımları **Ayarlar > Hakkında** altında yeniden bulabilirsin.
 
-Pencereyi kapatınca uygulama saatin yanında çalışmaya devam eder. Çıkmak için simgesine sağ tıkla. Bu, uygulamayı açana ya da Windows'u yeniden başlatana kadar CS2'yi bekleyen küçük yardımcıyı da durdurur. Bir ayar hakkında daha fazlasını okumak için ⓘ simgesinin üzerine gel.
+Pencereyi kapattığında uygulamanın saatin yanında çalışmaya devam etmesini istiyorsan **Ayarlar > Pencereyi kapatınca çalışmaya devam et** seçeneğini aç. Çıkmak için simgesine sağ tıkla. Bu, uygulamayı açana ya da Windows'u yeniden başlatana kadar CS2'yi bekleyen küçük yardımcıyı da durdurur. Bir ayar hakkında daha fazlasını okumak için ⓘ simgesinin üzerine gel.
 Bir şey mi arıyorsun? Menünün üstündeki arama alanına yaz ya da Ctrl + F tuşlarına bas: her ayarı bulur ve seni oraya götürür.
 Menünün üstündeki anahtar tüm uygulamayı açar veya kapatır, rengi de ne yaptığını gösterir: yeşil çeviriyor, mavi yalnızca veri topluyor, turuncu henüz hazır değil, kırmızı kapalı.
 Overlay'i, sesli sohbeti ve **Yalnızca veri topla** seçeneğini hızlıca açıp kapatmak için saatin yanındaki simgeye sağ tıkla. Kendi mesajların da herkesinki gibi gösterilir. Göstermemek için **Ayarlar > Sohbet > Kendi mesajlarımı göster** ayarını kapat.

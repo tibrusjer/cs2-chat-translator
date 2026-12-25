@@ -53,7 +53,7 @@ Baixe qualquer uma na [página de versões](https://github.com/tibrusjer/cs2-cha
 3. **Use tela cheia em janela** nas configurações de vídeo do CS2. Nada pode ser mostrado por cima da tela cheia exclusiva.
 4. Clique em **Mostrar teste** para ver como fica, e jogue. Você encontra os passos de novo em **Configurações > Sobre**.
 
-Ao fechar a janela, o app continua rodando ao lado do relógio. Para sair, clique no ícone com o botão direito. Isso também encerra o pequeno auxiliar que espera pelo CS2, até você abrir o app ou reiniciar o Windows. Passe o mouse sobre um ⓘ para ler mais sobre uma configuração.
+Ative **Configurações > Continuar rodando ao fechar a janela** se quiser que, ao fechar a janela, o app continue rodando ao lado do relógio. Para sair, clique no ícone com o botão direito. Isso também encerra o pequeno auxiliar que espera pelo CS2, até você abrir o app ou reiniciar o Windows. Passe o mouse sobre um ⓘ para ler mais sobre uma configuração.
 Procurando algo? Digite no campo de busca no topo do menu ou pressione Ctrl + F: ele encontra qualquer opção e leva você até ela.
 O botão no topo do menu liga ou desliga o app inteiro, e a cor mostra o que ele está fazendo: verde traduz, azul só coleta dados, laranja ainda não está pronto e vermelho está desligado.
 Clique com o botão direito no ícone ao lado do relógio para ligar e desligar rapidamente o overlay, o chat de voz e **Apenas coletar dados**. Suas próprias mensagens aparecem como as de todos. Para deixá-las de fora, desligue **Configurações > Chat > Mostrar minhas próprias mensagens**.
