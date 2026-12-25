@@ -77,29 +77,29 @@ class Tab:
         lowest = 0 if for_obs else 30  # in the game the text fades too, so it must stay readable
         fonts = sorted({n for n in tkfont.families() if not n.startswith("@")}, key=str.lower)
         c = Card(self.parts["look"])
-        self._slider(c, "size", t("Text size"), t("Also changes the original text, which is a bit smaller."), *LIMITS["size"])
+        self._slider(c, "size", t("Text size"), "", *LIMITS["size"])
         v = self.vars["font"] = tk.StringVar(f)
         v.trace_add("write", lambda *_: v.get() in fonts and self._set("font", v.get()))
-        Pick(c.row(t("Font"), tip=t("All fonts on this PC. Type to search, or use the arrow keys to try them one by one in the live view.")), v, fonts, live=True).pack()
+        Pick(c.row(t("Font"), tip=t("Type to search, or use arrow keys to preview fonts live.")), v, fonts, live=True).pack()
         self._slider(c, "opacity", t("Background"), t("0 is completely see-through: only the text shows.") if for_obs else
-                     t("Lower lets more of the game through. The text fades along with it, so it stops at 30."), lowest, 100)
+                     t("Stops at 30 because the text fades with the background."), lowest, 100)
         if for_obs:
-            self._slider(c, "outline", t("Outline"), t("A black edge around the letters. Keeps text readable without a background. 0 is none."), *LIMITS["outline"])
+            self._slider(c, "outline", t("Outline"), "", *LIMITS["outline"])
         looks = c.row(t("Style"), tip=t("Player names are always bold."))
         self._choice(looks, "bold", t("Bold")).pack(side="left", padx=(0, round(8 * k)))
         self._choice(looks, "italic", t("Italic")).pack(side="left")
-        side = c.row(t("Align"), tip=t("Right is handy when the chat sits at the right edge of the screen."))
+        side = c.row(t("Align"))
         v2 = self.vars["align"] = tk.StringVar(f)
         for text, shown in (("left", t("Left")), ("right", t("Right"))):
             ttk.Radiobutton(side, text=shown, value=text, variable=v2, style="Choice.TRadiobutton", command=lambda: self._set("align", v2.get())).pack(side="left", padx=(round(8 * k) if text == "right" else 0, 0))
         c = Card(self.parts["messages"])
         if extra:
             extra(c)
-        self._switch(c, "show_original", t("Original text"), t("The message as it was written, below the translation."))
-        self._switch(c, "show_language", t("Language"), t("The language the message was written in."))
-        self._switch(c, "show_tag", t("Team tag"), t("[CT], [T] or [ALL] in front of the name."))
+        self._switch(c, "show_original", t("Original text"))
+        self._switch(c, "show_language", t("Language"))
+        self._switch(c, "show_tag", t("Team tag"))
         c = Card(self.parts["colours"])
-        self._switch(c, "team_colors", t("Names in team colours"), t("Blue for CT, yellow for T, grey for messages to everyone, as the game's log does not tell the team there."))
+        self._switch(c, "team_colors", t("Names in team colours"), t("Blue for CT, yellow for T, and grey for all-chat (CS2 doesn't log teams there)."))
         self._color(c, "name_color", t("Name colour"), t("Used for all names. Choosing one switches off the team colours."))
         self._color(c, "text_color", t("Text colour"))
         self._color(c, "detail_color", t("Original text and language colour"))
@@ -112,7 +112,7 @@ class Tab:
         for key, part in self.parts.items():
             part.pack(fill="x") if key == name else part.pack_forget()
 
-    def _switch(self, card, key, title, tip):
+    def _switch(self, card, key, title, tip=""):
         v = self.vars[key] = tk.BooleanVar(self.frame)
         ttk.Checkbutton(card.row(title, tip=tip), variable=v, style="Switch.TCheckbutton", command=lambda: self._set(key, v.get())).pack()
 
@@ -221,8 +221,7 @@ def filter_row(card, settings, key, chosen):
     names = {"": mark("Off"), "slurs": mark("Slurs"), "all": mark("Slurs, insults, swearing")}
     about = t("In the overlay and the chat window.") if key == "filter" else t("For your viewers.")
     v = tk.StringVar(card.box, value=settings[key])
-    pick = Pick(card.row(t("Hide slurs and insults"), about, t("Puts *** in place of the words, in the translation, the original text and player names. Slurs: also telling someone to kill themselves. "
-                                                             "It knows the common words in many languages, but no filter catches everything. The Text and Voice pages in the app still show everything.")),
+    pick = Pick(card.row(t("Hide slurs and insults"), about, t("Replaces matched words with *** in text and names (not 100% exhaustive). The app's Text and Voice pages stay unfiltered.")),
                 v, ["", "slurs", "all"], lambda level: chosen(key, level), width=26, label=lambda level: t(names[level]))
     pick.pack()
     return pick
@@ -236,7 +235,7 @@ class OverlayPage(Live):
 
     def __init__(self, page, settings, changed, test, overlay, extra, apart):
         super().__init__(page, changed)
-        self.settings, k, tip = settings, page._root().k, page._root().tip.add
+        self.settings, k = settings, page._root().k
         self.preview.pack(anchor="w")
         self.page_now = tk.StringVar(page, value="place")
         pages_bar(page, [("place", t("Position")), *((key, t(text)) for key, text in LOOKS)], self.page_now, self.show_part).pack(fill="x", pady=round(12 * k))
@@ -245,15 +244,14 @@ class OverlayPage(Live):
         self.inside, self.extra, self.set_apart, self.voice = scroll.inside, extra, apart, None
         self.place = ttk.Frame(self.inside)
         c = Card(self.place)
-        side = c.row(t("Place on the screen"), t("Drag it anywhere, on any screen."), t("Drag the box with example messages to any place on any screen, and click Done. During a match, open the CS2 menu with Esc first, so that you have a mouse pointer."))
+        side = c.row(t("Place on the screen"), t("Drag it anywhere, on any screen."), t("During a match, press Esc in CS2 first to get a mouse pointer."))
         reset = ttk.Button(side, text=t("Reset"), command=overlay.reset)
         reset.pack(side="left", padx=(0, round(8 * k)))
-        tip(t("Puts the overlay back at the left side of your main screen."), reset)
         ttk.Button(side, text=t("Move"), style="Accent.TButton", command=lambda: overlay.moving or overlay.toggle_move()).pack(side="left")
         self.apart = tk.BooleanVar(page, value=settings["voice_apart"])
-        ttk.Checkbutton(c.row(t("Voice chat in its own box"), t("With its own place and look."), t("Off: text and voice chat are shown together. On: voice chat gets a second box, with its own place on the screen and its own look. For your stream, see the Stream page.")),
+        ttk.Checkbutton(c.row(t("Voice chat in its own box"), t("With its own place and look.")),
                         variable=self.apart, style="Switch.TCheckbutton", command=self.toggle_apart).pack()
-        ttk.Button(c.row(t("Test message"), t("Shows examples in the overlay."), t("Sends two text messages and an example of voice chat through the app, to check that translation and overlay work.")), text=t("Show"), command=test).pack()
+        ttk.Button(c.row(t("Test message"), t("Shows examples in the overlay.")), text=t("Show"), command=test).pack()
         self.choice, self.part = ttk.Frame(self.inside), tk.StringVar(page, value="text")
         choose_box(self.choice, self.part, self.show_part)
         for n, value in enumerate(("text", "voice")):
@@ -317,18 +315,17 @@ class StreamLook(Live):
         self.settings, k = settings, page._root().k
         if not settings["obs_voice_style"]:
             settings["obs_voice_style"] = dict(settings["obs_style"])
-        side = card.row(t("Show on stream"), tip=t("Switch off what your viewers should not see. Voice chat must also be switched on on the Voice page. In OBS you can hide a layer with its eye, too."))
+        side = card.row(t("Show on stream"), tip=t("Voice chat also needs to be enabled on the Voice page."))
         self.kinds = {}
         for key, shown in (("obs_text", t("Text chat")), ("obs_voice", t("Voice chat"))):
             v = self.kinds[key] = tk.BooleanVar(page, value=settings[key])
             ttk.Checkbutton(side, text=shown, variable=v, style="Choice.TRadiobutton", command=self.toggle_kinds).pack(side="left", padx=(round(8 * k) if key == "obs_voice" else 0, 0))
         self.filter = filter_row(card, settings, "obs_filter", set_filter)
         self.split = tk.BooleanVar(page, value=settings["obs_split"])
-        ttk.Checkbutton(card.row(t("Voice chat in its own layer"), t("With its own place and look."), t("Off: one layer in OBS shows text and voice chat together. On: the plugin adds a second layer called \"CS2 Voice Translation\" to every scene that has the chat layer. "
-                                                                                                         "You can move, resize or hide each one in OBS. Switched off again, the second layer stays but is empty.")),
+        ttk.Checkbutton(card.row(t("Voice chat in its own layer"), t("With its own place and look."), t('Adds a "CS2 Voice Translation" source in OBS. Switching off leaves that layer empty.')),
                         variable=self.split, style="Switch.TCheckbutton", command=self.toggle_split).pack()
         self.same = tk.BooleanVar(page, value=settings["obs_same"])
-        ttk.Checkbutton(card.row(t("Same look as in the game"), tip=t("Switch this off to give your stream its own style. That style is kept when you switch this on again.")),
+        ttk.Checkbutton(card.row(t("Same look as in the game")),
                         variable=self.same, style="Switch.TCheckbutton", command=self.toggle_same).pack()
         self.page_now = tk.StringVar(page, value="look")
         self.bar = pages_bar(page, [(key, t(text)) for key, text in LOOKS], self.page_now, self.show_part)

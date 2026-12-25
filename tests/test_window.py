@@ -78,7 +78,16 @@ class WindowTest(unittest.TestCase):
         self.assertEqual((t.label["text"], t.win.state()), ("More information", "normal")); t.hide(); self.assertEqual(t.win.state(), "withdrawn")
         a.window.go("Text"); a.root.update(); label = next(l for l in all_of(a.window.pages["Text"], "TLabel") if l["text"] == "Translate to"); label.event_generate("<Enter>"); end = time.time() + 2
         while time.time() < end and t.win.state() != "normal": a.root.update(); time.sleep(.01)
-        self.assertEqual((t.label["text"], t.win.state()), (label.tip_text, "normal")); label.event_generate("<Leave>"); self.assertEqual(t.win.state(), "withdrawn"); a.quit()
+        self.assertEqual((t.label["text"], t.win.state()), (label.tip_text, "normal")); label.event_generate("<Leave>"); self.assertEqual(t.win.state(), "withdrawn")
+        a.window.go("Settings"); a.root.update()
+        row_label = next(l for l in all_of(a.window.pages["Settings"], "TLabel") if l["text"] == "Keep running when I close the window")
+        self.assertFalse(hasattr(row_label, "tip_text"))
+        mark = next(l for l in all_of(row_label.master, "TLabel") if l["text"] == "\ue946")
+        self.assertTrue(hasattr(mark, "tip_text"))
+        mark.event_generate("<Enter>"); end = time.time() + 2
+        while time.time() < end and t.win.state() != "normal": a.root.update(); time.sleep(.01)
+        self.assertEqual((t.label["text"], t.win.state()), (mark.tip_text, "normal"))
+        mark.event_generate("<Leave>"); self.assertEqual(t.win.state(), "withdrawn"); a.quit()
     def test_players_unlisted_and_rows_pruned(self):
         a = A.App(self.log); w = a.window; w.make_all(); w.go("Text"); a.heard(A.ChatMessage("", "CT", "UniquePlayerName", False, "hi"), "Russian")
         w.history.which.set("players"); w.history.refresh(); a.root.update()

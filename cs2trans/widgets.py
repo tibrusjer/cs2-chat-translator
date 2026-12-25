@@ -173,16 +173,17 @@ class Tooltip:
     def __init__(self, root):
         self.root, self.win, self.timer = root, None, None
 
-    def add(self, text, *widgets):
+    def add(self, text, *widgets, delay=None):
+        ms = self.DELAY if delay is None else delay
         for w in widgets:
             w.tip_text = text
-            w.bind("<Enter>", lambda e, t=text: self._soon(t), add="+")
+            w.bind("<Enter>", lambda e, t=text, d=ms: self._soon(t, d), add="+")
             for gone in ("<Leave>", "<ButtonPress>", "<Destroy>"):
                 w.bind(gone, lambda e: self.hide(), add="+")
 
-    def _soon(self, text):
+    def _soon(self, text, delay=None):
         self.hide()
-        self.timer = self.root.after(self.DELAY, lambda: self.show(text))
+        self.timer = self.root.after(self.DELAY if delay is None else delay, lambda: self.show(text))
 
     def show(self, text):
         self.timer = None
@@ -240,15 +241,15 @@ class Card:
         head.pack(anchor="w")
         name = ttk.Label(head, text=title, style="Card.TLabel", wraplength=0 if wide else round(words_width * k), justify="left")
         name.pack(side="left")
-        hover = [words, head, name]
         if about:
             small = ttk.Label(words, text=about, style="Card.Muted.TLabel", wraplength=round((230 if wide else words_width) * k), justify="left")
             small.pack(anchor="w")
-            hover.append(small)
         if tip:
-            mark = ttk.Label(head, text="\ue946", style="Card.Muted.TLabel", font=(ICONS, 9))
-            mark.pack(side="left", padx=(round(7 * k), 0))
-            root.tip.add(tip, *hover, mark)
+            mark = ttk.Label(head, text="\ue946", style="Card.Muted.TLabel", font=(ICONS, 9), padding=(round(3 * k), round(2 * k)))
+            mark.pack(side="left", padx=(round(4 * k), 0))
+            mark.bind("<Enter>", lambda _, m=mark: m.configure(foreground=TEXT), add="+")
+            mark.bind("<Leave>", lambda _, m=mark: m.configure(foreground=""), add="+")
+            root.tip.add(tip, mark, delay=250)
         side = ttk.Frame(r, style="In.TFrame")
         side.grid(row=0, column=1, sticky="e", padx=(round(16 * k), 0))
         if wide:

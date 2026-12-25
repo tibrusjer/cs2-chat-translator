@@ -165,17 +165,11 @@ class HistoryPage:
         bar.pack(fill="x", pady=(0, round(8 * k)))
         self.which = tk.StringVar(page, value="chat")
         self.tabs = {}
-        for value, tip in (("chat", t("The last 200 messages since the app was started, newest first. They are not saved, and are gone when you close the app. Click Wrong? to correct a translation, or Unsure to put the message in the list of phrases to translate later.")),
-                           ("players", t("Mute players: everything they write is hidden, on screen and on your stream.")),
-                           ("mine", t("Translations you corrected. The app uses them instead of its own."))):
+        for value in ("chat", "players", "mine"):
             b = self.tabs[value] = ttk.Radiobutton(bar, value=value, variable=self.which, style="PageChoice.TRadiobutton", command=self.refresh)
             b.pack(side="left", padx=(0, round(8 * k)))
-            self.root.tip.add(tip, b)
         self.tabs["chat"]["text"], self.tabs["players"]["text"] = t("Messages"), t("Players")
-        for text, do, tip in ((t("Write a reply"), app.reply.open, t("Type in your own language. The translation is copied, so you can paste it in the game chat with Ctrl+V.")),):
-            b = ttk.Button(bar, text=text, style="Page.TButton", command=do)
-            b.pack(side="right", padx=(round(8 * k), round(EDGE * k)))
-            self.root.tip.add(tip, b)
+        ttk.Button(bar, text=t("Write a reply"), style="Page.TButton", command=app.reply.open).pack(side="right", padx=(round(8 * k), round(EDGE * k)))
         # shown while a translation is being corrected
         self.editor = ttk.Frame(page)
         c = Card(self.editor)
