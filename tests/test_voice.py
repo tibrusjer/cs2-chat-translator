@@ -92,7 +92,7 @@ class VoiceTest(unittest.TestCase):
             for language in ("English", None): self.assertEqual(callouts(said, language), meant)
         for said in ("It's going to be fast.", "You have to be careful.", "Don't be long.", "They could be apps.", "He will be main.", "Let it be.", "That's a long way.", "Go away.", "What a sight!", "It does two damage.", "Do you hear an echo?", "It belongs to me.", "Go along with it.", "theory", "bomba at be", "hadi be"):
             self.assertEqual(callouts(said, "English"), said)
-        self.assertEqual([callouts(*x) for x in (("идём на бэ", "Russian"), ("gehen wir auf be", "German"), ("vamos no bê", "Spanish"), ("hadi be", "Turkish"), ("может быть", "Russian"))], ["Идём на Б", "Gehen wir auf B", "Vamos no B", "hadi be", "может быть"])
+        self.assertEqual([callouts(*x) for x in (("идём на бэ", "Russian"), ("gehen wir auf be", "German"), ("vamos no bê", "Spanish"), ("vamos a be", "Spanish"), ("dos en be", "Spanish"), ("hadi be", "Turkish"), ("может быть", "Russian"))], ["Идём на Б", "Gehen wir auf B", "Vamos no B", "Vamos a B", "Dos en B", "hadi be", "может быть"])
     def test_app(self):
         t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); d = Path(t.name); log = d / "console.log"; log.write_text("")
         for p in (mock.patch.multiple(A, SETTINGS_FILE=d / "s.json", UNKNOWN_FILE=d / "u.csv", SHARE_FILE=d / "w.json", Translator=Fake, ASK_AFTER=10**8), mock.patch.object(A.App, "run_tray", lambda s: None), mock.patch.object(A.obs, "installed", lambda: False),
@@ -153,5 +153,10 @@ class VoiceTest(unittest.TestCase):
                 b["own"].invoke(); wait(lambda: a.settings["voice_model"] == "own"); self.assertEqual((a.voice.model, a.voice.state, b["own"]["text"], A.load_settings()["voice_folder"]), (str(own), "waiting", "In use", str(own)))
             [x.unlink() for x in own.iterdir()]; a.set_voice(True); self.assertEqual(a.voice.state, "failed"); w.sync(); b["Parakeet"]["state"]
         a.set_voice(False); a.root.update(); self.assertEqual(errors, []); a.quit()
+    def test_gamesound_timeout(self):
+        from cs2trans import gamesound
+        with mock.patch.object(gamesound.threading, "Thread", return_value=mock.Mock()), mock.patch.object(gamesound.threading.Event, "wait", return_value=False):
+            with self.assertRaisesRegex(OSError, "no answer from Windows"):
+                gamesound.GameSound(123)
 
 if __name__ == "__main__": unittest.main()

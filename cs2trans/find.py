@@ -47,9 +47,8 @@ class Finder:
     def places(self):
         """(title, explanation, all its words, where it is, what opens that place, what to point at)."""
         w, app = self.window, self.window.app
+        self.root.rows[:] = [r for r in self.root.rows if r[0].winfo_exists()]
         for row, title, about, tip in list(self.root.rows):
-            if not row.winfo_exists():
-                continue
             steps, part, page = [(None, row.opens)] if hasattr(row, "opens") else [], row, None
             while part is not None:
                 if getattr(part, "unlisted", None) and part.unlisted():
@@ -134,12 +133,12 @@ class Finder:
             for i, line in enumerate(self.lines):
                 self._each(line, lambda x, color=HOVER if i == self.at else CARD: x.configure(bg=color))
 
-    def close(self):
+    def close(self, restore=True):
         """Back to the page that was open."""
         if self.page:
             self.page.destroy()
             self.page, self.lines, self.found = None, [], []
-            if self.window.current:
+            if restore and self.window.current:
                 self.window.pages[self.window.current].pack(fill="both", expand=True)
 
     def open(self, n=None):

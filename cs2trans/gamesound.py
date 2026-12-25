@@ -10,8 +10,12 @@ RATE = 16000  # samples per second, mono
 k32 = ctypes.WinDLL("kernel32", use_last_error=True)
 k32.CreateEventW.restype = k32.GetCurrentThread.restype = c_void_p
 k32.CreateEventW.argtypes = [c_void_p, c_int, c_int, c_wchar_p]
+k32.WaitForSingleObject.restype = c_uint32
 k32.WaitForSingleObject.argtypes = [c_void_p, c_uint32]
 k32.SetThreadPriority.argtypes = [c_void_p, c_int]
+k32.CloseHandle.argtypes = [c_void_p]
+k32.SetEvent.argtypes = [c_void_p]
+_PENDING = set()  # keeps async handlers alive if Windows answers after our timeout
 
 
 def _guid(text):
@@ -48,11 +52,20 @@ def _call(thing, index, *args, types=()):
     return result
 
 
+def _release(obj):
+    if obj and obj.value:
+        try:
+            _call(obj, 2)
+        except OSError:
+            pass
+
+
 class _Handler:
     """The object Windows calls when the sound is ready."""
 
     def __init__(self):
         self.done = threading.Event()
+        _PENDING.add(self)
 
         def query(this, wanted, out):
             known = ctypes.string_at(wanted, 16) in KNOWN
@@ -61,6 +74,7 @@ class _Handler:
 
         def completed(this, operation):
             self.done.set()
+            _PENDING.discard(self)
             return 0
         self.methods = (ctypes.WINFUNCTYPE(c_long, c_void_p, c_void_p, POINTER(c_void_p))(query), ctypes.WINFUNCTYPE(c_ulong, c_void_p)(lambda this: 2),
                         ctypes.WINFUNCTYPE(c_ulong, c_void_p)(lambda this: 1), ctypes.WINFUNCTYPE(c_long, c_void_p, c_void_p)(completed))
@@ -73,54 +87,93 @@ class GameSound:
     LIMIT = RATE * 2 * 60  # bytes; more than a minute behind: something is wrong, and old speech is of no use
 
     def __init__(self, pid):
-        self.parts, self.lock, self.stop, self.error, ready = [], threading.Lock(), False, None, threading.Event()
+        self.parts, self.lock, self.stop, self.error, self._event, ready = [], threading.Lock(), False, None, None, threading.Event()
         self.thread = threading.Thread(target=self._collect, args=(pid, ready), daemon=True)
         self.thread.start()
-        ready.wait(15)
+        if not ready.wait(15):
+            self.stop = True
+            raise OSError("no answer from Windows")
         if self.error:
             raise self.error
 
     def _open(self, pid):
-        ctypes.OleDLL("ole32").CoInitializeEx(None, 0)
-        target = _Target(1, pid, 0)  # process loopback, this program and the ones it started itself, but not what those start: for Discord it must be the first one, see autostart.discord_pid
-        variant = _Variant(vt=65, size=ctypes.sizeof(target), data=ctypes.addressof(target))
-        self.handler, operation = _Handler(), c_void_p()
-        activate = ctypes.OleDLL("mmdevapi").ActivateAudioInterfaceAsync
-        activate.argtypes = [c_wchar_p, c_void_p, c_void_p, c_void_p, c_void_p]
-        activate("VAD\\Process_Loopback", CLIENT, byref(variant), byref(self.handler.object), byref(operation))
-        if not self.handler.done.wait(10):
-            raise OSError("no answer from Windows")
-        result, client, capture = c_long(), c_void_p(), c_void_p()
-        _call(operation, 3, byref(result), byref(client), types=(c_void_p, c_void_p))
-        if result.value < 0:
-            raise OSError(f"0x{result.value & 0xffffffff:08X}")
-        form = _Format(1, 1, RATE, RATE * 2, 2, 16, 0)
-        # shared mode; loopback, tell us when there is something, and let Windows convert to the format we want
-        _call(client, 3, 0, 0x00020000 | 0x00040000 | 0x80000000 | 0x08000000, 2_000_000, 0, byref(form), None, types=(c_int, c_uint32, c_int64, c_int64, c_void_p, c_void_p))
-        event = k32.CreateEventW(None, False, False, None)
-        _call(client, 13, event, types=(c_void_p,))
-        _call(client, 14, CAPTURE, byref(capture), types=(c_void_p, c_void_p))
-        _call(client, 10)
-        return client, capture, event
+        operation, client, capture, event = c_void_p(), c_void_p(), c_void_p(), None
+        try:
+            target = _Target(1, pid, 0)  # process loopback, this program and the ones it started itself, but not what those start: for Discord it must be the first one, see autostart.discord_pid
+            variant = _Variant(vt=65, size=ctypes.sizeof(target), data=ctypes.addressof(target))
+            self.handler = _Handler()
+            activate = ctypes.OleDLL("mmdevapi").ActivateAudioInterfaceAsync
+            activate.argtypes = [c_wchar_p, c_void_p, c_void_p, c_void_p, c_void_p]
+            try:
+                activate("VAD\\Process_Loopback", CLIENT, byref(variant), byref(self.handler.object), byref(operation))
+            except OSError:
+                _PENDING.discard(self.handler)
+                raise
+            if not self.handler.done.wait(10):
+                raise OSError("no answer from Windows")
+            result = c_long()
+            try:
+                _call(operation, 3, byref(result), byref(client), types=(c_void_p, c_void_p))
+            finally:
+                _release(operation)
+                operation = c_void_p()
+            if result.value < 0:
+                raise OSError(f"0x{result.value & 0xffffffff:08X}")
+            form = _Format(1, 1, RATE, RATE * 2, 2, 16, 0)
+            # shared mode; loopback, tell us when there is something, and let Windows convert to the format we want
+            _call(client, 3, 0, 0x00020000 | 0x00040000 | 0x80000000 | 0x08000000, 2_000_000, 0, byref(form), None, types=(c_int, c_uint32, c_int64, c_int64, c_void_p, c_void_p))
+            event = k32.CreateEventW(None, False, False, None)
+            if not event:
+                raise OSError("could not create event")
+            _call(client, 13, event, types=(c_void_p,))
+            _call(client, 14, CAPTURE, byref(capture), types=(c_void_p, c_void_p))
+            _call(client, 10)
+            return client, capture, event
+        except Exception:
+            _release(capture)
+            _release(client)
+            _release(operation)
+            if event:
+                k32.CloseHandle(event)
+            raise
 
     def _collect(self, pid, ready):
+        client, capture, event, co_init = c_void_p(), c_void_p(), None, False
         try:
+            ctypes.OleDLL("ole32").CoInitializeEx(None, 0)
+            co_init = True
             client, capture, event = self._open(pid)
-            k32.SetThreadPriority(k32.GetCurrentThread(), 15)  # it does next to nothing, but must not come too late
+            self._event = event
+            k32.SetThreadPriority(k32.GetCurrentThread(), 2)  # it does next to nothing, but must not come too late
             ready.set()
             size, data, frames, flags = c_uint32(), c_void_p(), c_uint32(), c_uint32()
             while not self.stop:
-                k32.WaitForSingleObject(event, 200)
+                if k32.WaitForSingleObject(event, 200) == 0xFFFFFFFF:
+                    raise OSError("wait failed")
                 while _call(capture, 5, byref(size), types=(c_void_p,)) >= 0 and size.value:
-                    _call(capture, 3, byref(data), byref(frames), byref(flags), None, None, types=(c_void_p,) * 5)
+                    hr = _call(capture, 3, byref(data), byref(frames), byref(flags), None, None, types=(c_void_p,) * 5)
+                    if hr == 0x08890001 or not frames.value:  # AUDCLNT_S_BUFFER_EMPTY
+                        break
                     part = bytes(frames.value * 2) if flags.value & 2 else ctypes.string_at(data, frames.value * 2)  # 2: silence
                     _call(capture, 4, frames.value, types=(c_uint32,))
                     with self.lock:
                         self.parts.append(part)
-            _call(client, 11)
         except OSError as e:
             self.error = e
-        ready.set()
+        finally:
+            self._event = None
+            if client and client.value:
+                try:
+                    _call(client, 11)
+                except OSError:
+                    pass
+            _release(capture)
+            _release(client)
+            if event:
+                k32.CloseHandle(event)
+            if co_init:
+                ctypes.OleDLL("ole32").CoUninitialize()
+            ready.set()
 
     def read(self):
         if self.error:
@@ -131,4 +184,7 @@ class GameSound:
 
     def close(self):
         self.stop = True
+        event = self._event
+        if event:
+            k32.SetEvent(event)
         self.thread.join(2)

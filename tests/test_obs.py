@@ -38,5 +38,13 @@ class Obs(unittest.TestCase):
             err.assert_called_once(); self.assertTrue(obs.installed())  # in use: says so, removes nothing
             a.obs_plugin(); self.assertFalse(obs.PLUGIN.exists()); self.assertTrue((obs.PLUGIN.parent / "other").exists())
         a.quit()
+    def test_upgrade_from_v14(self):
+        (self.d / "s.json").write_text(json.dumps({"obs_same": False, "obs_style": {"size": 18}}), "utf-8")
+        s = A.load_settings(); self.assertEqual(s["obs_voice_style"]["size"], 18)
+        (obs.PLUGIN / "data").mkdir(parents=True)
+        with mock.patch.object(obs, "installed", lambda: True):
+            obs.Feed(s, 1080).clear()
+            s["obs_voice_style"] = {}
+            obs.Feed(s, 1080).clear()
 
 unittest.main()

@@ -128,12 +128,41 @@ class Share(unittest.TestCase):
             there[:] = [other]; a.gather(True); self.assertEqual(now(), (True, other)); a.quit()
     def test_samples_on_the_server(self):
         url = self.server(); s = Sharer(self.d / "1.json", url, "/samples")
-        for n in range(30): s.add(f"слово номер {n}", "Russian", "", "chat", "English")
+        for n in range(30): s.add(f"слово номер {n}", "?" if n == 3 else "Russian", "", "chat", "English")
         s.send(); self.assertEqual(s.waiting, []); again = Sharer(self.d / "2.json", url, "/samples"); again.add("слово номер 3", "Russian", "word three", "chat corrected", "English"); again.send()
         self.assertEqual(self.post(url + "/samples", b"nonsense"), 400); self.assertRaises(urllib.error.HTTPError, urllib.request.urlopen, url + "/samples")
         with mock.patch.multiple(phrases, ROOT=self.d, share_url=lambda: url), mock.patch.dict(os.environ, CS2_ADMIN_TOKEN="test-only"): phrases.samples(); self.assertEqual(phrases.call("/phrases"), [])
         got = [json.loads(l) for l in (self.d / "trainer/data/samples.jsonl").read_text("utf-8").splitlines()]
-        self.assertEqual(len(got), 30); self.assertNotEqual([g["message"] for g in got], sorted((g["message"] for g in got), key=lambda m: int(m.split()[-1]))); self.assertIn(("word three", 2), [(g["translation"], g["seen"]) for g in got]); self.assertNotIn("version", got[0])
+        self.assertEqual(len(got), 30); self.assertNotEqual([g["message"] for g in got], sorted((g["message"] for g in got), key=lambda m: int(m.split()[-1]))); self.assertIn(("слово номер 3", "Russian", "word three", "chat corrected", 2), [(g["message"], g["language"], g["translation"], g["why"], g["seen"]) for g in got]); self.assertNotIn("version", got[0])
+    def test_training_corrections_and_target_lang(self):
+        class Fake:
+            source, target, doubt, guessed = None, "English", None, False
+            def __init__(self, *_): pass
+            def translate(self, text, spoken=()):
+                self.source = "Russian" if "привет" in text else None
+                return "hi there" if self.source else None
+            def language_of(self, text): return "Russian" if "привет" in text else "English"
+        with mock.patch.multiple(A, SETTINGS_FILE=self.d / "s.json", UNKNOWN_FILE=self.d / "u.csv", SHARE_FILE=self.d / "w.json", Translator=Fake, ASK_AFTER=10**8), \
+             mock.patch.object(A.obs, "installed", lambda: False), mock.patch.object(A.App, "run_tray", lambda s: None), mock.patch("cs2trans.share.share_url", lambda: "http://127.0.0.1:9"):
+            a = A.App(self.d / "none.log"); a.settings["train"] = True
+            def say(n, t):
+                k = len(a.history); a.incoming.put(ChatMessage("", "ALL", n, False, t)); end = time.time() + 5
+                while time.time() < end and len(a.history) == k: a.root.update(); time.sleep(.01)
+                a.root.update()
+            say("Petr", "go B rush mid")
+            self.assertEqual([(w["message"], w["language"]) for w in a.samples.waiting], [("go B rush mid", "English")])
+            say("Oleg", "привет друг")
+            entry = a.history[-1]
+            a.correct(entry, "hello friend")
+            self.assertEqual([(w["translation"], w["why"]) for w in a.samples.waiting if w["message"] == "привет друг"], [("hello friend", "chat corrected")])
+            a.correct(entry, "Oleg is here")
+            self.assertEqual([(w["translation"], w["why"]) for w in a.samples.waiting if w["message"] == "привет друг"], [("hello friend", "chat corrected")])
+            unsafe = {"msg": ChatMessage("", "ALL", "Petr", False, "ещё фраза"), "result": "Oleg said hi", "language": "Russian", "target": "English", "fixed": True, "why": ""}
+            a.sample(unsafe["msg"], unsafe, "me")
+            self.assertEqual([(w["translation"], w["why"]) for w in a.samples.waiting if w["message"] == "ещё фраза"], [("", "chat")])
+            a.samples.correct("новая фраза", "Russian", "hi LateName", "chat corrected", "English")
+            a.samples.match_over(["LateName"])
+            self.assertNotIn("новая фраза", [w["message"] for w in a.samples.waiting]); a.quit()
     def test_whole_loop(self):
         url = self.server(); one, two = Sharer(self.d / "1.json", url), Sharer(self.d / "2.json", url)
         for s in (one, two): s.add("Зюзюка бамбука!", "Russian", "?", "unfamiliar", "English"); s.send(); self.assertEqual(s.waiting, [])

@@ -59,7 +59,7 @@ export default {
       if (n >= MAX_SAMPLES) return reply(503, { error: "full" });
       if (items.length) {
         const add = env.DB.prepare(`INSERT INTO samples (id, message, target, language, translation, why, version, seen) VALUES (?, ?, ?, ?, ?, ?, ?, 1)
-          ON CONFLICT (id) DO UPDATE SET seen = seen + 1, translation = CASE WHEN excluded.translation <> '' THEN excluded.translation ELSE translation END`);
+          ON CONFLICT (id) DO UPDATE SET seen = seen + 1, language = CASE WHEN language = '?' AND excluded.language <> '?' THEN excluded.language ELSE language END, translation = CASE WHEN excluded.translation <> '' THEN excluded.translation ELSE translation END, why = CASE WHEN excluded.translation <> '' THEN excluded.why ELSE why END`);
         const version = String(data.version ?? "").slice(0, 20);
         await env.DB.batch(items.map((i) => add.bind(i.target + "\n" + i.message.toLowerCase(), i.message, i.target, i.language, i.translation, i.why, version)));
       }

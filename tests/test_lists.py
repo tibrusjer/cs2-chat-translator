@@ -38,6 +38,12 @@ class Lists(unittest.TestCase):
             with self.subTest(bad[:60]): self.assertRaises((ValueError, RecursionError), lists.fetch); self.assertEqual(lists.FILE.read_bytes(), good)
         with mock.patch.object(lists, "LIMIT", 50): GitHub.body = NEWS; self.assertRaises(ValueError, lists.fetch)
         self.assertEqual(lists.checked(made(version="1.0")), {}); self.assertEqual(lists.checked(made(version="nightly")), {})  # the app is newer
+    def test_stale_news_and_missing_markers(self):
+        self.assertFalse(lists.FILE.exists()); GitHub.body = made(version="1.0")
+        self.assertFalse(lists.fetch()); self.assertFalse(lists.FILE.exists())
+        (self.d / "russian.json").write_text(json.dumps({"phrases": {}, "words": {}}), "utf-8")
+        lists._news = lists.checked(made(slang={"russian": {"markers": ["новыймаркер"]}}))
+        self.assertEqual(lists.read(self.d / "russian.json")["markers"], ["новыймаркер"])
     def test_news_file(self):
         """The one in the repository, and that what the tool makes gives the present lists again on top of the older ones."""
         lists.checked((ROOT / "lists" / "news.json").read_bytes())

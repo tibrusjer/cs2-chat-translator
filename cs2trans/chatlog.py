@@ -116,9 +116,10 @@ def find_console_log():
 class LogFollower(threading.Thread):
     """Calls on_message for each chat line appended after start."""
 
-    def __init__(self, path, on_message, interval=0.25, on_state=None):
+    def __init__(self, path, on_message, interval=0.25, on_state=None, active=None):
         super().__init__(daemon=True)
-        self.path, self.on_message, self.interval, self.on_state = Path(path), on_message, interval, on_state
+        self.path, self.on_message, self.interval, self.on_state, self.active = Path(path), on_message, interval, on_state, active
+        self._was_active = True
         self.stopped = threading.Event()
         self.rest = b""
         self.pos = self._size()  # skip old chat
@@ -133,6 +134,13 @@ class LogFollower(threading.Thread):
     MAX_READ = 2_000_000  # skip ahead if the game dumps megabytes of console spew at once
 
     def poll(self):
+        if self.active and not self.active():
+            self._was_active = False
+            return
+        if not self._was_active:
+            self._was_active = True
+            self.pos, self.rest = self._size(), b""
+            return
         # Reopened every time so we never hold a handle that could block CS2 from replacing the file.
         try:
             with open(self.path, "rb") as f:

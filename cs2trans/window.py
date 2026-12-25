@@ -1,5 +1,6 @@
 """The app window: a sidebar with pages. A page is built when it is first opened. The work itself is done by App."""
 import os
+import time
 import tkinter as tk
 from tkinter import ttk
 
@@ -199,6 +200,7 @@ class Window:
     def go(self, name):
         self.root.tip.hide()
         self._make(name)
+        self.finder.close(False)
         self.finder.text.set("")  # puts the results away
         if self.current:
             self.pages[self.current].pack_forget()
@@ -355,8 +357,14 @@ class Window:
                 pass  # the steps are written next to the button
         self.root.clipboard_clear()
         self.root.clipboard_append("-condebug")
+        button._copied = True
         button["text"] = t("Copied")
-        self.root.after(1500, lambda: button.winfo_exists() and button.configure(text=t("Copy and open Steam") if steam else t("Copy  -condebug")))
+
+        def reset():
+            if button.winfo_exists():
+                button._copied = False
+                button.configure(text=t("Copy and open Steam") if steam else t("Copy  -condebug"))
+        self.root.after(1500, reset)
 
     def _guide(self, page):
         """Shown at the first start, and from Settings > About. One page for everything the app needs. Each step ticks itself off."""
@@ -401,7 +409,8 @@ class Window:
             if v.get() != app.settings["language"]:
                 v.set(app.settings["language"])
             if app.game_found:
-                self.guide_log.configure(text=t("Copy and open Steam"), style="Accent.TButton", command=lambda: self._copy_option(self.guide_log, True))
+                if not getattr(self.guide_log, "_copied", False):
+                    self.guide_log.configure(text=t("Copy and open Steam"), style="Accent.TButton", command=lambda: self._copy_option(self.guide_log, True))
             else:
                 self.guide_log.configure(text=t("Choose the Counter-Strike 2 folder"), style="Accent.TButton", command=app.choose_game)
             put(self.guide_log, log_done, app.game_found and not app.log_missing)
@@ -634,10 +643,37 @@ class Window:
         self.voice_buttons["own"] = ttk.Button(side, width=20, command=lambda: app.pick_voice("own"))
         add_note("own", side)
 
+        pid_cache, left_cache, getting_was = (None, 0.0, 0), {}, ""
+
         def refresh():
-            nonlocal last
+            nonlocal last, pid_cache, getting_was
+            if app.voice_getting != getting_was:
+                left_cache.clear()
+                getting_was = app.voice_getting
             v, now = app.voice, app.settings["voice_model"]
-            if last != (now, there := not voice.left(app.voice_name())):  # picked or downloaded: back to what is said
+            folder = str(app.settings["voice_folder"])
+
+            def left_for(key):
+                if key == "own" and not folder:
+                    return 0
+                if app.voice_getting:
+                    if key not in left_cache:
+                        left_cache[key] = voice.left(app.voice_name(key))
+                    return left_cache[key]
+                return voice.left(app.voice_name(key))
+
+            def own_valid():
+                if not folder:
+                    return False
+                if app.voice_getting:
+                    if ("own_ok", folder) not in left_cache:
+                        left_cache[("own_ok", folder)] = bool(voice.kind_of(folder))
+                    return left_cache[("own_ok", folder)]
+                return bool(voice.kind_of(folder))
+
+            own_ok = own_valid()
+            there = (now != "own" or own_ok) and not left_for(now)
+            if last != (now, there):  # picked or downloaded: back to what is said
                 last, self.voice_choosing = (now, there), False
             line = {"missing": t("Download a speech model to start"), "waiting": t("Ready - waiting for CS2"), "loading": t("Loading the speech model…"), "listening": t("Listening to CS2"),
                     "failed": t("Voice chat stopped: {error}", error=v.error)}.get(v.state) or (t("Voice chat is off") if app.settings["on"] else t("The app is switched off"))
@@ -646,8 +682,15 @@ class Window:
             about_hidden["text"] = ", ".join(map(language_name, app.settings["voice_hidden"])) or t("None: every language is shown.")
             listens = app.settings["voice_discord"]
             self.discord_program.pack(side="left", padx=(0, round(12 * k))) if listens else self.discord_program.pack_forget()
-            about_discord["text"] = t("While CS2 runs.") if not listens else t("Found.") if autostart.discord_pid(app.settings["voice_program"]) else t("Not open right now. It is heard as soon as it is.")
-            folder = str(app.settings["voice_folder"])
+            pid_key = (listens, app.settings["voice_program"])
+            if listens:
+                now_t = time.monotonic()
+                if pid_cache[0] != pid_key or now_t - pid_cache[1] >= 2.0:
+                    pid_cache = (pid_key, now_t, autostart.discord_pid(app.settings["voice_program"]))
+                found = pid_cache[2]
+            else:
+                pid_cache, found = (pid_key, 0.0, 0), 0
+            about_discord["text"] = t("While CS2 runs.") if not listens else t("Found.") if found else t("Not open right now. It is heard as soon as it is.")
             name = os.path.basename(folder) or folder if now == "own" else titles[now]
             about_model["text"] = name if there else t("Choose one below. It is downloaded once.")
             self.voice_change["text"] = t("Done") if self.voice_choosing else t("Change")
@@ -663,8 +706,8 @@ class Window:
                 key = self.voice_versions[family].get()
                 if family != "own":
                     texts[family]["text"] = versions[family][0][key][1]
-                left = 0 if key == "own" and not folder else voice.left(app.voice_name(key))
-                getting, used = app.voice_getting == key, not left and now == key
+                left = left_for(key)
+                getting, used = app.voice_getting == key, not left and now == key and (key != "own" or own_ok)
                 button.configure(text=t("Stop") if getting else t("Download ({size} MB)", size=round(left / 1_000_000)) if left else t("In use") if used else t("Use"),
                                  state="disabled" if used or app.voice_getting and not getting else "normal", style="Accent.TButton" if left and key == "parakeet" and not getting else "TButton")
                 said = app.voice_text.get(key, "")
@@ -726,4 +769,4 @@ class Window:
 
     def _send_list(self):
         self.send_button["text"] = t("Opening…") if self.app.send_list() else t("Nothing to send")
-        self.root.after(2500, lambda: self.send_button.configure(text=t("Send")))
+        self.root.after(2500, lambda b=self.send_button: b.winfo_exists() and b.configure(text=t("Send")))

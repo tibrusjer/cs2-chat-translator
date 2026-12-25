@@ -86,7 +86,7 @@ class Feed:
             return
         s = self.settings
         text = s["style" if s["obs_same"] else "obs_style"]
-        voice = s["obs_voice_style"] if not s["obs_same"] else s["voice_style"] if s["voice_apart"] else text
+        voice = (s["obs_voice_style"] or text) if not s["obs_same"] else s["voice_style"] if s["voice_apart"] else text
         look = lambda style: {**style, "size": style["size"] * 96 / 72 / self.screen_height * 1.4 / HEIGHT}  # streams are watched smaller than you play
         shown = [self.for_viewers(m) for m in self.messages if s["obs_voice" if m["channel"] == "VOICE" else "obs_text"]]
         data = {"seconds": s["seconds"], "max_lines": s["max_lines"], "messages": shown, "teams": TEAMS, "split": s["obs_split"], "style": look(text), "voice_style": look(voice)}

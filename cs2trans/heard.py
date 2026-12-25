@@ -46,7 +46,8 @@ OTHERS = {  # the name of the letter, after a word for "to" or "on"
     "German": [(re.compile(rf"\b(auf|nach|zu|bei|rush) {B}{END}", re.I), r"\1 B")],
     "Portuguese": [(re.compile(rf"\b(no|pro|para o|ao|rush) {B}{END}", re.I), r"\1 B")],
 }
-OTHERS["Ukrainian"], OTHERS["Spanish"] = OTHERS["Russian"], OTHERS["Portuguese"]
+OTHERS["Ukrainian"] = OTHERS["Russian"]
+OTHERS["Spanish"] = [(re.compile(rf"\b(en|a|al|para|no|rush) {B}{END}", re.I), r"\1 B")]
 UNCLEAR = [(re.compile(rf"\b(na) {B}{END}", re.I), r"\1 B"), (re.compile(rf"\b(no) (?:bé|bê){END}", re.I), r"\1 B")]  # too short to tell the language, but not English
 
 
@@ -99,7 +100,8 @@ class Learned:
                 pass
 
     def __len__(self):
-        return len(self.rows)
+        with self.lock:
+            return len(self.rows)
 
     def snapshot(self):
         with self.lock:
@@ -119,8 +121,12 @@ class Learned:
 
     def _save(self):
         temp = self.path.with_suffix(".tmp")
-        temp.write_text(json.dumps(self.rows, ensure_ascii=False, indent=1), "utf-8")
-        os.replace(temp, self.path)
+        try:
+            temp.write_text(json.dumps(self.rows, ensure_ascii=False, indent=1), "utf-8")
+            os.replace(temp, self.path)
+        except OSError:
+            temp.unlink(missing_ok=True)
+            raise
 
     def fix(self, text):
         rows = self.snapshot()[::-1]

@@ -79,5 +79,12 @@ class WindowTest(unittest.TestCase):
         a.window.go("Text"); a.root.update(); label = next(l for l in all_of(a.window.pages["Text"], "TLabel") if l["text"] == "Translate to"); label.event_generate("<Enter>"); end = time.time() + 2
         while time.time() < end and t.win.state() != "normal": a.root.update(); time.sleep(.01)
         self.assertEqual((t.label["text"], t.win.state()), (label.tip_text, "normal")); label.event_generate("<Leave>"); self.assertEqual(t.win.state(), "withdrawn"); a.quit()
+    def test_players_unlisted_and_rows_pruned(self):
+        a = A.App(self.log); w = a.window; w.make_all(); w.go("Text"); a.heard(A.ChatMessage("", "CT", "UniquePlayerName", False, "hi"), "Russian")
+        w.history.which.set("players"); w.history.refresh(); a.root.update()
+        places = list(w.finder.places())
+        self.assertTrue(all("UniquePlayerName" not in p[0] and "UniquePlayerName" not in p[2] for p in places))
+        dead = ttk.Frame(a.root); a.root.rows.append((dead, "Gone", "", "")); dead.destroy()
+        list(w.finder.places()); self.assertNotIn(dead, [r[0] for r in a.root.rows]); a.quit()
 
 unittest.main()

@@ -1,7 +1,7 @@
 """Trial: understands voice chat. Off, and nothing of it is in a release: the user picks a speech model, and the app downloads it together with the programs it needs.
 
 The listening is done by a helper process of its own (--voice): it has the lowest priority, gives its memory back when CS2 closes, and cannot take the app down.
-Sound is only kept until it has been turned into text. Nothing is saved, and the text is never shared with the developers.
+Sound is only kept until it has been turned into text and is never saved. Transcripts stay on this PC unless the user opts in to training collection (and Discord transcripts are never collected).
 """
 import ctypes
 import json
@@ -189,13 +189,24 @@ class Voice:
         self._is("" if not on else "waiting" if there else "missing")
         self.wake.set()
 
-    def stop(self):
+    def stop(self, wait=False):
         helper = self.helper
         if helper:
             try:
                 helper.stdin.close()  # the helper ends when this closes, also if the app crashes
             except OSError:
                 pass
+            if wait:
+                try:
+                    helper.wait(1)
+                except subprocess.TimeoutExpired:
+                    try:
+                        helper.terminate()
+                        helper.wait(2)
+                    except (OSError, subprocess.TimeoutExpired):
+                        pass
+                except OSError:
+                    pass
 
     def _is(self, state, error=""):
         if (state, error) != (self.state, self.error):
@@ -217,24 +228,30 @@ class Voice:
         error, wanted = "", lambda: self.on and self.model == name and self.discord == discord
         try:
             helper = self.helper = subprocess.Popen([*START, "--voice", str(pid), str(folder_of(name)), *(["--discord", discord] if discord else [])], stdin=subprocess.PIPE, stdout=subprocess.PIPE, creationflags=0x08000040)  # no window, idle priority
-            if not wanted():  # changed in the meantime
-                self.stop()
-            for line in helper.stdout:
-                try:
-                    said = json.loads(line)
-                except ValueError:
-                    continue
-                if not wanted():
-                    continue
-                error = said.get("error", error)
-                if "state" in said:
-                    self._is(said["state"])
-                if "text" in said:
-                    self.heard(said["text"], bool(said.get("discord")))
-            code = helper.wait()
-            helper.stdout.close()
-            if code and not error:
-                error = f"code {code}"
+            try:
+                if not wanted():  # changed in the meantime
+                    self.stop()
+                for line in helper.stdout:
+                    try:
+                        said = json.loads(line)
+                    except ValueError:
+                        continue
+                    if not wanted():
+                        continue
+                    error = said.get("error", error)
+                    if "state" in said:
+                        self._is(said["state"])
+                    if "text" in said:
+                        self.heard(said["text"], bool(said.get("discord")))
+                code = helper.wait()
+                if code and not error:
+                    error = f"code {code}"
+            finally:
+                for pipe in (helper.stdin, helper.stdout):
+                    try:
+                        pipe.close()
+                    except OSError:
+                        pass
         except OSError as e:
             error = str(e)
         self.helper = None
@@ -289,6 +306,8 @@ class _Vosk:
         if not self.model:
             raise OSError("the model does not load")
         self.recognizer = lib.vosk_recognizer_new(self.model, 16000)
+        if not self.recognizer:
+            raise OSError("the model does not load")
 
     def text(self, samples):
         import numpy
@@ -338,10 +357,11 @@ class Ears:
         sys.path += [str(FOLDER / SHERPA), str(core)]
         self.folders = [os.add_dll_directory(str(core / "sherpa_onnx" / "lib"))]
         import sherpa_onnx
+        target = Path(folder).resolve()
         os.chdir(FOLDER)  # short names: some of these libraries cannot open a path with, for example, Cyrillic letters
         self.finders = [sherpa_onnx.VoiceActivityDetector(sherpa_onnx.VadModelConfig(silero_vad=sherpa_onnx.SileroVadModelConfig(
             model="silero_vad.onnx", threshold=0.5, min_silence_duration=0.4, min_speech_duration=0.3, max_speech_duration=10)), buffer_size_in_seconds=30) for _ in range(places)]
-        os.chdir(Path(folder).absolute())
+        os.chdir(target)
         self.kind, self.rest = kind, [b""] * places
         if kind == "vosk":
             self.text = _Vosk(".").text
@@ -397,6 +417,7 @@ def listen(pid, folder, discord=None):
                         if text := spoken(text):
                             _tell(text=text, took=round(took, 2), discord=True)
                 except OSError:  # its sound is gone; the game goes on, and the next look tries again
+                    talk.close()
                     other, talk = 0, None
             if time.monotonic() > look:
                 look = time.monotonic() + 5

@@ -67,7 +67,9 @@ def fetch():
         raise
     if len(raw) > LIMIT:
         raise ValueError("too large")
-    checked(raw)
+    parsed = checked(raw)
+    if not parsed and not FILE.exists():
+        return False
     try:
         if FILE.read_bytes() == raw:
             return False
@@ -91,8 +93,8 @@ def read(path):
                 else:
                     data[kind][k] = v
         for kind in ("markers", "latin"):
-            if kind in data and part.get(kind):
-                data[kind] = list(dict.fromkeys(data[kind] + part[kind]))
+            if (kind == "markers" or kind in data) and part.get(kind):
+                data[kind] = list(dict.fromkeys(data.get(kind, []) + part[kind]))
     return data
 
 

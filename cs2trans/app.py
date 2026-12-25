@@ -61,7 +61,7 @@ def load_settings():
     s["style"] = clean(s["style"] or {new: saved[old] for new, old in earlier.items() if old in saved})
     s["obs_style"] = clean(s["obs_style"] or s["style"])
     s["voice_style"] = clean(s["voice_style"] or s["style"])
-    s["obs_voice_style"] = clean(s["obs_voice_style"]) if s["obs_voice_style"] else {}
+    s["obs_voice_style"] = clean(s["obs_voice_style"] or s["obs_style"])
     if not isinstance(s["voice_place"], dict) or set(s["voice_place"]) != {"x", "right", "bottom", "top", "grow_down"} or not all(isinstance(v, int) for v in s["voice_place"].values()):
         s["voice_place"] = {}
     s["hotkeys"] = hotkeys.clean(s["hotkeys"])
@@ -307,7 +307,7 @@ class App:
             return
         self.settings["voice_folder"] = folder
         if self.settings["voice_model"] == "own":  # the other one is not used any more
-            self.set_voice(self.settings["voice"])
+            self.voice.set(False, self.voice_name(), self.discord())
         self.save()
         self.pick_voice("own")
 
@@ -663,7 +663,9 @@ class App:
         on = on and messagebox.askyesno(t("Help train a better translation model?"), t("May the app collect chat and voice transcripts and send them to the developers?\n\nWhat is sent: {what}\n\nYou can turn this off at any time. What is still waiting is then deleted.", what=t(self.ABOUT_TRAIN)), default="no")
         self.settings["train"] = on
         self.save()
-        if not on:
+        if on:
+            self.samples.wake.set()
+        else:
             self.samples.forget()
         self.gather(self.settings["gather_only"] and on)
         return on
@@ -715,11 +717,13 @@ class App:
             self.say(mark("Off - the chat is not read") if not self.settings["on"] else mark("Gathering chat - nothing is shown in the game") if only_gathering(self.settings) else mark("Ready - waiting for chat"))
         self.window.sync()
 
-    def sample(self, msg, entry, me):
+    def sample(self, msg, entry, me, language=None):
         """Keeps one message for the training collection, if it may."""
         if len(re.findall(r"[^\W\d_]+", msg.text)) > 1 or re.search(r"[\u3040-\u30ff\u4e00-\u9fff]{3}", msg.text):  # "gg" teaches nothing
-            kind = ("voice" if isinstance(msg, VoiceMessage) else "chat") + (" corrected" if entry["fixed"] else "")
-            self.samples.add(msg.text, entry["language"] or "?", entry["result"] if entry["fixed"] else "", kind, entry["target"], [msg.name, me, *self.known_players()])
+            names = [msg.name, me, *self.known_players()]
+            fixed = entry["fixed"] and safe_to_share(entry["result"] or "", names)
+            kind = ("voice" if isinstance(msg, VoiceMessage) else "chat") + (" corrected" if fixed else "")
+            self.samples.add(msg.text, language or entry["language"] or "?", entry["result"] if fixed else "", kind, entry["target"], names)
 
     def show_share(self, train=False):
         sharer = self.samples if train else self.sharer
@@ -814,7 +818,7 @@ class App:
     def mute_last(self):
         if self.last_shown and self.last_shown not in self.settings["muted"]:
             self.set_muted(self.last_shown, True)
-            self.overlay.notice(t("Muted {player}", player=self.last_shown), t("Undo this on the Text page, under Players"))
+            self.overlay.notice(t("Muted {player}", player=rude.clean(self.settings["filter"], self.last_shown, "", None, None, self.settings["language"])[0]), t("Undo this on the Text page, under Players"))
 
     def known_players(self):
         with self.players_lock:
@@ -890,6 +894,8 @@ class App:
             self.unknown.suggest(text, language or "?", was, better)
         if self.settings["share"] and safe_to_share(better, self.known_players()):
             self.sharer.add(text, language or "?", was, f"better: {better}", target, self.known_players())
+        if self.settings["train"] and (len(re.findall(r"[^\W\d_]+", text)) > 1 or re.search(r"[\u3040-\u30ff\u4e00-\u9fff]{3}", text)):
+            self.samples.correct(text, language or "?", better, "chat corrected", target, [entry["msg"].name, self.my_name(), *self.known_players()])
 
     def uncorrect(self, message, target):
         try:
@@ -949,7 +955,7 @@ class App:
         self.where = log, how
         self.say_log()
         if log:
-            self.follower = LogFollower(log, self.incoming.put, on_state=lambda old, new: self.ui.put(lambda: self.game_state(old, new)))
+            self.follower = LogFollower(log, self.incoming.put, on_state=lambda old, new: self.ui.put(lambda: self.game_state(old, new)), active=lambda: self.settings["on"])
             self.follower.start()
             if self.log_missing:
                 self.root.after(3000, self.look_for_log, log)
@@ -1091,13 +1097,14 @@ class App:
                 result = None
             if real:
                 self.ui.put(lambda m=msg, l=source: self.heard(m, l))
-                if self.settings["auto_mute"] and msg.name != me and rude.slur(msg.text, result, source, target):
+                if not quiet and self.settings["auto_mute"] and msg.name != me and rude.slur(msg.text, result, source, target):
                     self.ui.put(lambda n=msg.name: self.slur_by(n))  # before it is shown
             shown = "" if result else mark("not translated: only gathering data") if quiet else mark("shown as it is") if not self.settings["only_translated"] else \
                 mark("not shown: language not recognised") if doubt and not source else mark("not shown: nothing to translate")
             entry = {"msg": msg, "result": result, "language": source, "target": target, "fixed": bool(fixed), "why": shown}
             if self.settings["train"] and (real or voice_chat and msg.name != "Discord"):  # what is said on Discord is private
-                self.sample(msg, entry, me)
+                sample_lang = source or (None if doubt else (translator.language_of(msg.text) if hasattr(translator, "language_of") else None))
+                self.sample(msg, entry, me, sample_lang)
             for level in {self.settings["filter"], self.settings["obs_filter"]}:
                 rude.clean(level, msg.name, msg.text, result, source, target)  # remembered: the first time takes a moment, and the window should not wait for it
             if real or voice_chat:
@@ -1168,7 +1175,10 @@ class App:
 
     def quit(self):
         self.closing = True
-        self.voice.stop()
+        if self.chat:
+            self.chat.close()
+            self.chat = None
+        self.voice.stop(wait=True)
         self.feed.clear()
         self.save()
         if self.tray:

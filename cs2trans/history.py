@@ -209,6 +209,7 @@ class HistoryPage:
         ttk.Button(side, text=t("Cancel"), command=self.close).pack(side="left")
 
         self.players, self.names = ttk.Frame(page), None
+        self.players.unlisted = lambda: True
         self.player_area = Scroll(self.players)
         self.player_area.pack(fill="both", expand=True)
         self.player_area = self.player_area.inside

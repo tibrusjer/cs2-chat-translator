@@ -80,10 +80,22 @@ class Sharer:
     def match_over(self, names=()):
         """Now everyone who played is known, so messages with their names in it can be taken out before the rest is sent."""
         with self.lock:
-            self.waiting = [w for w in self.waiting if safe_to_share(w["message"], names)]
+            self.waiting = [w for w in self.waiting if safe_to_share(w["message"], names) and (not w["translation"] or safe_to_share(w["translation"], names))]
             self._save()
             self.due = True
         self.wake.set()
+
+    def correct(self, message, language, translation, why, target, names=()):
+        """Replaces a waiting item with the user's correction, if both message and correction are safe."""
+        message = " ".join(message.split())
+        if not self.url or not translation or not safe_to_share(message, names) or not safe_to_share(translation, names):
+            return
+        item = {"message": message, "language": language, "translation": translation[:400], "why": why[:120], "target": target}
+        mark = self._mark(item)
+        with self.lock:
+            self.waiting = [w for w in self.waiting if self._mark(w) != mark][-999:] + [item]
+            self.last, self.due = time.monotonic(), False
+            self._save()
 
     def forget(self):
         """Sharing was turned off: nothing that is still waiting goes out."""

@@ -61,6 +61,24 @@ class Rude(unittest.TestCase):
         a = mock.Mock(settings={"hotkeys": dict(A.hotkeys.DEFAULT)})
         for there in (True, False):
             with mock.patch.object(obs, "installed", lambda: there): self.assertEqual(len(A.App.wanted_keys(a)), 5 if there else 4)
+    def test_mute_last_filters_and_gather_skips_auto_mute(self):
+        import time, cs2trans.app as A
+        a = mock.Mock(settings={"muted": [], "filter": "slurs", "language": "English"}, last_shown="ret4rd", slurs={})
+        a.set_muted = lambda n, on: A.App.set_muted(a, n, on)
+        A.App.mute_last(a)
+        self.assertEqual(a.settings["muted"], ["ret4rd"])
+        self.assertNotIn("ret4rd", a.overlay.notice.call_args[0][0]); self.assertIn("***", a.overlay.notice.call_args[0][0])
+        class Fake:
+            source, target, doubt, guessed = None, "English", None, False
+            def __init__(self, *_): pass
+            def language_of(self, text): return "English"
+            def rest(self): pass
+        with tempfile.TemporaryDirectory() as t, mock.patch.multiple(A, SETTINGS_FILE=Path(t) / "s.json", UNKNOWN_FILE=Path(t) / "u.csv", SHARE_FILE=Path(t) / "w.json", Translator=Fake, ASK_AFTER=10**8), \
+             mock.patch.object(A.obs, "installed", lambda: False), mock.patch.object(A.App, "run_tray", lambda s: None), mock.patch("cs2trans.share.share_url", lambda: "http://127.0.0.1:9"):
+            app = A.App(Path(t) / "none.log"); app.settings.update(gather_only=True, train=True, auto_mute=1)
+            app.incoming.put(ChatMessage("", "ALL", "Toxic", False, "you faggot")); end = time.time() + 5
+            while time.time() < end and not app.history: app.root.update(); time.sleep(.01)
+            app.root.update(); self.assertEqual(app.settings["muted"], []); app.quit()
 
 if __name__ == "__main__":
     unittest.main()
