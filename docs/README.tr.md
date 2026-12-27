@@ -14,7 +14,7 @@ Tamamen kendi bilgisayarında çalışır: Google yok, yapay zekâ servisi yok, 
 - Oyun sohbetini 202 dilden herhangi birine **gerçek zamanlı çevirir**.
 - **Senin dilini konuşur.** Uygulama İngilizce, Almanca, Lehçe, Brezilya Portekizcesi, Rusça ve Türkçedir.
 - **Çevrimdışı çalışır.** Çeviri modeli işlemcinde çalışır. Sohbetin hiçbir çeviri servisine gönderilmez.
-- 20 dilde **oyuncu argosunu bilir**, Latin harfleriyle yazılan Rusça dahil. Ayrıca bölgeleri, silahları ve "B'de 2 kişi, birinin canı az" gibi cümleleri de tanır.
+- 41 dilde **oyuncu argosunu bilir**, Latin harfleriyle yazılan Rusça dahil. Ayrıca bölgeleri, silahları ve "B'de 2 kişi, birinin canı az" gibi cümleleri de tanır.
 - **Ağızları ve deyimleri anlar.** "Ka gjør du" (Norveççe), "ich ha kei Gäld" (İsviçre Almancası) ya da "вешаешь лапшу" (Rusça "yalan söylüyorsun") kelime kelime değil, anlamına göre çevrilir. Listelerde yaygın kelimeler var, her yöresel kelime yok.
   İngilizce, Almanca, Lehçe, Portekizce, Rusça ve Türkçede oyuncuların söylediği gibi çıkar.
 - **Onların dilinde yanıtla.** Kendi dilinde yaz, çeviri kopyalanır ve sohbete yapıştırılmaya hazır olur. Sık kullandığın cümleler tek tuş uzağında.

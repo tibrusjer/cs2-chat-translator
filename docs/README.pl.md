@@ -14,7 +14,7 @@ Działa w całości na twoim komputerze: bez Google, bez usług AI, bez konta.</
 - **Tłumaczenie w czasie rzeczywistym** na dowolny z 202 języków.
 - **Mówi w twoim języku.** Aplikacja jest po angielsku, niemiecku, polsku, portugalsku (Brazylia), rosyjsku i turecku.
 - **Działa offline.** Model tłumaczący pracuje na twoim procesorze. Czat nie trafia do żadnej usługi tłumaczeniowej.
-- **Zna slang graczy** w 20 językach, także rosyjski pisany łacinką, a do tego pozycje, broń i zwroty w stylu „2 na B, jeden mało HP”.
+- **Zna slang graczy** w 41 językach, także rosyjski pisany łacinką, a do tego pozycje, broń i zwroty w stylu „2 na B, jeden mało HP”.
 - **Rozumie dialekty i powiedzenia.** „Ka gjør du” (norweski), „ich ha kei Gäld” (szwajcarski niemiecki) czy „вешаешь лапшу” (po rosyjsku „kłamiesz”) są tłumaczone według znaczenia, a nie słowo po słowie. Listy obejmują częste słowa, nie każde lokalne.
   Po angielsku, niemiecku, polsku, portugalsku, rosyjsku i turecku brzmi to tak, jak mówią gracze.
 - **Odpowiadaj w ich języku.** Piszesz w swoim, a tłumaczenie jest kopiowane, gotowe do wklejenia na czacie. Częste teksty masz pod jednym klawiszem.

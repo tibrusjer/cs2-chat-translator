@@ -14,7 +14,7 @@ Läuft komplett auf deinem PC: kein Google, kein KI-Dienst, kein Konto.</p>
 - **Übersetzung in Echtzeit**, in jede von 202 Sprachen.
 - **Spricht deine Sprache.** Die App gibt es auf Englisch, Deutsch, Polnisch, brasilianischem Portugiesisch, Russisch und Türkisch.
 - **Funktioniert offline.** Das Übersetzungsmodell läuft auf deinem Prozessor. Dein Chat geht an keinen Übersetzungsdienst.
-- **Kennt Gamer-Slang** in 20 Sprachen, auch Russisch in lateinischen Buchstaben, dazu Callouts, Waffen und Sätze wie „2 auf B, einer low“.
+- **Kennt Gamer-Slang** in 41 Sprachen, auch Russisch in lateinischen Buchstaben, dazu Callouts, Waffen und Sätze wie „2 auf B, einer low“.
 - **Versteht Dialekte und Redewendungen.** „Ka gjør du“ (Norwegisch), „ich ha kei Gäld“ (Schweizerdeutsch) oder „вешаешь лапшу“ (Russisch für „du lügst“) werden nach ihrem Sinn übersetzt, nicht Wort für Wort. Die Listen enthalten die häufigen Wörter, nicht jedes örtliche.
   Auf Englisch, Deutsch, Polnisch, Portugiesisch, Russisch und Türkisch klingt es so, wie Spieler es sagen.
 - **Antworte in ihrer Sprache.** Schreib in deiner; die Übersetzung wird kopiert und kann in den Chat eingefügt werden. Oft gebrauchte Sätze liegen auf einer Taste.

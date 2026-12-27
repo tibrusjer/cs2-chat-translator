@@ -77,6 +77,28 @@ class Packs(unittest.TestCase):
             with self.subTest(text): self.assertIsNone(self.t.translate(text)); self.assertTrue(self.t.doubt)
         for text, want in {"alooo": "hello", "rampa gel": "come to ramp", "tygrysica": "tigress", "ti gandon": "you're a scumbag", "xuy sosi": "suck it", "HAYIRLI CUMALAR": "have a blessed Friday"}.items():
             with self.subTest(text): self.assertEqual(self.t.translate(text), want)
+    def test_the_rest_of_europe(self):
+        for text, language, want in (("къде си", "Bulgarian", None), ("от къде си", "Bulgarian", "where are you from?"), ("покрий ме", "Bulgarian", "cover me"), ("двама на б", "Bulgarian", "2 at B"), ("ела на мен ми трябва помощ сега", "Bulgarian", None),
+                                     ("πάμε β", "Greek", "let's go B"), ("ante gamisou", "Greek", "fuck off"), ("зад тебе е", "Bulgarian", "behind you"), ("ја ставаат", "Macedonian", "they're planting"), ("бомбата е кај мене", "Macedonian", "I have the bomb"),
+                                     ("калі ласка", "Belarusian", "please"), ("бомба ў мяне", "Belarusian", "I have the bomb"), ("за табой", "Belarusian", "behind you"), ("gremo na b", "Slovenian", "let's go B"), ("na pomoč", "Slovenian", "help"),
+                                     ("eik nachui", "Lithuanian", "fuck off"), ("ejam uz b", "Latvian", "let's go B"), ("lähme b", "Estonian", "let's go B"), ("ta qifsha nanen", "Albanian", "fuck your mom"), ("მოიცადე", "Georgian", "wait"),
+                                     ("sheni deda", "Georgian", "fuck your mom"), ("գնանք բ", "Armenian", "let's go B"), ("bombanı qoy", "Azerbaijani", "plant the bomb"), ("бомба менде", "Kazakh", "I have the bomb"), ("þegiðu", "Icelandic", "shut up"),
+                                     ("vés a cagar", "Catalan", "fuck off"), ("goazen b", "Basque", "let's go B"), ("чувај леђа", "Serbian", "watch the flank"), ("иду с леђа", "Serbian", "they're flanking")):
+            with self.subTest(text):
+                got = self.t.translate(text); self.assertTrue(got); self.assertEqual(self.t.source, language)
+                if want: self.assertEqual(got, want)
+    def test_russian_stays_russian(self):
+        for text in ("последний", "спокойно", "где бомба", "там один", "все вместе", "сам иди", "играй давай", "он с авп", "нас обходят", "да", "нет", "ладно", "это бар или магазин"):
+            with self.subTest(text): self.assertEqual(self.t.detect(text)[0], "rus_Cyrl")
+        for text in ("дякую", "Тут немає Адміністрації. Глянь обсуждения, они закрыты", "йдемо разом"):
+            with self.subTest(text): self.assertEqual(self.t.detect(text)[0], "ukr_Cyrl")
+    def test_calls_the_model_got_wrong(self):
+        for text, want in {"он ваншотный": "he's one shot", "jest na strzała": "he's one shot", "obchodzą nas": "they're flanking", "não pica": "don't peek", "arkaya bak": "watch the flank", "sis at": "throw a smoke",
+                           "der ist one": "he's one shot", "qui a le c4": "who has the bomb?", "está a un tiro": "he's one shot", "kellä on pommi": "who has the bomb?", "je na jednu ránu": "he's one shot"}.items():
+            with self.subTest(text): self.assertEqual(self.t.translate(text), want)
+        self.t.target = "German"
+        try: self.assertEqual(self.t.translate("у кого бомба"), "wer hat die Bombe?")
+        finally: self.t.target = "English"
     def test_no_conflicts(self):
         seen = {}
         for f in SLANG_DIR.glob("*.json"):

@@ -208,7 +208,7 @@ class Share(unittest.TestCase):
         url = self.server(); one, two = Sharer(self.d / "1.json", url), Sharer(self.d / "2.json", url)
         for s in (one, two): s.add("Зюзюка бамбука!", "Russian", "?", "unfamiliar", "English"); s.send(); self.assertEqual(s.waiting, [])
         one.add("Зюзюка бамбука!", "Russian", "?", "unfamiliar", "English"); self.assertEqual(one.waiting, [])  # already sent
-        for t, l in (("=cmd()", "Polish"), ("spam spam", "Polish"), ("tere kuradi", "Estonian")): one.add(t, l, None, "w", "English")
+        for t, l in (("=cmd()", "Polish"), ("spam spam", "Polish"), ("tere kuradi", "Faroese")): one.add(t, l, None, "w", "English")
         one.send()
         self.assertEqual(self.post(url + "/report", b"nonsense"), 400); self.assertEqual(self.post(url + "/report", b'{"items":[{"message":5}]}'), 200)
         self.assertEqual(self.post(url + "/done", b'{"ids":[]}', "wrong"), 401); self.assertEqual(self.post(url + "/phrases", b""), 404)

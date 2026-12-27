@@ -275,6 +275,13 @@ class LatinDetector:
 
 
 NAMES = {code: name for name, code in LANGUAGES.items()}
+RARE = {"als_Latn", "azj_Latn", "est_Latn", "lit_Latn", "lvs_Latn"}  # the detector often sees these in English with a typing error
+_SERBIAN = {**dict(zip("абвгдђежзијклмнопрстћуфхцчш", "abvgdđežzijklmnoprstćufhcčš")), "љ": "lj", "њ": "nj", "џ": "dž"}
+
+
+def serbian_to_latin(text):
+    """Serbian is written in both alphabets, letter for letter. The slang list is in Latin letters."""
+    return "".join(_SERBIAN.get(c) or _SERBIAN.get(c.lower(), c).capitalize() for c in text)
 
 
 def tidy(text):
@@ -354,20 +361,32 @@ class Translator:
         self.score = min(r.scores[0] for r in done)
         return tidy(" ".join(self.sp.decode(r.hypotheses[0][1:]) for r in done))
 
-    def _ukrainian(self, text):
-        """Ukrainian that happens to contain none of its special letters, like "дякую"."""
-        pack = self.packs.get("ukr_Cyrl")
-        return bool(pack) and not self.slang.phrase(text) and (bool(pack.phrase(text)) or pack.marked(WORD.findall(fold(text))) >= 0.3)
+    def _not_russian(self, text, code):
+        """The language of a message in Cyrillic letters that every language there has, like "дякую" and "къде си", or the code it came with."""
+        serbian, latin = self.packs.get("srp_Latn"), serbian_to_latin(text)
+        if self.slang.phrase(text) or code == "srp_Cyrl" and serbian and serbian.phrase(latin):
+            return code
+        words = WORD.findall(fold(text))
+        near = [c for c in ("ukr_Cyrl", "bul_Cyrl", "mkd_Cyrl", "bel_Cyrl", "kaz_Cyrl") if c in self.packs]
+        for c in sorted(near, key=lambda c: c != code):
+            if self.packs[c].phrase(text) and (c in (code, "ukr_Cyrl") or not self.common.issuperset(words)):
+                return c
+        best = max(near, key=lambda c: (self.packs[c].marked(words), c == code), default=None)
+        if best and self.packs[best].marked(words) >= 0.3:
+            return best
+        if code == "ukr_Cyrl":
+            return "bel_Cyrl" if re.search("[ыэ]", text.lower()) and not re.search("[иїєґщ]", text.lower()) else code  # letters only one of the two has
+        if code != "srp_Cyrl" and serbian and not self.common.intersection(words) and (serbian.phrase(latin) or serbian.marked(WORD.findall(fold(latin))) >= 0.5):
+            return "srp_Cyrl"
+        return code
 
     def detect(self, text):
         """(language code or None, text to translate)."""
         for pattern, code in SCRIPTS:
             if re.search(pattern, text):
-                if code == "rus_Cyrl" and self._ukrainian(text):
-                    return "ukr_Cyrl", text
-                return code, text
+                return self._not_russian(text, code) if code in ("rus_Cyrl", "ukr_Cyrl", "srp_Cyrl") else code, text
         cyrillic = self.slang.from_latin(text)
-        if cyrillic:
+        if cyrillic and (text.isascii() or not any(pack.phrase(text) for pack in self.latin_packs)):  # "na pomoč" is no Russian
             return "rus_Cyrl", cyrillic
         for pack in self.latin_packs:  # a whole known phrase settles it, however short
             if pack.phrase(text) and not (LOOKALIKES | self.english).issuperset(WORD.findall(fold(text))):
@@ -379,7 +398,7 @@ class Translator:
         code = self.detect_latin(text)
         if best and not code and best.marked(words) >= 0.25 and len({w for w in words if w in best.markers}) > 1 and sum(map(self._is_english, words)) < 2:
             return best.codes[0], text  # a dialect the detector does not know
-        if code and code != "eng_Latn" and code not in self.packs:  # languages that are rare in the game: one odd word next to an English one proves nothing
+        if code and code != "eng_Latn" and (code in RARE or code not in self.packs):  # languages that are rare in the game: one odd word next to an English one proves nothing
             words = [w for w in WORD.findall(fold(text)) if len(w) > 2]
             if sum(not self._is_english(w) for w in words) < 2 and any(w in self.english for w in words):
                 code = None
@@ -450,6 +469,8 @@ class Translator:
             return None
         self.source = NAMES.get(src)
         original = text
+        if src == "srp_Cyrl" and dst not in self.packs["srp_Latn"].codes:
+            src, text = "hrv_Latn", serbian_to_latin(text)
         pack = self.packs.get(src)
         if pack:
             if dst in pack.codes:

@@ -14,7 +14,7 @@ Roda inteiramente no seu PC: sem Google, sem serviço de IA, sem conta.</p>
 - **Tradução em tempo real** do chat do jogo, para qualquer um de 202 idiomas.
 - **Fala o seu idioma.** O app está em inglês, alemão, polonês, português do Brasil, russo e turco.
 - **Funciona offline.** O modelo de tradução roda no seu processador. Seu chat não é enviado a nenhum serviço de tradução.
-- **Conhece as gírias dos jogadores** em 20 idiomas, incluindo russo escrito em letras latinas, além de posições, armas e frases como "2 no B, um com pouca vida".
+- **Conhece as gírias dos jogadores** em 41 idiomas, incluindo russo escrito em letras latinas, além de posições, armas e frases como "2 no B, um com pouca vida".
 - **Entende dialetos e expressões.** "Ka gjør du" (norueguês), "ich ha kei Gäld" (alemão suíço) ou "вешаешь лапшу" (em russo, "você está mentindo") são traduzidos pelo sentido, não palavra por palavra. As listas têm as palavras comuns, não todas as locais.
   Em inglês, alemão, polonês, português, russo e turco, sai do jeito que os jogadores falam.
 - **Responda no idioma deles.** Escreva no seu, e a tradução é copiada, pronta para colar no chat. Suas frases mais usadas ficam a uma tecla de distância.

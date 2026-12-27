@@ -14,7 +14,7 @@ Runs entirely on your own PC: no Google, no AI service, no account.</p>
 - **Real-time translation** of the game chat, into any of 202 languages.
 - **Speaks your language.** The app itself is in English, German, Polish, Brazilian Portuguese, Russian and Turkish.
 - **Works offline.** The translation model runs on your processor. Your chat is not sent to a translation service.
-- **Knows gamer slang** in 20 languages, including Russian written in Latin letters, plus callouts, weapons and phrases like "2 on B, one low".
+- **Knows gamer slang** in 41 languages, including Russian written in Latin letters, plus callouts, weapons and phrases like "2 on B, one low".
 - **Understands dialects and sayings.** "Ka gjør du" (Norwegian), "ich ha kei Gäld" (Swiss) or "вешаешь лапшу" (Russian for "you're lying") come out as what they mean, not word for word. The lists cover the common words, not every local one.
   It comes out the way players say it in English, German, Polish, Portuguese, Russian and Turkish.
 - **Reply in their language.** Type in yours, and the translation is copied, ready to paste in the chat. Lines you use a lot are one key away.
