@@ -219,7 +219,9 @@
   "يلا باي": "bye, I'm off",
   "{n} ب {p}": "{n} at {p}",
   "كلهم ب {p}": "they're at {p}",
-  "اخر واحد {p}": "last one at {p}"
+  "اخر واحد {p}": "last one at {p}",
+  "شباب": "guys",
+  "يا شباب": "guys"
  },
  "words": {
   "هكر": "cheater",

@@ -153,6 +153,12 @@ class Packs(unittest.TestCase):
                      "putangina mo": "fuck your mom", "دمت گرم": "thanks", "خفه شو": "shut up", "כוס אמא שלך": "fuck your mom", "bhenchod": "fuck your sister", "kya kar raha hai": "what are you doing?",
                      "баярлалаа": "thanks", "билбейм": "I don't know", "asante sana": "thanks", "hou jou bek": "shut up", "ٹھیک ہے": "ok", "কোথায়": "where?"}.items():
             with self.subTest(x): self.assertEqual(self.t.translate(x), y)
+    def test_said_to_someone(self):
+        for x, y in {"ребята идем б": "guys, let's go B", "идем б ребята": "let's go B, guys", "bro идем б": "bro, let's go B", "братан дай дигл": "bro, drop me a Deagle please", "ребята го б": "guys, let's go B",
+                     "kanka b ye gidelim": "bro, let's go B", "beyler b ye gidelim": "guys, let's go B"}.items():
+            with self.subTest(x): self.assertEqual(self.t.translate(x), y)
+        for x in ("bro nice shot", "guys go b", "bro no", "man he is low", "bro go b", "dude ez", "nice bro", "thx guys", "bro he hs me", "guys b", "gg guys", "sorry bro"):
+            with self.subTest(x): self.assertIsNone(self.t.translate(x))
     def test_no_conflicts(self):
         seen = {}
         for f in SLANG_DIR.glob("*.json"):

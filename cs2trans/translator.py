@@ -183,6 +183,7 @@ class Slang:
         self.groups = {} if self.substring else {tuple(fold(k).split()): v for k, v in data["words"].items() if " " in k}  # expressions of more than one word
         self.prefixes = [(fold(k[:-1]), v) for k, v in data["words"].items() if k.endswith("*")]
         self.markers = {fold(w) for w in data.get("markers", [])}
+        self.address = {**{w: w for w in ("bro", "guys")}, **{k: v for k, v in self.phrases.items() if v in ("bro", "dude", "guys")}}
         self.typed = data.get("typed", {})  # how players write this language in Latin letters -> how it is spelled
 
     def _key(self, text):
@@ -227,7 +228,18 @@ class Slang:
             done = [self._whole(p) for p in parts]
             if all(done):
                 return done
-        return self._run_together(self._key(text).split()) if not self.substring else None
+        return self._addressed(self._key(text)) or (self._run_together(self._key(text).split()) if not self.substring else None)
+
+    def _addressed(self, key):
+        """"ребята идем б" and "идем б бро": to whom it is said, and a known phrase."""
+        gap = "" if self.substring else " "
+        for who in sorted(self.address, key=len, reverse=True):
+            first = key.startswith(who + gap)
+            if first or key.endswith(gap + who):
+                rest = key[len(who + gap):] if first else key[:-len(gap + who)]
+                if rest and rest not in self.address and (found := self._whole(rest)):
+                    return [(self.address[who], {}), found] if first else [found, (self.address[who], {})]
+        return None
 
     def repaired(self, text, right):
         """The text with slips of the fingers taken out of the words that the phrases use, or None if there are none. right(word): is it a word as it stands?"""

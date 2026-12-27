@@ -2,6 +2,12 @@
  "format": 1,
  "version": "1.6.4",
  "slang": {
+  "arabic": {
+   "phrases": {
+    "شباب": "guys",
+    "يا شباب": "guys"
+   }
+  },
   "chinese": {
    "phrases": {
     "卡了": "I'm lagging",
@@ -152,7 +158,9 @@
     "算了": "forget it",
     "跳ping": "ping spikes",
     "延迟": "ping spikes",
-    "高延迟": "the ping is high"
+    "高延迟": "the ping is high",
+    "兄弟们": "guys",
+    "大家": "guys"
    },
    "words": {
     "卡了": "延迟很高",
@@ -363,7 +371,11 @@
     "пекмез": "crybaby",
     "pizdek": "crybaby",
     "govedo": "brute",
-    "okej": "okay"
+    "okej": "okay",
+    "ljudi": "guys",
+    "momci": "guys",
+    "dečki": "guys",
+    "ekipa": "guys"
    },
    "words": {
     "kanter": "Counter-Strike",
@@ -776,7 +788,11 @@
     "zábava": "fun",
     "rusáci": "Russians",
     "jop": "yeah",
-    "jojo": "yeah"
+    "jojo": "yeah",
+    "kluci": "guys",
+    "chlapi": "guys",
+    "chlapci": "guys",
+    "borci": "guys"
    },
    "words": {
     "cheatrov": "cheaterov",
@@ -1049,7 +1065,9 @@
     "sut min pik": "suck my dick",
     "fordi": "because",
     "derfor": "because",
-    "russerne": "the russians"
+    "russerne": "the russians",
+    "drenge": "guys",
+    "gutter": "guys"
    },
    "words": {
     "fedt": "fantastisk",
@@ -1300,7 +1318,9 @@
     "stom": "stupid",
     "saai": "boring",
     "grappig": "funny",
-    "ziek": "sick"
+    "ziek": "sick",
+    "jongens": "guys",
+    "gasten": "guys"
    },
    "words": {
     "potje": "match",
@@ -1555,7 +1575,9 @@
     "syöpä": "cancer",
     "syöpää": "cancer",
     "venäläisiä": "Russians",
-    "ryssät": "Russians"
+    "ryssät": "Russians",
+    "pojat": "guys",
+    "jätkät": "guys"
    },
    "words": {
     "häkkeri": "cheater",
@@ -1856,7 +1878,10 @@
     "ouf": "damn",
     "un classique": "classic",
     "classique": "classic",
-    "un grand classique": "classic"
+    "un grand classique": "classic",
+    "les gars": "guys",
+    "les mecs": "guys",
+    "les gens": "guys"
    },
    "words": {
     "valo": "Valorant",
@@ -2129,7 +2154,11 @@
     "mfg": "regards",
     "wieso": "why?",
     "warum": "why?",
-    "kaputte maus": "broken mouse"
+    "kaputte maus": "broken mouse",
+    "jungs": "guys",
+    "leute": "guys",
+    "männer": "guys",
+    "mädels": "guys"
    },
    "words": {
     "geiles": "super",
@@ -2384,7 +2413,10 @@
     "izgalmas": "fun",
     "miért": "why?",
     "semmi": "nothing",
-    "semmit": "nothing"
+    "semmit": "nothing",
+    "srácok": "guys",
+    "fiúk": "guys",
+    "emberek": "guys"
    },
    "words": {
     "csalókat": "cheaters",
@@ -2668,7 +2700,9 @@
     "russi": "Russians",
     "complimenti": "congrats",
     "porcodio": "goddamn it",
-    "porcoddio": "goddamn it"
+    "porcoddio": "goddamn it",
+    "ragazzi": "guys",
+    "raga": "guys"
    },
    "words": {
     "anticheat": "anti-cheat",
@@ -2893,7 +2927,9 @@
     "best i verden": "the best",
     "anbefaler": "I recommend it",
     "ambefales": "I recommend it",
-    "russere": "Russians"
+    "russere": "Russians",
+    "gutta": "guys",
+    "folkens": "guys"
    },
    "words": {
     "dritt": "søppel",
@@ -3203,7 +3239,11 @@
     "ruscy": "Russians",
     "vac za nic": "the vac is useless",
     "nudna": "boring",
-    "nudne": "boring"
+    "nudne": "boring",
+    "chłopaki": "guys",
+    "panowie": "guys",
+    "ludzie": "guys",
+    "chłopy": "guys"
    },
    "words": {
     "gierce": "grze",
@@ -3638,7 +3678,12 @@
     "vixe": "damn",
     "tem que respeitar": "gotta respect",
     "foi jogao": "great match",
-    "podemos pausar?": "can we pause?"
+    "podemos pausar?": "can we pause?",
+    "pessoal": "guys",
+    "galera": "guys",
+    "rapaziada": "guys",
+    "malta": "guys",
+    "gurizada": "guys"
    },
    "words": {
     "dms": "demais",
@@ -3930,7 +3975,9 @@
     "caca": "shit",
     "un cacat": "shit",
     "mi-a placut": "I liked it",
-    "distractiv": "fun"
+    "distractiv": "fun",
+    "băieți": "guys",
+    "oameni buni": "guys"
    },
    "words": {
     "codatii": "cheaters",
@@ -5320,7 +5367,10 @@
     "ala mrd": "fuck it",
     "ala mierda": "fuck it",
     "a la mierda": "fuck it",
-    "gente": "guys"
+    "gente": "guys",
+    "chicos": "guys",
+    "muchachos": "guys",
+    "chavales": "guys"
    },
    "words": {
     "chiter": "cheater",
@@ -5598,7 +5648,10 @@
     "ryssar": "Russians",
     "rekommenderas": "I recommend it",
     "rekommenderar": "I recommend it",
-    "beroendeframkallande": "it's addictive"
+    "beroendeframkallande": "it's addictive",
+    "grabbar": "guys",
+    "killar": "guys",
+    "gubbar": "guys"
    },
    "words": {
     "bajs": "skit",
@@ -5919,7 +5972,11 @@
     "sarıyo": "it's addictive",
     "sarıyor": "it's addictive",
     "sardı": "it's addictive",
-    "bağımlılık": "it's addictive"
+    "bağımlılık": "it's addictive",
+    "beyler": "guys",
+    "arkadaşlar": "guys",
+    "gençler": "guys",
+    "millet": "guys"
    },
    "words": {
     "hileleri": "cheats",
@@ -6185,7 +6242,12 @@
     "ну шо там": "well what's up?",
     "дуже добре": "very good",
     "нада": "need",
-    "треба": "need"
+    "треба": "need",
+    "хлопці": "guys",
+    "пацани": "guys",
+    "народ": "guys",
+    "друже": "bro",
+    "братан": "bro"
    },
    "words": {
     "софтів": "cheats",
