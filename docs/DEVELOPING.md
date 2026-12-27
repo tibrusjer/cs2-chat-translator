@@ -22,6 +22,11 @@ The files in `cs2trans/slang` have these parts:
 - `words` that start with `*`, like `"*iyom": "*iyorum"`, change the ending of a word.
 - The first phrase with a meaning is also what a reply in that language uses, so put a normal one first.
 - `latin` (Russian only) lists Russian words typed in Latin letters.
+- `typed` (Bulgarian and Greek) does the same for those: the Latin spelling and the real one, like `"nqma": "няма"`. Words that are not in it go letter by letter (`_TYPED` in `translator.py`).
+- Short forms and common misspellings go in `words` (`"nzm": "ne znam"`). Accents do not count there, so leave out a short form that is also a real word without its accent: `jé` would change every French `je`.
+
+A slip of the fingers in a known phrase (`geiles speil`) is repaired by `Slang.repaired`: two letters swapped, one missing or one too many, in words of five letters and up. It is only used to look
+up whole phrases, never to change what the model gets.
 
 Phrases can be patterns: `"{n} на {p}": "{n} at {p}"` covers every number and place. `{n}` is a number, `{p}` a place and `{w}` a weapon. Names used in every
 language are in `cs2trans/callouts.json`; each language can add its own under `places`, `weapons` and `numbers`.

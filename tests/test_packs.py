@@ -3,7 +3,7 @@ import json, re, sys, unittest
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from cs2trans.translator import LOOKALIKES, SLANG_DIR, WORD, Slang, Translator, fold, readable, sentences
+from cs2trans.translator import LOOKALIKES, SLANG_DIR, WORD, Slang, Translator, fold, readable, sentences, slip
 
 EXPECT = {"siktir git lan": "fuck off", "knk": "bro", "vlw": "thanks", "xiter": "cheater", "spierdalaj": "fuck off", "chitero": "cheater",
           "hurensohn": "son of a bitch", "ta gueule": "shut the fuck up", "ajde idemo na b": "let's go B", "jdeme na b kluci": "let's go B",
@@ -99,6 +99,32 @@ class Packs(unittest.TestCase):
         self.t.target = "German"
         try: self.assertEqual(self.t.translate("у кого бомба"), "wer hat die Bombe?")
         finally: self.t.target = "English"
+    def test_typed_in_latin_letters(self):
+        """Bulgarian and Greek, in their own letters before the model sees them. English words, places and weapons stay."""
+        for text, code, native in (("trosha si nervite vsqka vecher", "bul_Cyrl", "троша си нервите всяка вечер"), ("nqma smisal da igraesh", "bul_Cyrl", "няма смисъл да играеш"), ("vsi4ki sa mnogo zle", "bul_Cyrl", "всички са много зле"),
+                                   ("den mporo na paikso allo", "ell_Grek", "δεν μπορώ να παίξω άλλο"), ("8elw na paiksw me ak47 sto server", "ell_Grek", "θέλω να παίξω με ak47 στο server")):
+            with self.subTest(text): self.assertEqual(self.t.detect(text), (code, native))
+        for text, code in (("Les serveurs", "ell_Grek"), ("bello dai", "bul_Cyrl"), ("Rahat vie", "bul_Cyrl"), ("samo malo dobra igra", "bul_Cyrl"), ("me and pos on the file", "ell_Grek"), ("ela man", "ell_Grek")):
+            with self.subTest(text): self.assertNotEqual(self.t.detect(text)[0], code)
+    def test_icelandic_by_its_letter(self):
+        self.assertEqual(self.t.detect("Það er ekkert edit þarna")[0], "isl_Latn"); self.assertEqual(self.t.detect("hvaða kjaftæði er þetta")[0], "isl_Latn")
+        for s in ("nice one :Þ", ":þ", "gg :Þ wp"):
+            with self.subTest(s): self.assertIsNone(self.t.translate(s))
+    def test_from_real_reviews_and_forums(self):
+        for a, b in {"Geiles spiel": "great game", "szar jatek": "shit game", "csak botok vannak": "only bots", "røv godt": "really good", "vitun konaa": "trash", "gamaei kai denei": "it's fucking awesome", "BASI TUPATA IGRA": "damn this stupid game",
+                     "lleno de chiteros": "full of cheaters", "plin de codati": "full of cheaters", "Leglo čitera": "full of cheaters", "Kraanajuhid, lol": "AWP noobs", "погана гра": "shit game", "HİLE DOLU AQ": "full of cheaters", "igra je sranje": "shit game"}.items():
+            with self.subTest(a): self.assertEqual(self.t.translate(a), b)
+    def test_slips_of_the_fingers(self):
+        for typed, word, yes in (("sheise", "scheise", True), ("jatke", "jatek", False), ("jaetk", "jatek", True), ("speil", "spiel", True), ("compro", "compra", False), ("casa", "cosa", False), ("spielt", "spiel", False), ("game", "game", False)):
+            with self.subTest(typed): self.assertEqual(slip(typed, word), yes)
+        for s in ("nice speil", "super gaem", "tolles", "where is teh bomb", "good gmae", "taht was close", "definately cheater", "nvm", "srsly", "nvm bro", "stfu noob", "idk man"):
+            with self.subTest(s): self.assertIsNone(self.t.translate(s))
+        for a, b in {"geiles speil": "great game", "nagyon jó jaték": "great game", "zajebsita gra": "great game", "lleno de chtieros": "full of cheaters"}.items():
+            with self.subTest(a): self.assertEqual(self.t.translate(a), b)
+    def test_short_forms_are_no_real_words(self):
+        """"mais" is Portuguese for more and only sometimes a badly spelled "mas"."""
+        for code, text in {"por_Latn": "mais um tu tão", "fra_Latn": "je te ta ces sa ce", "spa_Latn": "ban hace haber", "swe_Latn": "de så å", "lvs_Latn": "ja ne", "ita_Latn": "sta ce ora", "est_Latn": "nad sel", "ces_Latn": "si pod", "ron_Latn": "si va"}.items():
+            with self.subTest(code): self.assertEqual(self.t.packs[code].plain(text), text)
     def test_no_conflicts(self):
         seen = {}
         for f in SLANG_DIR.glob("*.json"):

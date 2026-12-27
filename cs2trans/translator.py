@@ -19,6 +19,7 @@ SCRIPTS = [  # order matters: kana before Han so Japanese is not taken for Chine
     (r"[\u0e00-\u0e7f]", "tha_Thai"), (r"[\u10a0-\u10ff]", "kat_Geor"), (r"[\u0530-\u058f]", "hye_Armn"), (r"[\u0900-\u097f]", "hin_Deva"),
     (r"[\u0980-\u09ff]", "ben_Beng"), (r"[\u0b80-\u0bff]", "tam_Taml"), (r"[әғқңұһӘҒҚҢҰҺ]", "kaz_Cyrl"), (r"[ѓќѕЃЌЅ]", "mkd_Cyrl"),
     (r"[іїєґІЇЄҐ]", "ukr_Cyrl"), (r"[ўЎ]", "bel_Cyrl"), (r"[ђћљњџјЂЋЉЊЏЈ]", "srp_Cyrl"), (r"[\u0400-\u04ff]", "rus_Cyrl"),
+    (r"(?i)þ[a-zæöáéíóúý]", "isl_Latn"),  # no other language of today has this letter; next to another one, because :Þ is a smiley
 ]
 # Understood everywhere, or too short to guess a language from.
 UNIVERSAL = set("""gg ggs wp glhf gl hf ez ezz lol lmao xd wtf omg afk brb ns nt n1 nice ty thx pls plz ok okay kk k go rush
@@ -44,6 +45,14 @@ _LATIN_WORDS = {  # spellings the letter table gets wrong
 }
 
 
+# Bulgarian and Greek are often typed in Latin letters too. The "typed" words of their slang files come first, these letters are for the rest.
+_TYPED = {
+    "bul_Cyrl": ([("6t", "щ"), ("sht", "щ"), ("zh", "ж"), ("ch", "ч"), ("sh", "ш"), ("ts", "ц"), ("ya", "я"), ("yu", "ю"), ("4", "ч"), ("6", "ш")],
+                 dict(zip("abcdefghijklmnopqrstuvwxyz", "абцдефгхийклмнопярстувwхъз")) | {"w": "в"}),
+    "ell_Grek": ([("th", "θ"), ("ps", "ψ"), ("ks", "ξ"), ("ch", "χ"), ("ph", "φ"), ("8", "θ"), ("3", "ξ")],
+                 dict(zip("abcdefghijklmnopqrstuvwxyz", "αβκδεφγηιζκλμνοπκρστυβωχυζ"))),
+}
+_TYPED_WORD = re.compile(r"(?<![a-z0-9])(?:[a-z]|(?=[0-9]*[a-z][0-9]*[a-z])[a-z3468]+)(?![a-z0-9])")  # "vsi4ki", "6te", but not "a4", "ak47" or "10hp"
 _PLAIN = str.maketrans("ıłđøß", "ildos")
 
 
@@ -82,6 +91,18 @@ CENSORED = [(re.compile(rf"(?<!\w){p}(?!\w)", re.I), plain) for p, plain in (
 NEUTRAL = {"ban", "bans", "team", "game", "cheat", "cheats", "anti", "server", "skins", "premier", "rank"}  # English words every player uses
 
 
+def slip(typed, word):
+    """Is typed the word with one slip of the fingers inside it: two letters swapped, one missing or one too many? The first and the last letter have to be right, because
+    another ending is often another meaning ("compro", "compra"), and so has every letter that is there: "casa" is not "cosa"."""
+    if typed == word or typed[0] != word[0] or typed[-1] != word[-1] or abs(len(typed) - len(word)) > 1:
+        return False
+    if len(typed) == len(word):
+        wrong = [i for i, (a, b) in enumerate(zip(typed, word)) if a != b]
+        return len(wrong) == 2 and wrong[1] == wrong[0] + 1 and typed[wrong[0]] == word[wrong[1]] and typed[wrong[1]] == word[wrong[0]]
+    long, short = sorted((typed, word), key=len, reverse=True)
+    return any(long[:i] + long[i + 1:] == short for i in range(1, len(long) - 1))
+
+
 def readable(text):
     """Undoes the tricks people use against word filters, and signs the model cannot read."""
     if re.search(r"[а-яё]", text, re.I):
@@ -118,11 +139,13 @@ class Slang:
                 self.patterns.append((self._compile(k), v))
             else:
                 self.phrases[self._key(k)] = v
+        self.vocabulary = {w for k in [*self.phrases, *(self._key(re.sub(r"\{\w\}", " ", k)) for k in data["phrases"] if "{" in k)] for w in k.split()}
         self.words = {fold(k): v for k, v in data["words"].items() if "*" not in k}
         self.endings = sorted(((fold(k[1:]), v[1:]) for k, v in data["words"].items() if k[0] == "*"), key=lambda x: -len(x[0]))  # "geliyom" -> "geliyorum"
         self.groups = {} if self.substring else {tuple(fold(k).split()): v for k, v in data["words"].items() if " " in k}  # expressions of more than one word
         self.prefixes = [(fold(k[:-1]), v) for k, v in data["words"].items() if k.endswith("*")]
         self.markers = {fold(w) for w in data.get("markers", [])}
+        self.typed = data.get("typed", {})  # how players write this language in Latin letters -> how it is spelled
 
     def _key(self, text):
         return ("" if self.substring else " ").join(TOKEN.findall(fold(text)))
@@ -167,6 +190,20 @@ class Slang:
             if all(done):
                 return done
         return self._run_together(self._key(text).split()) if not self.substring else None
+
+    def repaired(self, text, right):
+        """The text with slips of the fingers taken out of the words that the phrases use, or None if there are none. right(word): is it a word as it stands?"""
+        if self.substring:
+            return None
+        tokens, fixed = self._key(text).split(), []
+        if len(tokens) > 12:
+            return None
+        for w in tokens:
+            if len(w) > 4 and w not in self.vocabulary and w not in self.words and not right(w):
+                near = [v for v in self.vocabulary if len(v) > 4 and slip(w, v)]
+                w = near[0] if len(near) == 1 else w
+            fixed.append(w)
+        return " ".join(fixed) if fixed != tokens else None
 
     AND = set("и та e y und et i ve och en es ja si ve".split())
 
@@ -348,6 +385,9 @@ class Translator:
         self.phrasebooks = {}
         self.english = set(Path(__file__).with_name("english_words.txt").read_text("utf-8").split()) | lists.english() | {w for names in CALLOUTS["places"].values() for w in re.split("[ /]", names)}
         self.usual = load_usual(self.english)
+        self.shared = self.english.union(LOOKALIKES, slang.latin, *self.usual.values(), *(p.markers for p in latin))
+        for pack in latin:  # what other languages use too says nothing about Bulgarian or Greek in Latin letters
+            pack.telling = {w for w in pack.typed if len(w) > 2}.difference(self.shared, *(p.vocabulary for p in latin if p is not pack)) if pack.typed else set()
         self.cache.clear()
 
     def _model(self, text, src, dst):
@@ -387,10 +427,17 @@ class Translator:
                 return self._not_russian(text, code) if code in ("rus_Cyrl", "ukr_Cyrl", "srp_Cyrl") else code, text
         cyrillic = self.slang.from_latin(text)
         if cyrillic and (text.isascii() or not any(pack.phrase(text) for pack in self.latin_packs)):  # "na pomoč" is no Russian
+            words = _TYPED_WORD.findall(text.lower())
+            for pack in self.latin_packs:  # "nqma smisal da igraesh": half of it is Russian too, but Bulgarian has all of it
+                if pack.typed and sum(w in pack.typed for w in words) > sum(w in self.slang.latin for w in words) and (native := self._native(text, pack)):
+                    return pack.codes[0], native
             return "rus_Cyrl", cyrillic
         for pack in self.latin_packs:  # a whole known phrase settles it, however short
             if pack.phrase(text) and not (LOOKALIKES | self.english).issuperset(WORD.findall(fold(text))):
                 return pack.codes[0], text
+        for pack in self.latin_packs:
+            if pack.typed and (native := self._native(text, pack)):
+                return pack.codes[0], native
         words = [w for w in WORD.findall(fold(text)) if len(w) > 1 and w not in LOOKALIKES]
         best = max(self.latin_packs, key=lambda p: p.marked(words), default=None)
         if best and best.marked(words) >= 0.4:
@@ -402,7 +449,36 @@ class Translator:
             words = [w for w in WORD.findall(fold(text)) if len(w) > 2]
             if sum(not self._is_english(w) for w in words) < 2 and any(w in self.english for w in words):
                 code = None
-        return code or self._by_usual_words(text), text
+        return code or self._by_usual_words(text) or self._by_repair(text), text
+
+    def _by_repair(self, text):
+        """For "geiles speil": a known phrase of one language with a slip of the fingers in it. A word that is right and not English has to say so too."""
+        words = WORD.findall(fold(text))
+        if not 1 < len(words) <= 6 or all(map(self._is_english, words)):
+            return None
+        found = {pack.codes[0] for pack in self.latin_packs if any(w in pack.vocabulary and w not in self.english and w not in LOOKALIKES for w in words)
+                 and (repaired := pack.repaired(text, lambda w: w in self.shared or w in self.common)) and pack.phrase(repaired)}
+        return found.pop() if len(found) == 1 else None
+
+    def _native(self, text, pack, sure=False):
+        """"den mporo" -> "δεν μπορώ": a message typed in Latin letters in the letters of its language, or None if it is not clearly in that language."""
+        words = _TYPED_WORD.findall(text.lower())
+        if not sure:
+            hits = [w for w in words if w in pack.typed]
+            telling = pack.telling.intersection(hits)
+            if not text.isascii() or len(hits) * 2 < len(words) or len(telling) < (1 if len(words) < 5 else 2):
+                return None
+        pairs, letters = _TYPED[pack.codes[0]]
+        def convert(m):
+            word = m[0].lower()
+            if word in pack.typed:
+                return pack.typed[word]
+            if len(word) > 2 and self._is_english(word) or word in pack.slots["p"] or word in pack.slots["w"] or m[0].isupper() and len(word) < 4 and not text.isupper():  # "server", "VAC"
+                return m[0]
+            for a, b in pairs:
+                word = word.replace(a, b)
+            return re.sub(r"σ$", "ς", "".join(letters.get(c, c) for c in word))
+        return re.sub(_TYPED_WORD.pattern, convert, text, flags=re.I)
 
     def _by_usual_words(self, text):
         """For "banimento por nada" and "Suche festes Team": too short for the detector, but full of everyday words of one language."""
@@ -457,6 +533,8 @@ class Translator:
             src = told
             if src == "rus_Cyrl" and not re.search(r"[\u0400-\u04ff]", text):  # typed in Latin letters
                 text = WORD.sub(lambda m: latin_to_cyrillic(m[0]), text)
+            elif src in _TYPED and text.isascii() and src in self.packs and not self.packs[src].phrase(text):
+                text = self._native(text, self.packs[src], sure=True)
         else:
             src, text = self.detect(text)
         if src is None:
@@ -477,6 +555,8 @@ class Translator:
                 self.source = None
                 return None
             found = pack.meanings(text)
+            if not found and (repaired := pack.repaired(text, lambda w: w in self.shared or w in self.common)):
+                found = pack.meanings(repaired)
             if found:
                 return self._say(found, dst)
             parts = sentences(text)
