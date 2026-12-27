@@ -31,6 +31,15 @@ class Languages(unittest.TestCase):
     def test_russian_stays_russian(self):
         for text in ("ребята давайте зайдем на б через мид", "ты где сейчас вообще", "у них один остался на длине", "купите мне авп пожалуйста"):
             with self.subTest(text): self.assertEqual(self.t.detect(text)[0], "rus_Cyrl")
+    def test_short_messages(self):
+        for text, name, meaning in (("lo se", "Spanish", "I know"), ("atendu momenton", "Esperanto", "wait"), ("tulungan mo ako", "Tagalog", "help me"), ("ⴰⵣⵣⵍ", "Tamazight", "run!"), ("kom herhen", "Danish", "come here"),
+                                    ("дапамажыце", "Belarusian", "help"), ("pomozi mi", "Croatian", "help me"), ("도망가", "Korean", "run!")):
+            with self.subTest(text): self.assertEqual((self.t.translate(text), self.t.source), (meaning, name))
+    def test_two_and_three_words(self):
+        for text, name in {"cel mai bun": "Romanian", "Bardzo dobra gra": "Polish", "Muito bom": "Portuguese", "Ur ẓriɣ ara": "Kabyle", "Madainn mhath": "Scottish Gaelic", "Nem bilong mi": "Tok Pisin", "Tha e a' dol a thighinn a-màireach": "Scottish Gaelic"}.items():
+            with self.subTest(text): self.assertEqual(NAMES.get(self.t.detect(text)[0]), name)
+        for text in ("ha ha", "ge ge", "gwr gwr", "nice bro", "bad lag", "wat da hell", "noob team", "gl hf", "my bad", "smh fr", "cya l8r", "pog champ", "deja vu lol", "P E R F E C T I O N", "R.I.P. DE4D GAM3", "t h e  b o m b"):
+            with self.subTest(text): self.assertIn(self.t.detect(text)[0], (None, "eng_Latn"))
     def test_table(self):
         self.assertGreater(len(self.t.recognise.codes), 200)
         self.assertLessEqual(set(self.t.recognise.codes), set(LANGUAGES.values()))

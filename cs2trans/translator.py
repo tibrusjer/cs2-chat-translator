@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import sys
 import unicodedata
 from collections import OrderedDict
 from pathlib import Path
@@ -83,6 +84,27 @@ def latin_to_cyrillic(word):
 TOKEN = re.compile(WORD.pattern + r"|\d+")
 CALLOUTS = json.loads(Path(__file__).with_name("callouts.json").read_text("utf-8"))  # place and weapon names used in every language
 
+
+
+def said_key(text):
+    """How everyday.txt spells a message: no capitals, accents or punctuation."""
+    return " ".join(TOKEN.findall(fold(text.replace("’", "'"))))
+
+
+class Everyday:
+    """What people say in a few words in any game, in about 160 languages. Searched as it is in the file: a dictionary takes 6 MB, this half a megabyte."""
+
+    def __init__(self):
+        self.lines = Path(__file__).with_name("everyday.txt").read_bytes()
+
+    def __call__(self, text):
+        """{language code: what the message means}"""
+        key = said_key(text)
+        at = self.lines.find(f"\n{key}\t".encode()) if key and len(key) < 50 else -1
+        if at < 0:
+            return {}
+        line = self.lines[at + 1:self.lines.index(b"\n", at + 1)].decode()
+        return dict(entry.split("=", 1) for entry in line.split("\t")[1:])
 
 
 def load_usual(english):
@@ -371,6 +393,7 @@ class Translator:
         self.said = said.load()
         self.detect_latin = LatinDetector()
         self.recognise = Recogniser()
+        self.everyday = Everyday()
         self.sp = sentencepiece.SentencePieceProcessor(model_file=str(Path(model_dir) / "sentencepiece.bpe.model"))
         # one thread: a second one saves 0.04 s for a normal message, and slows the frames of the game twice as much
         self.model = ctranslate2.Translator(str(model_dir), device="cpu", compute_type="int8", intra_threads=threads or 1, inter_threads=1)
@@ -443,6 +466,8 @@ class Translator:
         """(language code or None, text to translate)."""
         for pattern, code in SCRIPTS:
             if re.search(pattern, text):
+                if code == "ell_Grek" and len(re.findall("[a-z]", text.lower())) > 2 * len(re.findall(pattern, text)):  # African languages borrow ε and ɔ
+                    continue
                 return self._closer(text, self._not_russian(text, code) if code in ("rus_Cyrl", "ukr_Cyrl", "srp_Cyrl") else code), text
         cyrillic = self.slang.from_latin(text)
         if cyrillic and (text.isascii() or not any(pack.phrase(text) for pack in self.latin_packs)):  # "na pomoč" is no Russian
@@ -459,6 +484,8 @@ class Translator:
         for pack in self.latin_packs:
             if pack.typed and (native := self._native(text, pack)):
                 return pack.codes[0], native
+        if code := self._everyday(text):
+            return code, text
         words = [w for w in WORD.findall(fold(text)) if len(w) > 1 and w not in LOOKALIKES]
         best = max(self.latin_packs, key=lambda p: p.marked(words), default=None)
         if best and best.marked(words) >= 0.4:
@@ -479,26 +506,52 @@ class Translator:
             for c in _SHARED[script]:
                 if c != code and c in self.packs and self.packs[c].phrase(text):
                     return c
+        if not (pack and pack.phrase(text)) and code not in ("rus_Cyrl", "ukr_Cyrl") and (same := self._everyday(text, code)):
+            return same
         words = WORD.findall(fold(text))
-        if len(words) < 3 or pack and pack.phrase(text) or script == "Latn":
+        if len(words) < 2 or pack and pack.phrase(text) or script == "Latn":
             return code
-        fits = {c: v for c, v in self.recognise(text).items() if c[-4:] == script and c not in ARABIC}
+        fits = {c: v for c, v in self.recognise(text).items() if c[-4:] == script and c not in ARABIC and (c == code or c != "rus_Cyrl")}
         best = max(fits, key=fits.get, default=code)
-        lead = (0.7 if script == "Cyrl" else 0.5) * min(1, 5 / len(words))  # the longer the text, the surer the table
+        lead = {"Cyrl": 0.7, "Arab": 0.5}.get(script, 0.3) * min(1, 5 / len(words))  # the longer the text, the surer the table
+        if len(words) == 2:
+            lead += 0.5
         if code in ("ukr_Cyrl", "arb_Arab") or code == "rus_Cyrl" and 2 * sum(w in self.common for w in words) >= len(words):
             lead += 0.4
         return best if best != code and fits[best] >= 1.6 and fits[best] - fits.get(code, 0) >= lead else code
 
+    def _everyday(self, text, code=None):
+        """The language of a whole message like "azul fell-awen", or None. code: the language it seems to be in."""
+        hits = {c: m for c, m in self.everyday(text).items() if not code or c[-4:] == code[-4:]}
+        if len(hits) < 2 or code in hits:
+            return code if code in hits else next(iter(hits), None)
+        known = [c for c in hits if c in self.detect_latin.codes.values()]
+        if len(set(hits.values())) == 1:  # it means the same in all of them
+            return (known or list(hits))[0]
+        fits = self.recognise(text)
+        return max(known or hits, key=lambda c: fits.get(c, 0))
+
     def _any_latin(self, text, code):
-        """The detector knows 27 languages in Latin letters, the table about 130. It has to beat English and the detector's own choice clearly."""
+        """The detector knows 27 languages in Latin letters and needs some text, the table knows about 130 and also common words. It has to beat English and the detector's own choice clearly."""
         words = [w for w in WORD.findall(fold(text)) if w not in UNIVERSAL]
-        if code == "eng_Latn" or len(words) < 3 or sum(map(len, words)) < 10 or sum(map(self._is_english, words)) * 3 > len(words):
+        n, english = len(words), sum(len(w) > 2 and self._is_english(w) for w in words)  # "a", "an" and "am" are Gaelic too
+        if LAUGHTER.fullmatch("".join(words)) or len(set(words)) < 2 and n > 1:  # "ha ha", "gy gy"
+            return code
+        foreign = any(c.isalpha() and not c.isascii() for c in text)  # letters English does not have
+        real = [w for w in words if len(w) > 2 and not self._is_english(w)]
+        if not foreign and (len(real) * 2 < n - 1 or not real or re.search(r"[a-z]\d+[a-z]", text.lower())):  # "p e r f e c t", "r.i.p. de4d gam3"
+            return code
+        if n < 2 or sum(map(len, words)) < 5 or english * 3 > n or code == "eng_Latn" and english:
             return code
         known = self.detect_latin.codes.values()  # what players mostly write; in a few words any other language needs more proof
-        fits = {c: v - (0 if c in known else 1 if c in self.packs else 2) / len(words) for c, v in self.recognise(text).items() if c[-4:] == "Latn"}
+        fits = {c: v - (0 if c in known else 1 if c in self.packs else 2) / n for c, v in self.recognise(text).items() if c[-4:] == "Latn"}
         best = max(fits, key=fits.get, default=code)
-        least = 1.7 if len(words) > 4 and not any(map(self._is_english, words)) else 1.9
-        if best == code or not best or fits[best] < least or fits[best] - fits.get("eng_Latn", 0) < 0.9 or fits[best] - fits.get(code, 0) < 0.6 * min(1, 5 / len(words)):
+        if best == code or not best:
+            return code
+        fit, lead = (1.8, 0.9) if foreign or n > 3 or n == 3 and best in known else (2.2, 1.2) if n == 3 else (2.5, 1.5)
+        if code == "eng_Latn":
+            fit, lead = (2, 1.1) if foreign or n > 5 else (2.5, 1.5)
+        if fits[best] < fit or fits[best] - fits.get("eng_Latn", 0) < lead or code and code != "eng_Latn" and fits[best] - fits.get(code, 0) < 0.6 * min(1, 5 / n):
             return code
         return best
 
@@ -634,6 +687,9 @@ class Translator:
                 result = " ".join(d if d[-1:] in ".!?" else d + "." for d in done if d)
                 self.doubt = self._unsure(original, src, dst, result)
                 return result
+        if meaning := self.everyday(text).get(src):
+            return self._say([(meaning, {})], dst)
+        if pack:
             text = pack.plain(text)
         result = self._model(text, src, dst) or None
         self.doubt = self._unsure(original, src, dst, result)
