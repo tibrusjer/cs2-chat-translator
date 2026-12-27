@@ -25,6 +25,8 @@ The files in `cs2trans/slang` have these parts:
 - `typed` (Bulgarian and Greek) does the same for those: the Latin spelling and the real one, like `"nqma": "няма"`. Words that are not in it go letter by letter (`_TYPED` in `translator.py`).
 - Short forms and common misspellings go in `words` (`"nzm": "ne znam"`). Accents do not count there, so leave out a short form that is also a real word without its accent: `jé` would change every French `je`.
 
+Russian and Ukrainian typed with the keyboard on English (`njg` for `топ`) are turned back when every word is in a phrase of the list (`Translator._wrong_keys`).
+
 A slip of the fingers in a known phrase (`geiles speil`) is repaired by `Slang.repaired`: two letters swapped, one missing or one too many, in words of five letters and up. It is only used to look
 up whole phrases, never to change what the model gets.
 

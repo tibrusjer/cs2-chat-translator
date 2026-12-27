@@ -3,7 +3,7 @@ import json, re, sys, unittest
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from cs2trans.translator import LOOKALIKES, SLANG_DIR, WORD, Slang, Translator, fold, readable, sentences, slip
+from cs2trans.translator import LOOKALIKES, SLANG_DIR, WORD, Slang, Translator, fold, mashed, readable, sentences, slip
 
 EXPECT = {"siktir git lan": "fuck off", "knk": "bro", "vlw": "thanks", "xiter": "cheater", "spierdalaj": "fuck off", "chitero": "cheater",
           "hurensohn": "son of a bitch", "ta gueule": "shut the fuck up", "ajde idemo na b": "let's go B", "jdeme na b kluci": "let's go B",
@@ -125,6 +125,21 @@ class Packs(unittest.TestCase):
         """"mais" is Portuguese for more and only sometimes a badly spelled "mas"."""
         for code, text in {"por_Latn": "mais um tu tão", "fra_Latn": "je te ta ces sa ce", "spa_Latn": "ban hace haber", "swe_Latn": "de så å", "lvs_Latn": "ja ne", "ita_Latn": "sta ce ora", "est_Latn": "nad sel", "ces_Latn": "si pod", "ron_Latn": "si va"}.items():
             with self.subTest(code): self.assertEqual(self.t.packs[code].plain(text), text)
+    def test_seen_in_a_real_match(self):
+        for a, b in {"лошки": "losers", "бля как тебе фартит сука": "you're so fucking lucky", "tus muertos": "fuck you", "comeme los c0j0nes": "fuck you", "se te cuelan morao": "they walk right past you", "y te escondes?": "and you hide?", "putos cheater......": "fucking cheaters"}.items():
+            with self.subTest(a): self.assertEqual(self.t.translate(a), b)
+        self.assertIsNone(self.t.translate("вапзхвапзщзщвпазщпв"))
+        for s in ("здравствуйте", "взбздыхнул", "контрстрайк", "всплеск", "бодрствовать"):
+            with self.subTest(s): self.assertFalse(mashed(s))
+    def test_keyboard_on_the_wrong_language(self):
+        for a, b in {"njg": "nice one", "rhenfz buhf": "great game", "[eqyz": "bullshit", "yjhv": "I'm fine", "ujdyj": "shit", "pft,bcm": "fucking awesome"}.items():
+            with self.subTest(a): self.assertEqual(self.t.translate(a), b); self.assertEqual(self.t.source, "Russian")
+        for s in ("ff", "gf", "qwerty", "asdf", "hjkl", "dfg", "gg", "re", "lf team", "ct [b]", "dc", "jr", "ghj", "wp", "gh gl", "tyt"):
+            with self.subTest(s): self.assertIsNone(self.t.translate(s))
+    def test_what_players_write_most(self):
+        for a, b in {"сек": "one sec", "вылетело": "I crashed", "polecam": "I recommend it", "mto bom": "really good", "buenardo": "really good", "sehr gut": "really good", "c bi1": "good", "prea multi codati": "too many cheaters", "suosittelen": "I recommend it",
+                     "imádom": "I love it", "gamato": "awesome", "skit bra spel": "great game"}.items():
+            with self.subTest(a): self.assertEqual(self.t.translate(a), b)
     def test_no_conflicts(self):
         seen = {}
         for f in SLANG_DIR.glob("*.json"):

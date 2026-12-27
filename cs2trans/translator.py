@@ -45,6 +45,8 @@ _LATIN_WORDS = {  # spellings the letter table gets wrong
 }
 
 
+# Russian and Ukrainian with the keyboard still on English: "njg" is "топ", "[eqyz" is "хуйня".
+_KEYS = str.maketrans("qwertyuiop[]asdfghjkl;'zxcvbnm,.`", "йцукенгшщзхъфывапролджэячсмитьбюё")
 # Bulgarian and Greek are often typed in Latin letters too. The "typed" words of their slang files come first, these letters are for the rest.
 _TYPED = {
     "bul_Cyrl": ([("6t", "щ"), ("sht", "щ"), ("zh", "ж"), ("ch", "ч"), ("sh", "ш"), ("ts", "ц"), ("ya", "я"), ("yu", "ю"), ("4", "ч"), ("6", "ш")],
@@ -101,6 +103,15 @@ def slip(typed, word):
         return len(wrong) == 2 and wrong[1] == wrong[0] + 1 and typed[wrong[0]] == word[wrong[1]] and typed[wrong[1]] == word[wrong[0]]
     long, short = sorted((typed, word), key=len, reverse=True)
     return any(long[:i] + long[i + 1:] == short for i in range(1, len(long) - 1))
+
+
+_MASH = re.compile(r"(?=\w{9})\w*?[бвгджзйклмнпрстфхцчшщ]{7}\w*")
+
+
+def mashed(text):
+    """Only hits on the keyboard ("вапзхвапзщзщвпазщпв")? The model makes up a sentence for those."""
+    words = WORD.findall(text.lower())
+    return bool(words) and all(_MASH.fullmatch(w) for w in words)
 
 
 def readable(text):
@@ -432,6 +443,8 @@ class Translator:
                 if pack.typed and sum(w in pack.typed for w in words) > sum(w in self.slang.latin for w in words) and (native := self._native(text, pack)):
                     return pack.codes[0], native
             return "rus_Cyrl", cyrillic
+        if wrong := self._wrong_keys(text):
+            return wrong
         for pack in self.latin_packs:  # a whole known phrase settles it, however short
             if pack.phrase(text) and not (LOOKALIKES | self.english).issuperset(WORD.findall(fold(text))):
                 return pack.codes[0], text
@@ -459,6 +472,18 @@ class Translator:
         found = {pack.codes[0] for pack in self.latin_packs if any(w in pack.vocabulary and w not in self.english and w not in LOOKALIKES for w in words)
                  and (repaired := pack.repaired(text, lambda w: w in self.shared or w in self.common)) and pack.phrase(repaired)}
         return found.pop() if len(found) == 1 else None
+
+    def _wrong_keys(self, text):
+        """(language, "крутая игра") for "rhenfz buhf", or None. Every word has to be one the list knows, and none may mean something as it stands."""
+        tokens = text.lower().split()
+        if not text.isascii() or not any(len(w) > 2 for w in tokens) or any(w in self.shared or self._is_english(w) for w in WORD.findall(fold(text))):
+            return None
+        turned = [w.translate(_KEYS) for w in tokens]
+        for code in ("rus_Cyrl", "ukr_Cyrl"):
+            pack = self.packs[code]
+            if all(w in pack.vocabulary or w in self.slang.vocabulary for w in turned) and not any(p.phrase(text) for p in self.latin_packs):
+                return code, " ".join(turned)
+        return None
 
     def _native(self, text, pack, sure=False):
         """"den mporo" -> "δεν μπορώ": a message typed in Latin letters in the letters of its language, or None if it is not clearly in that language."""
@@ -527,7 +552,7 @@ class Translator:
         dst = LANGUAGES[self.target]
         text = re.sub(r"([^\W\d_])\1{2,}", r"\1", text)      # "нууууб" -> "нуб"
         text = readable(re.sub(r"[()]{2,}|(?<=\w)\s*[()]+\s*$", " ", text)).strip()  # Russian smileys: ))) (((
-        if not WORD.search(text):
+        if not WORD.search(text) or mashed(text):
             return None
         if told:
             src = told
