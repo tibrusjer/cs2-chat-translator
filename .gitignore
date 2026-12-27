@@ -22,7 +22,7 @@ forum_data/
 /phrases_review.csv
 
 # made by wrangler, the Cloudflare tool
-server/.wrangler/
+.wrangler/
 
 # drafts and lists for the owner, and where the work was left; not part of the app
 /outreach/

@@ -16,12 +16,17 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from functools import lru_cache
 from pathlib import Path
 
 from . import __version__
 
 URL_FILE = Path(__file__).with_name("share_url.txt")  # empty: the feature is hidden
-PERSONAL = re.compile(r"https?:|www\.|\b[\w-]+\.(com|net|org|gg|ru|me|io|tv|pl|de|link|xyz|pro|gift|shop|site)\b|\w@\w|(^|\s)@\w|\w#\d{4}|steam_|(\d[\s().+-]*){6}", re.I)
+PERSONAL = re.compile(r"https?:|www\.|\b[\w-]+\.(com|net|org|gg|ru|me|io|tv|pl|de|link|xyz|pro|gift|shop|site|store|club|info|eu|uk|br|tr|ua|cz|fr|nl|cc)\b|\b\d{1,3}(\.\d{1,3}){3}\b|\w@\w|(^|\s)@\w|\w#\d{4}|steam_|(\d[\s().+-]*){6}", re.I)
+
+ACCUSED = set("wh cheater cheaters cheating cheats hacker hackers hacks kick report reported ban banned votekick mute".split())  # in a short message, an odd word next to these is a name
+BINDS = re.compile(r"[♡♥].*[♡♥]|[◄►⏯]|[\u1d00-\u1d2b]")  # "♡ Good Game ♡", music players and small capitals: ready-made texts on a key
+CUT_OFF = re.compile(r"\b(?:the|an|my|your|and|or|of|to|for|i|i'm|that's|(?!b\b|ct\b|t\b|m\b|gg\b|hp\b|wp\b|gl\b|hf\b)[bcdfghjklmnpqrstvwxz]{1,2})$", re.I)
 
 
 def share_url():
@@ -32,12 +37,34 @@ def share_url():
     return url if re.match(r"https://|http://127\.0\.0\.1[:/]", url) else ""
 
 
+@lru_cache(maxsize=1)
+def _ordinary():
+    return frozenset(Path(__file__).with_name("english_words.txt").read_text("utf-8").split()) | ACCUSED
+
+
+def _odd(word):
+    """Not an English word, so it may be somebody's name."""
+    return len(word) > 3 and not word.isdigit() and not {word, word.removesuffix("s"), word.removesuffix("ed"), word.removesuffix("ing")} & _ordinary()
+
+
 def safe_to_share(text, names=()):
-    """False for long texts, and for links, addresses, long numbers and names of players in the match."""
+    """False for long texts, and for links, addresses, long numbers and names of players in the match, also a part of one: "chris" for "Chris | skins"."""
     low = text.lower()
     if len(text) > 200 or PERSONAL.search(text):
         return False
+    words = re.findall(r"[^\W_]+", low)
+    if len(words) < 4 and ACCUSED.intersection(words) and any(w.isascii() and _odd(w) for w in words):
+        return False  # "kick ghar"
+    if any(_odd(part) for n in names for part in set(words).intersection(re.findall(r"[^\W_]+", n.lower()))):
+        return False
     return not any(len(n) >= 3 and re.search(r"(?<!\w)" + re.escape(n) + r"(?!\w)", low) for n in (n.strip().lower() for n in names))
+
+
+def teaches(text, voice=False):
+    """Whether a message is of any use for training: not one word ("gg", "okay, okay"), not a text on a key, and not speech that was cut off ("Send your")."""
+    if re.search(r"[\u3040-\u30ff\u4e00-\u9fff]{3}", text):  # no spaces between words
+        return True
+    return len(set(re.findall(r"[^\W\d_]+", text.lower()))) > 1 and not BINDS.search(text) and not (voice and CUT_OFF.search(text))
 
 
 class Sharer:

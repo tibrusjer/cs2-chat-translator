@@ -30,7 +30,10 @@ ENGLISH = [(re.compile(pattern, re.I), new) for pattern, new in (
     (rf"(?<!what )\ba (?:site|sight){END}", "A site"),
     (rf"\b({DO}|(?:on|at)) a{END}", r"\1 A"),
     (rf"\bgo along{END}", "go A long"),
-    (r"\ba[ -]?wp\b", "AWP"),
+    (rf"\bcome (?:be|bee){END}", "come B"),  # not "come be with me"
+    (rf"\b({COUNT}) amen{END}", r"\1 A main"),
+    (rf"\bbomb along{END}", "bomb A long"),
+    (r"\ba[ -]?(?:wp|v[ -]?p)\b", "AWP"),
     (rf"\bAWP[ -]?(?:mid|med){END}", "AWP mid"),
     (r"\bc t\b", "CT"),
     (r"\bt[ -]span\b", "T spawn"),

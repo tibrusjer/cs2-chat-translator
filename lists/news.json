@@ -1,6 +1,26 @@
 {
  "format": 1,
  "version": "1.6.4",
- "slang": {},
- "english": []
+ "slang": {
+  "russian": {
+   "phrases": {
+    "гандон": "scumbag",
+    "ты гандон": "you're a scumbag",
+    "мусор": "trash",
+    "хуй соси": "suck it"
+   },
+   "latin": [
+    "gandon",
+    "gandoni",
+    "musor",
+    "xui",
+    "xuy"
+   ]
+  }
+ },
+ "english": [
+  "bitch",
+  "fuck",
+  "mum"
+ ]
 }

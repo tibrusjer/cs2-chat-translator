@@ -46,8 +46,9 @@ class VoiceTest(unittest.TestCase):
             voice.download("o", lambda a, b: None, lambda: False); self.assertEqual((voice.folder_of("o"), (d / "omni-1/model.onnx").read_bytes(), voice.missing("o")), (d / "omni-1", b"abcde", [])); self.assertFalse(list(d.glob("*.new")) + list(d.glob("*.part")))
             (d / "m/m.bin").unlink(); parts["/m.bin"] = b"n" * 700_000; self.assertRaises(OSError, voice.download, "m", lambda a, b: None, lambda: False); self.assertFalse(list((d / "m").iterdir()))
     def test_game_voices(self):
-        for x in ("(music playing)", "[Музыка]", "Продолжение следует...", "Thanks for watching!", "so we are going to see the children of the children of the children of the children", "Throwing smoke.", "Flashbang!", "Activating the bomb.", "Bomb has been planted.", "Counter-Terrorists win.", "Uh", "", ". "): self.assertIsNone(voice.spoken(x), x)
-        for x in ("Привет, идём на Б.", "Let's go B now", "smoke mid please", "Kurwa!"): self.assertEqual(voice.spoken(x), x)
+        for x in ("(music playing)", "[Музыка]", "Продолжение следует...", "Thanks for watching!", "so we are going to see the children of the children of the children of the children", "Throwing smoke.", "Flashbang!", "Activating the bomb.", "Bomb has been planted.", "Counter-Terrorists win.", "Laying down smoke. Flash by.", "Mm, uh huh.", "His playground terrorist win.", "Get out, okay? No time for bloody dilly dallying about.", "Uh", "", ". "): self.assertIsNone(voice.spoken(x), x)
+        for x in ("Привет, идём на Б.", "Let's go B now", "smoke mid please", "Kurwa!", "Planting, planting.", "No no no no!", "Let's go. Two B."): self.assertEqual(voice.spoken(x), x)
+        self.assertEqual(voice.spoken("Terrorists win. Oh my god, man."), "Oh my god, man.")
     def helper(self, code):
         """Voice with a stand-in for the helper."""
         states, texts = [], []; v = voice.Voice(lambda text, discord: texts.append(text + " (Discord)" * discord), lambda: states.append(v.state)); t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); f = Path(t.name) / "h.py"
@@ -88,9 +89,9 @@ class VoiceTest(unittest.TestCase):
     def test_callouts(self):
         """What the models wrote for spoken callouts, and sentences that must stay as they are."""
         for said, meant in {"Wanna go be?": "Wanna go B?", "Go be. Go be.": "Go B. Go B.", "Gobi, gobi": "Go B, go B", "2 at be": "2 at B", "3 belong.": "3 B long.", "1b short.": "1 B short.", "He is B-side.": "He is B site.", "Smoke be main.": "Smoke B main.",
-                            "Careful, be apps.": "Careful, B apps.", "Fake B. Go a.": "Fake B. Go A.", "A WP mid": "AWP mid", "2 in T-span.": "2 in T spawn.", "Echo round.": "Eco round.", "He's diffusing.": "He's defusing.", "Does two?": "Dust 2?", "chodźmy na be": "Chodźmy na B"}.items():
+                            "Careful, be apps.": "Careful, B apps.", "Fake B. Go a.": "Fake B. Go A.", "A WP mid": "AWP mid", "2 in T-span.": "2 in T spawn.", "Echo round.": "Eco round.", "He's diffusing.": "He's defusing.", "Does two?": "Dust 2?", "You want A V P back?": "You want AWP back?", "Man, come be.": "Man, come B.", "Two amen.": "Two A main.", "Link long, bomb along.": "Link long, bomb A long.", "chodźmy na be": "Chodźmy na B"}.items():
             for language in ("English", None): self.assertEqual(callouts(said, language), meant)
-        for said in ("It's going to be fast.", "You have to be careful.", "Don't be long.", "They could be apps.", "He will be main.", "Let it be.", "That's a long way.", "Go away.", "What a sight!", "It does two damage.", "Do you hear an echo?", "It belongs to me.", "Go along with it.", "theory", "bomba at be", "hadi be"):
+        for said in ("It's going to be fast.", "You have to be careful.", "Don't be long.", "They could be apps.", "He will be main.", "Let it be.", "That's a long way.", "Go away.", "What a sight!", "It does two damage.", "Do you hear an echo?", "It belongs to me.", "Come be with me.", "Tag along.", "Amen.", "Go along with it.", "theory", "bomba at be", "hadi be"):
             self.assertEqual(callouts(said, "English"), said)
         self.assertEqual([callouts(*x) for x in (("идём на бэ", "Russian"), ("gehen wir auf be", "German"), ("vamos no bê", "Spanish"), ("vamos a be", "Spanish"), ("dos en be", "Spanish"), ("hadi be", "Turkish"), ("может быть", "Russian"))], ["Идём на Б", "Gehen wir auf B", "Vamos no B", "Vamos a B", "Dos en B", "hadi be", "может быть"])
     def test_app(self):

@@ -14,6 +14,8 @@ CHAT = re.compile(
 
 STATE = re.compile(rb"ChangeGameUIState: CSGO_GAME_UI_STATE_(\w+) -> CSGO_GAME_UI_STATE_(\w+)")  # MAINMENU, LOADINGSCREEN, INGAME, PAUSEMENU
 
+JOINED = re.compile(rb"(?:\d\d/\d\d [\d:]{8}\s+)?+(?!\[SteamNetSockets\])(.{1,128}) connected\s*")  # a player, also one who never writes
+
 
 @dataclass
 class ChatMessage:
@@ -116,9 +118,10 @@ def find_console_log():
 class LogFollower(threading.Thread):
     """Calls on_message for each chat line appended after start."""
 
-    def __init__(self, path, on_message, interval=0.25, on_state=None, active=None):
+    def __init__(self, path, on_message, interval=0.25, on_state=None, active=None, on_join=None):
         super().__init__(daemon=True)
         self.path, self.on_message, self.interval, self.on_state, self.active = Path(path), on_message, interval, on_state, active
+        self.on_join = on_join  # the name of a player who came in
         self._was_active = True
         self.stopped = threading.Event()
         self.rest = b""
@@ -170,6 +173,8 @@ class LogFollower(threading.Thread):
                     continue
             if self.on_state and b"ChangeGameUIState:" in raw and (state := STATE.search(raw)):
                 self.on_state(state[1].decode(), state[2].decode())
+            elif self.on_join and b" connected" in raw[-12:] and (joined := JOINED.fullmatch(raw)):
+                self.on_join(joined[1].decode("utf-8", "replace").strip())
 
     def run(self):
         while not self.stopped.wait(self.interval):

@@ -7,7 +7,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
 import cs2trans.app as A
 import phrases
 from cs2trans.chatlog import ChatMessage
-from cs2trans.share import Sharer, safe_to_share
+from cs2trans.share import Sharer, safe_to_share, teaches
 
 class Share(unittest.TestCase):
     def setUp(self):
@@ -23,6 +23,16 @@ class Share(unittest.TestCase):
         for s in ("го на www.site.ru", "free skins steamgift.com", "мой номер +7 912 345-67-89", "a@b.pl", "add me nick#1234", "@durov пиши", "Ivan ты где", "x" * 201):
             self.assertFalse(safe_to_share(s, ["Ivan", "me"]), s)
         for s in ("пожинай говно", "2 на б 20 хп", "ez 13-0", "ivanov где", "ну че там. го б"): self.assertTrue(safe_to_share(s, ["Ivan", "", "я"]), s)
+    def test_names_and_addresses(self):
+        """Also a part of a name, a name next to an accusation, and players who never write."""
+        names = ["Vexor | skins.gg", "★ mirko_99 ★", "Yellow Duck", "Саша Белый"]
+        for s in ("do i do everything myself vexor?", "MIRKO you are a bot", "саша иди на б", "grubnak wh", "kick grubnak", "join 10.20.3.4", "server.eu is better"): self.assertFalse(safe_to_share(s, names), s)
+        for s in ("yellow, wake up", "kick him pls", "report the cheater", "off wh", "mid.it was easy", "вексор где", "he is cheating on long again"): self.assertTrue(safe_to_share(s, names), s)
+    def test_what_teaches(self):
+        for s in ("gg", "Okay, okay.", "♡ Good Game & Have a Nice Day ♡", "now ᴘʟᴀʏɪɴɢ: Who asked ◄◄ ►►"): self.assertFalse(teaches(s), s)
+        for s in ("Send your", "I'm the", "No sc", "Grenade h", "Monster to"): self.assertFalse(teaches(s, True), s)
+        for s in ("Two long, one B", "last one ct", "Can you cover mid for me?", "иди на базу", "Rush B"): self.assertTrue(teaches(s, True), s)
+        self.assertTrue(teaches("what is that for")); self.assertTrue(teaches("你在干什么"))
     def test_offline_keeps_and_no_repeat(self):
         s = Sharer(self.d / "w.json", "http://127.0.0.1:9"); s.add("абв", "Russian", None, "w", "English"); s.add("АБВ", "Russian", None, "w", "English")
         self.assertFalse(s.send()); self.assertEqual(len(Sharer(self.d / "w.json", "x").waiting), 1)
@@ -40,7 +50,7 @@ class Share(unittest.TestCase):
                 while time.time() < end and n not in a.players: a.root.update(); time.sleep(.01)
             say("Oleg", "раз два"); self.assertEqual(a.sharer.waiting, [])  # nothing before consent
             with mock.patch.object(A.messagebox, "askyesno", return_value=True): a.ask_share()
-            say("Petr", "три четыре"); say("Anna", "oleg лох")
+            a.has_joined("Тихий"); say("Petr", "три четыре"); say("Anna", "oleg лох"); say("Anna", "тихий ты где"); self.assertNotIn("Тихий", a.known_players())
             self.assertEqual([w["message"] for w in a.sharer.waiting], ["три четыре"]); self.assertNotIn("Petr", (self.d / "w.json").read_text("utf-8"))
             a.set_share(False); self.assertEqual(a.sharer.waiting, []); self.assertTrue(A.load_settings()["share_asked"]); a.quit()
     def test_training_needs_a_yes(self):

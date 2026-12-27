@@ -16,6 +16,10 @@ class Rude(unittest.TestCase):
         for text in ("ret4rd", "r e t a r d", "reeeetard", "RETARDED", "ret*rd", "kill yourself", "kys"):
             self.assertEqual(rude.clean("slurs", "x", text, None, None, "English")[1], "***", text)
         self.assertEqual(rude.clean("slurs", "ret4rd99", "gg", None, None, "English")[0], "***")
+    def test_russian_in_latin_letters(self):
+        for text in ("xuy sosi", "gandon", "suka", "сученыш", "лохом"): self.assertIn("***", rude.clean("all", "x", text, None, "Russian", "English")[1], text)
+        self.assertEqual(rude.clean("all", "x", "russian garbages", None, None, "English")[1], "russian ***")
+        for text in ("лохматый", "ebay", "скачайте симс"): self.assertEqual(rude.clean("all", "x", text, None, "Russian", "English")[1], text)
     def test_not_sure_which_word(self):
         """Only one of the two has a known word: the other one goes as a whole, unless it is English, where the list is best."""
         self.assertEqual(rude.clean("all", "x", "нечто странное", "you idiot", "Russian", "English"), ("x", "***", "you ***"))

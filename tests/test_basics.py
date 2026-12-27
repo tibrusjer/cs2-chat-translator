@@ -13,6 +13,11 @@ class Parse(unittest.TestCase):
         self.assertIsNone(parse_line("12/23 02:21:50 [RenderSystem] Creating device: x"))
 
 class Follow(unittest.TestCase):
+    def test_who_came_in(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "console.log"; p.write_bytes(b""); came, said = [], []; f = LogFollower(p, lambda m: said.append(m.text), on_join=came.append)
+            p.write_bytes("12/27 12:15:44 Тихий Кот connected\r\n12/27 12:15:44 [SteamNetSockets] [#1 pipe] connected\n12/27 12:15:45  [ALL] n\u200e: he connected\n".encode()); f.poll()
+            self.assertEqual((came, said), (["Тихий Кот"], ["he connected"]))
     def test_append_split_and_truncate(self):
         got, line = [], "12/23 02:00:00  [ALL] n\u200e: привет\n".encode()
         with tempfile.TemporaryDirectory() as d:

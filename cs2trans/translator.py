@@ -40,7 +40,7 @@ _LATIN_WORDS = {  # spellings the letter table gets wrong
     "naxui": "нахуй", "naxuy": "нахуй", "nahuj": "нахуй", "hui": "хуй", "huy": "хуй", "ti": "ты", "davai": "давай", "davaj": "давай",
     "mat": "мать", "tvoyu": "твою", "sasat": "сосать", "sosat": "сосать", "ebat": "ебать", "igrat": "играть", "bil": "был", "bilo": "было",
     "poshol": "пошел", "pacani": "пацаны", "skolko": "сколько", "tolko": "только", "eto": "это", "zatknis": "заткнись",
-    "igraesh": "играешь", "pohuy": "похуй", "skin": "скинь", "huesos": "хуесос", "xuesos": "хуесос", "pizdec": "пиздец",
+    "igraesh": "играешь", "pohuy": "похуй", "xuy": "хуй", "xui": "хуй", "skin": "скинь", "huesos": "хуесос", "xuesos": "хуесос", "pizdec": "пиздец",
 }
 
 

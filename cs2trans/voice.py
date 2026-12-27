@@ -98,9 +98,10 @@ VOSK_LANGUAGES = {"vosk-ru": "Russian", "vosk-pl": "Polish", "vosk-de": "German"
                   "vosk-ar": "Arabic", "vosk-ca": "Catalan", "vosk-zh": "Chinese", "vosk-cs": "Czech", "vosk-en": "English", "vosk-es": "Spanish", "vosk-fa": "Persian", "vosk-fr": "French", "vosk-hi": "Hindi",
                   "vosk-it": "Italian", "vosk-ja": "Japanese", "vosk-ka": "Georgian", "vosk-ko": "Korean", "vosk-kk": "Kazakh", "vosk-nl": "Dutch", "vosk-pt": "Portuguese", "vosk-uk": "Ukrainian", "vosk-uz": "Uzbek", "vosk-vi": "Vietnamese"}
 # What the game itself says: radio commands and the announcer.
-RADIO = re.compile(r"(uh|um|oh|ah|hm+|yeah|throwing (a )?(smoke|flash\w*|grenade|fire|decoy|molotov|incendiary)( grenade)?|(deploying )?(smoke|flash\s?bang|decoy|grenade|molotov|incendiary)( out)?|fire in the hole|"
-                   r"(i'?m )?(activating|planting|defusing) the bomb|(the )?bomb has been (planted|defused)|(counter[- ]?)?terrorists win|round draw|"
+RADIO = re.compile(r"(uh|um|oh|ah|hm+|mm+|mhm|(mm+ )?uh[ -]?huh|yeah|laying down smoke|flash by|throwing (a )?(smoke|flash\w*|grenade|fire|decoy|molotov|incendiary)( grenade)?|(deploying )?(smoke|flash\s?bang|decoy|grenade|molotov|incendiary)( out)?|fire in the hole|"
+                   r"(i'?m )?(activating|planting|defusing) the bomb|(the )?bomb has been (planted|defused)|(counter[- ]?)?terrorists win|(\w+ ){0,2}terrorist win|round draw|there will be victory|defeat them|(get out,? okay )?no time for bloody dilly[ -]?dallying( about)?|"
                    r"(i )?need backup|enemy (spotted|down)|sector clear|reloading|cover me|affirmative|negative|roger( that)?|follow me|let'?s go|go go go|in position)", re.I)
+ANNOUNCER = re.compile(r"(the )?bomb has been (planted|defused)|(counter[- ]?)?terrorists win", re.I)  # nobody says these; they get stuck to what a player says
 
 
 # What Whisper makes of noise: a description, or the end of the videos it learned from.
@@ -163,8 +164,11 @@ def spoken(text):
     text = " ".join(text.split())
     if re.search(r"\b(.{6,60}?)(\W+\1){2,}", text, re.I):
         return None  # stuck: Whisper sometimes repeats itself until it is stopped
-    bare = re.sub(r"[^\w' -]", "", text).strip()
-    return text if len(bare) > 1 and not RADIO.fullmatch(bare) and not NOISE.search(text) else None
+    bare = lambda part: re.sub(r"[^\w' -]", "", part).strip()
+    parts = re.split(r"(?<=[.!?])\s+", text)
+    if len(bare(text)) < 2 or NOISE.search(text) or RADIO.fullmatch(bare(text)) or all(RADIO.fullmatch(bare(p)) for p in parts if bare(p)):
+        return None
+    return " ".join(p for p in parts if not ANNOUNCER.fullmatch(bare(p)))  # "Terrorists win. Oh my god, man."
 
 
 class Voice:

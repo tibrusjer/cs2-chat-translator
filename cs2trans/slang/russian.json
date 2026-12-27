@@ -2002,7 +2002,11 @@
   "ты тупишь": "you're being slow",
   "че тупишь": "you're being slow",
   "бесит": "this is annoying",
-  "ты бесишь": "you're annoying"
+  "ты бесишь": "you're annoying",
+  "гандон": "scumbag",
+  "ты гандон": "you're a scumbag",
+  "мусор": "trash",
+  "хуй соси": "suck it"
  },
  "words": {
   "че": "что",
@@ -3502,6 +3506,8 @@
   "eblan",
   "ekonomim",
   "eto",
+  "gandon",
+  "gandoni",
   "gde",
   "horosho",
   "huesos",
@@ -3534,6 +3540,7 @@
   "mide",
   "mne",
   "molchi",
+  "musor",
   "my",
   "na",
   "nado",
@@ -3619,6 +3626,8 @@
   "vy",
   "xorosho",
   "xuesos",
+  "xui",
+  "xuy",
   "ya",
   "zachem",
   "zatknis",

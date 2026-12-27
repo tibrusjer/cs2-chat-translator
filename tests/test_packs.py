@@ -71,11 +71,11 @@ class Packs(unittest.TestCase):
             with self.subTest(text): self.assertEqual(len(sentences(text)), parts)
         out = self.t.translate("انت بتعمل ايه؟ مش شايف حد").lower(); self.assertIn("doing", out); self.assertIn("see", out)
     def test_reported_by_users(self):
-        for text in ("geez", "ohh shit", "trashkids", "cumback", "pewpew", "infuenza, no voice, sorry", "imma rush squeaqy, no nade please", "ghar cheater", "kick cheater ghar", "ghar reported", "yep ı am cihat", "#SomePeopleJustCantHandleGettingOwnedByAScout"):
+        for text in ("geez", "ohh shit", "trashkids", "cumback", "pewpew", "infuenza, no voice, sorry", "imma rush squeaqy, no nade please", "ghar cheater", "kick cheater ghar", "ghar reported", "yep ı am cihat", "#SomePeopleJustCantHandleGettingOwnedByAScout", "GO FUCKING PUSH TOGHETER", "Ur mum is a choritzo"):
             with self.subTest(text): self.assertIsNone(self.t.translate(text)); self.assertIsNone(self.t.doubt)
         for text in ("fpd clb", "gurbla frintok"):  # still asked about
             with self.subTest(text): self.assertIsNone(self.t.translate(text)); self.assertTrue(self.t.doubt)
-        for text, want in {"alooo": "hello", "rampa gel": "come to ramp", "tygrysica": "tigress", "HAYIRLI CUMALAR": "have a blessed Friday"}.items():
+        for text, want in {"alooo": "hello", "rampa gel": "come to ramp", "tygrysica": "tigress", "ti gandon": "you're a scumbag", "xuy sosi": "suck it", "HAYIRLI CUMALAR": "have a blessed Friday"}.items():
             with self.subTest(text): self.assertEqual(self.t.translate(text), want)
     def test_no_conflicts(self):
         seen = {}

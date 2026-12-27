@@ -24,7 +24,7 @@ from .languages import LANGUAGES
 from .overlay import Overlay, VoiceSettings, only_gathering, place, silent, from_pixels, screen_pixels
 from .paths import DATA, INSTALLED, NAME, ROOT
 from .reply import QUICK, ReplyWindow
-from .share import Sharer, safe_to_share
+from .share import Sharer, safe_to_share, teaches
 from .style import clean
 from .translator import Translator
 from .tray import Tray, show_running_app
@@ -151,6 +151,7 @@ class App:
         self.restyle_timer = None
         self.steam_name = steam_name()
         self.players, self.players_lock = {}, threading.Lock()  # everyone who has written, newest last
+        self.joined = {}  # everyone who came into the match, also who never writes; only to keep their names out of what is sent
         self.last_shown = self.last_language = None
         self.unknown = UnknownLog(UNKNOWN_FILE)
         self.sharer = Sharer(SHARE_FILE)
@@ -743,8 +744,8 @@ class App:
 
     def sample(self, msg, entry, me, language=None):
         """Keeps one message for the training collection, if it may."""
-        if len(re.findall(r"[^\W\d_]+", msg.text)) > 1 or re.search(r"[\u3040-\u30ff\u4e00-\u9fff]{3}", msg.text):  # "gg" teaches nothing
-            names = [msg.name, me, *self.known_players()]
+        if teaches(msg.text, isinstance(msg, VoiceMessage)):
+            names = [msg.name, me, *self.names_here()]
             fixed = entry["fixed"] and safe_to_share(entry["result"] or "", names)
             kind = ("voice" if isinstance(msg, VoiceMessage) else "chat") + (" corrected" if fixed else "")
             self.samples.add(msg.text, language or entry["language"] or "?", entry["result"] if fixed else "", kind, entry["target"], names)
@@ -848,6 +849,18 @@ class App:
         with self.players_lock:
             return list(self.players)
 
+    def names_here(self):
+        """Names that must not be in anything that is sent."""
+        with self.players_lock:
+            return list(self.players | self.joined)
+
+    def has_joined(self, name):
+        with self.players_lock:
+            self.joined.pop(name, None)
+            self.joined[name] = True
+            if len(self.joined) > 200:
+                del self.joined[next(iter(self.joined))]
+
     def heard(self, msg, language):
         with self.players_lock:
             new = msg.name not in self.players
@@ -880,7 +893,7 @@ class App:
 
     def send_list(self):
         """Opens a filled-in issue on GitHub. The user reads it and submits it there."""
-        count, text, link = report.make(self.unknown.snapshot(), self.settings["language"], self.known_players())
+        count, text, link = report.make(self.unknown.snapshot(), self.settings["language"], self.names_here())
         if count:
             clipboard_set(text)
             os.startfile(link)
@@ -895,8 +908,8 @@ class App:
     def game_state(self, old, new):
         self.steam_name = steam_name()  # it may have been changed, or another account
         if new == "MAINMENU":  # a match is over
-            self.sharer.match_over(self.known_players())
-            self.samples.match_over(self.known_players())
+            self.sharer.match_over(self.names_here())
+            self.samples.match_over(self.names_here())
             self.slurs.clear()
         elif new == "INGAME" and old == "LOADINGSCREEN" and self.overlay.visible:  # shows that the overlay works before anyone writes
             self.overlay.notice(t("CS2 Chat Translator is on"), t("Chat in other languages appears here") if self.settings["only_translated"] else t("The chat appears here"), 8)
@@ -915,10 +928,10 @@ class App:
                 e.update(result=better, fixed=True)
         if self.settings["log_unknown"]:
             self.unknown.suggest(text, language or "?", was, better)
-        if self.settings["share"] and safe_to_share(better, self.known_players()):
-            self.sharer.add(text, language or "?", was, f"better: {better}", target, self.known_players())
+        if self.settings["share"] and safe_to_share(better, self.names_here()):
+            self.sharer.add(text, language or "?", was, f"better: {better}", target, self.names_here())
         if self.settings["train"] and (len(re.findall(r"[^\W\d_]+", text)) > 1 or re.search(r"[\u3040-\u30ff\u4e00-\u9fff]{3}", text)):
-            self.samples.correct(text, language or "?", better, "chat corrected", target, [entry["msg"].name, self.my_name(), *self.known_players()])
+            self.samples.correct(text, language or "?", better, "chat corrected", target, [entry["msg"].name, self.my_name(), *self.names_here()])
 
     def uncorrect(self, message, target):
         try:
@@ -938,7 +951,7 @@ class App:
         if not on:
             self.sharer.drop(text, MARKED)
         elif self.settings["share"]:
-            self.sharer.add(text, language, entry["result"], MARKED, entry["target"], self.known_players())
+            self.sharer.add(text, language, entry["result"], MARKED, entry["target"], self.names_here())
         self.window.sync()
 
     def toggle_overlay(self):
@@ -978,7 +991,7 @@ class App:
         self.where = log, how
         self.say_log()
         if log:
-            self.follower = LogFollower(log, self.incoming.put, on_state=lambda old, new: self.ui.put(lambda: self.game_state(old, new)), active=lambda: self.settings["on"])
+            self.follower = LogFollower(log, self.incoming.put, on_state=lambda old, new: self.ui.put(lambda: self.game_state(old, new)), active=lambda: self.settings["on"], on_join=self.has_joined)
             self.follower.start()
             if self.log_missing:
                 self.root.after(3000, self.look_for_log, log)
@@ -1113,7 +1126,7 @@ class App:
                         self.unknown.add(msg.text, language, result, why)
                         self.ui.put(self.window.sync)
                     if self.settings["share"]:
-                        self.sharer.add(msg.text, language, result, why, translator.target, [msg.name, me, *self.known_players()])
+                        self.sharer.add(msg.text, language, result, why, translator.target, [msg.name, me, *self.names_here()])
             except Exception as e:
                 problems.note(e)
                 self.ui.put(lambda e=e: self.say(mark("Translation error: {error}"), error=e))
