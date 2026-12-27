@@ -193,7 +193,7 @@ Aplikacja powie, gdy pojawi się nowa wersja. Aby sprawdzić samodzielnie, otwó
 
 ## Warto wiedzieć
 
-- **Języki:** aplikacja rozpoznaje alfabety inne niż łaciński i 27 języków pisanych łacinką. Przy bardzo krótkich wiadomościach bierze pod uwagę, w jakich językach dany gracz pisał wcześniej. Jeśli nadal nie ma pewności, zostawia wiadomość bez zmian.
+- **Języki:** aplikacja rozpoznaje wszystkie 202 języki modelu tłumaczenia. Popularne rozpoznaje najlepiej, rzadkie wymagają kilku słów. Przy bardzo krótkich wiadomościach bierze pod uwagę, w jakich językach dany gracz pisał wcześniej. Jeśli nadal nie ma pewności, zostawia wiadomość bez zmian.
 - **Jakość:** to mały model, który ma działać na twoim komputerze. Duże języki wychodzą dobrze, małe bywają niezgrabne. Slang działa najlepiej po angielsku, niemiecku, polsku, portugalsku, rosyjsku i turecku.
 - **Czy to bezpieczne?** Aplikacja czyta plik tekstowy zapisywany przez grę i wyświetla zwykłe okno. Nie czyta pamięci gry, nie zmienia jej plików i niczego do niej nie wstrzykuje.
   Nie jest dziełem Valve ani nie ma jego zgody, więc nikt nie może obiecać, jak Valve ją ocenia.

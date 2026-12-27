@@ -193,7 +193,7 @@ O app avisa quando há uma nova versão. Para verificar você mesmo, abra **Conf
 
 ## Bom saber
 
-- **Idiomas:** o app reconhece alfabetos não latinos e 27 idiomas em letras latinas. Em mensagens muito curtas, ele considera os idiomas que o jogador já escreveu antes. Se ainda houver dúvida, a mensagem fica como está.
+- **Idiomas:** o app reconhece todos os 202 idiomas do modelo de tradução. Os mais comuns são reconhecidos melhor; os raros precisam de algumas palavras. Em mensagens muito curtas, ele considera os idiomas que o jogador já escreveu antes. Se ainda houver dúvida, a mensagem fica como está.
 - **Qualidade:** é um modelo pequeno, feito para rodar no seu PC. Os idiomas grandes ficam bons, os pequenos podem ficar toscos. As gírias funcionam melhor em inglês, alemão, polonês, português, russo e turco.
 - **É seguro usar?** O app lê um arquivo de texto que o jogo grava e desenha uma janela comum. Ele não lê a memória do jogo, não altera arquivos do jogo nem coloca nada dentro dele.
   Não é feito nem aprovado pela Valve, então ninguém pode prometer como ela o vê.

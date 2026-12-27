@@ -193,7 +193,7 @@ Yeni bir sürüm çıkınca uygulama haber verir. Kendin bakmak için **Ayarlar*
 
 ## Bilmekte fayda var
 
-- **Diller:** Uygulama Latin olmayan alfabeleri ve Latin harfleriyle yazılan 27 dili tanır. Çok kısa mesajlarda oyuncunun daha önce hangi dillerde yazdığına bakar. Dil yine de belli değilse mesaj olduğu gibi kalır.
+- **Diller:** Uygulama, çeviri modelindeki 202 dilin hepsini tanır. En iyi yaygın dilleri tanır; nadir diller için birkaç kelime gerekir. Çok kısa mesajlarda oyuncunun daha önce hangi dillerde yazdığına bakar. Dil yine de belli değilse mesaj olduğu gibi kalır.
 - **Kalite:** Bilgisayarında çalışacak küçük bir modeldir. Büyük dillerde iyidir, küçüklerde kaba kalabilir. Argo en iyi İngilizce, Almanca, Lehçe, Portekizce, Rusça ve Türkçede çalışır.
 - **Kullanmak güvenli mi?** Uygulama, oyunun yazdığı bir metin dosyasını okur ve normal bir pencere çizer. Oyunun belleğini okumaz, dosyalarını değiştirmez ve oyunun içine bir şey yerleştirmez.
   Valve tarafından yapılmadı ya da onaylanmadı, bu yüzden Valve'ın buna nasıl bakacağı konusunda kimse söz veremez.

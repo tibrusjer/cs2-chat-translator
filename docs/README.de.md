@@ -193,7 +193,7 @@ Die App meldet neue Versionen. Selbst nachsehen kannst du unter **Einstellungen*
 
 ## Gut zu wissen
 
-- **Sprachen:** Die App erkennt nicht lateinische Schriften und 27 Sprachen in lateinischen Buchstaben. Bei sehr kurzen Nachrichten achtet sie darauf, welche Sprachen der Spieler vorher geschrieben hat. Ist es trotzdem unklar, bleibt die Nachricht, wie sie ist.
+- **Sprachen:** Die App erkennt alle 202 Sprachen des Übersetzungsmodells. Häufige Sprachen erkennt sie am besten, seltene brauchen ein paar Wörter. Bei sehr kurzen Nachrichten achtet sie darauf, welche Sprachen der Spieler vorher geschrieben hat. Ist es trotzdem unklar, bleibt die Nachricht, wie sie ist.
 - **Qualität:** Es ist ein kleines Modell, das auf deinem PC läuft. Große Sprachen sind gut, kleine können holprig sein. Slang klappt am besten auf Englisch, Deutsch, Polnisch, Portugiesisch, Russisch und Türkisch.
 - **Ist es sicher?** Die App liest eine Textdatei, die das Spiel schreibt, und zeichnet ein normales Fenster. Sie liest nicht den Speicher des Spiels, ändert keine Spieldateien und schleust nichts ein.
   Sie ist nicht von Valve gemacht oder genehmigt, deshalb kann niemand versprechen, wie Valve sie sieht.

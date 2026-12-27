@@ -194,7 +194,7 @@ The app tells you when there is a new version. To look yourself, open **Settings
 
 ## Good to know
 
-- **Languages:** the app recognises non-Latin scripts and 27 languages in Latin letters. For very short messages it looks at which languages that player wrote before. If it still cannot tell, it leaves the message alone.
+- **Languages:** the app recognises all 202 languages of the translation model. The common ones are recognised best; rare ones need a few words. For very short messages it looks at which languages that player wrote before. If it still cannot tell, it leaves the message alone.
 - **Quality:** it is a small model made to run on your PC. Large languages are good, small ones can be rough. Slang works best in English, German, Polish, Portuguese, Russian and Turkish.
 - **Is it safe to use?** The app reads a text file that the game writes, and draws a normal window. It does not read the game's memory, change game files or put anything into the game.
   It is not made or approved by Valve, so nobody can promise you how they see it.
