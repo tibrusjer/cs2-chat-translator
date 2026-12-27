@@ -2,7 +2,7 @@
 import os
 
 root = os.path.abspath(os.path.join(SPECPATH, ".."))
-data = [(os.path.join(root, "cs2trans", n), "cs2trans") for n in ("callouts.json", "english_words.txt", "russian_words.txt", "usual_words.json", "rude.json", "sharing.json", "icon.ico", "share_url.txt", "update_repo.txt")]
+data = [(os.path.join(root, "cs2trans", n), "cs2trans") for n in ("callouts.json", "english_words.txt", "russian_words.txt", "usual_words.json", "languages.bin", "rude.json", "sharing.json", "icon.ico", "share_url.txt", "update_repo.txt")]
 data += [
     (os.path.join(root, "cs2trans", "slang"), "cs2trans/slang"),
     (os.path.join(root, "cs2trans", "ui"), "cs2trans/ui"),

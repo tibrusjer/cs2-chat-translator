@@ -1,0 +1,42 @@
+"""Tells about 200 languages apart by their groups of three letters. The table comes from tools/languages.py."""
+import re
+import struct
+from pathlib import Path
+from zlib import crc32
+
+FILE = Path(__file__).with_name("languages.bin")
+SCALE, ZERO = 25, 10  # a value in the table is (log of how common the group is + ZERO) * SCALE
+_WORD = re.compile(r"[^\W\d_]+(?:['-][^\W\d_]+)*")
+
+
+def groups(text):
+    """"Moin du" -> " mo", "moi", "oin", "in ", " du", "du "."""
+    words = _WORD.findall(re.sub("[’ʼ`]", "'", text.lower()))
+    return [f" {w} "[i:i + 3] for w in words for i in range(len(w))]
+
+
+def number(group):
+    return crc32(group.encode())
+
+
+class Recogniser:
+    def __init__(self, file=FILE):
+        import numpy as np
+        self.np, raw = np, file.read_bytes()
+        names, n = struct.unpack_from("<II", raw)
+        self.codes = raw[8:8 + names].decode().split()
+        at = 8 + names
+        self.keys = np.frombuffer(raw, "<u4", n, at)
+        self.langs = np.frombuffer(raw, "u1", n, at + 4 * n)
+        self.values = np.frombuffer(raw, "u1", n, at + 5 * n)
+
+    def __call__(self, text):
+        """{language code: 0 to about 5}, how well the text fits each language, only the ones it fits at all."""
+        np, found = self.np, groups(text)
+        if not found:
+            return {}
+        numbers = np.array([number(g) for g in found], "<u4")
+        first, last = np.searchsorted(self.keys, numbers), np.searchsorted(self.keys, numbers, "right")
+        rows = np.concatenate([np.arange(a, b) for a, b in zip(first, last)]) if (last > first).any() else np.empty(0, int)
+        total = np.bincount(self.langs[rows], self.values[rows], len(self.codes)) / SCALE / len(found)
+        return {self.codes[i]: float(total[i]) for i in np.nonzero(total)[0]}

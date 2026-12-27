@@ -14,7 +14,7 @@ Roda inteiramente no seu PC: sem Google, sem serviço de IA, sem conta.</p>
 - **Tradução em tempo real** do chat do jogo, para qualquer um de 202 idiomas.
 - **Fala o seu idioma.** O app está em inglês, alemão, polonês, português do Brasil, russo e turco.
 - **Funciona offline.** O modelo de tradução roda no seu processador. Seu chat não é enviado a nenhum serviço de tradução.
-- **Conhece as gírias dos jogadores** em 41 idiomas, incluindo russo escrito em letras latinas, além de posições, armas e frases como "2 no B, um com pouca vida".
+- **Conhece as gírias dos jogadores** em 58 idiomas, incluindo russo escrito em letras latinas, além de posições, armas e frases como "2 no B, um com pouca vida".
 - **Entende dialetos e expressões.** "Ka gjør du" (norueguês), "ich ha kei Gäld" (alemão suíço) ou "вешаешь лапшу" (em russo, "você está mentindo") são traduzidos pelo sentido, não palavra por palavra. As listas têm as palavras comuns, não todas as locais.
   Em inglês, alemão, polonês, português, russo e turco, sai do jeito que os jogadores falam.
 - **Responda no idioma deles.** Escreva no seu, e a tradução é copiada, pronta para colar no chat. Suas frases mais usadas ficam a uma tecla de distância.
@@ -233,6 +233,7 @@ Com **Configurações > Apenas coletar dados**, no topo da página, o app faz s�
 - O código deste app: [MIT](../LICENSE). Você pode usar, alterar e compartilhar, inclusive nos seus próprios projetos. O modelo de tradução tem uma licença própria, mais restrita:
 - Modelo de tradução: [NLLB-200](https://github.com/facebookresearch/fairseq/tree/nllb), da Meta AI, [convertido](https://huggingface.co/JustFrederik/nllb-200-distilled-600M-ct2-int8) por JustFrederik.
   [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): **apenas para uso não comercial**.
+- A tabela que diferencia os idiomas foi feita a partir de [FLORES-200](https://github.com/facebookresearch/flores) (Meta AI, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)).
 - Feito com [PySide6](https://doc.qt.io/qtforpython-6/) (Qt 6, LGPL 3.0), [CTranslate2](https://github.com/OpenNMT/CTranslate2), [SentencePiece](https://github.com/google/sentencepiece) e [Lingua](https://github.com/pemistahl/lingua-py).
 - Chat de voz, baixado só se você escolher: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), [Vosk](https://alphacephei.com/vosk/) (Apache 2.0), [Silero VAD](https://github.com/snakers4/silero-vad), [Whisper](https://github.com/openai/whisper) (OpenAI, MIT), [Parakeet](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) (NVIDIA, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), [Parakeet Ultra](https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8) (Moondream, CC BY 4.0), [GigaAM](https://github.com/salute-developers/GigaAM) (MIT), [Omnilingual ASR](https://github.com/facebookresearch/omnilingual-asr) (Meta, Apache 2.0).
 - Não é feito pela Valve nem ligado a ela. Counter-Strike é uma marca registrada da Valve Corporation. O logotipo é original e não usa nenhuma arte da Valve.

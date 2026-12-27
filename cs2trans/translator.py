@@ -9,6 +9,7 @@ from pathlib import Path
 from . import lists, said
 from .languages import LANGUAGES
 from .paths import MODEL_DIR
+from .recognise import Recogniser
 from .reply import QUICK, SAME_EVERYWHERE, SHORT, Phrasebook
 
 SLANG_DIR = Path(__file__).with_name("slang")
@@ -16,9 +17,12 @@ SLANG_DIR = Path(__file__).with_name("slang")
 SCRIPTS = [  # order matters: kana before Han so Japanese is not taken for Chinese
     (r"[\u3040-\u30ff]", "jpn_Jpan"), (r"[\uac00-\ud7af]", "kor_Hang"), (r"[\u4e00-\u9fff]", "zho_Hans"),
     (r"[\u067e\u0686\u0698\u06af\u06cc]", "pes_Arab"), (r"[\u0600-\u06ff]", "arb_Arab"), (r"[\u0590-\u05ff]", "heb_Hebr"), (r"[\u0370-\u03ff]", "ell_Grek"),
-    (r"[\u0e00-\u0e7f]", "tha_Thai"), (r"[\u10a0-\u10ff]", "kat_Geor"), (r"[\u0530-\u058f]", "hye_Armn"), (r"[\u0900-\u097f]", "hin_Deva"),
+    (r"[\u0e00-\u0e7f]", "tha_Thai"), (r"[\u10a0-\u10ff]", "kat_Geor"), (r"[\u0530-\u058f]", "hye_Armn"), (r"[\u0900-\u0963\u0966-\u097f]", "hin_Deva"),  # not "।", the full stop of half of India
     (r"[\u0980-\u09ff]", "ben_Beng"), (r"[\u0b80-\u0bff]", "tam_Taml"), (r"[әғқңұһӘҒҚҢҰҺ]", "kaz_Cyrl"), (r"[ѓќѕЃЌЅ]", "mkd_Cyrl"),
     (r"[іїєґІЇЄҐ]", "ukr_Cyrl"), (r"[ўЎ]", "bel_Cyrl"), (r"[ђћљњџјЂЋЉЊЏЈ]", "srp_Cyrl"), (r"[\u0400-\u04ff]", "rus_Cyrl"),
+    (r"[\u0a00-\u0a7f]", "pan_Guru"), (r"[\u0a80-\u0aff]", "guj_Gujr"), (r"[\u0b00-\u0b7f]", "ory_Orya"), (r"[\u0c00-\u0c7f]", "tel_Telu"), (r"[\u0c80-\u0cff]", "kan_Knda"),
+    (r"[\u0d00-\u0d7f]", "mal_Mlym"), (r"[\u0d80-\u0dff]", "sin_Sinh"), (r"[\u0e80-\u0eff]", "lao_Laoo"), (r"[\u0f00-\u0fff]", "bod_Tibt"), (r"[\u1000-\u109f]", "mya_Mymr"),
+    (r"[\u1200-\u139f]", "amh_Ethi"), (r"[\u1780-\u17ff]", "khm_Khmr"), (r"[\u2d30-\u2d7f]", "tzm_Tfng"), (r"[\u1c50-\u1c7f]", "sat_Beng"),
     (r"(?i)þ[a-zæöáéíóúý]", "isl_Latn"),  # no other language of today has this letter; next to another one, because :Þ is a smiley
 ]
 # Understood everywhere, or too short to guess a language from.
@@ -324,6 +328,8 @@ class LatinDetector:
 
 
 NAMES = {code: name for name, code in LANGUAGES.items()}
+_SHARED = {"Hans": ["jpn_Jpan"], "Arab": ["arb_Arab", "pes_Arab", "urd_Arab"], "Cyrl": ["khk_Cyrl", "kir_Cyrl", "uzn_Latn"]}  # letters of more than one language with a slang list
+ARABIC = {"arz_Arab", "apc_Arab", "ajp_Arab", "acm_Arab", "ary_Arab", "ars_Arab", "acq_Arab", "aeb_Arab"}  # one slang list and one way of writing: the model copes with any of them as "Arabic"
 RARE = {"als_Latn", "azj_Latn", "est_Latn", "lit_Latn", "lvs_Latn"}  # the detector often sees these in English with a typing error
 _SERBIAN = {**dict(zip("абвгдђежзијклмнопрстћуфхцчш", "abvgdđežzijklmnoprstćufhcčš")), "љ": "lj", "њ": "nj", "џ": "dž"}
 
@@ -364,6 +370,7 @@ class Translator:
         self.target = target
         self.said = said.load()
         self.detect_latin = LatinDetector()
+        self.recognise = Recogniser()
         self.sp = sentencepiece.SentencePieceProcessor(model_file=str(Path(model_dir) / "sentencepiece.bpe.model"))
         # one thread: a second one saves 0.04 s for a normal message, and slows the frames of the game twice as much
         self.model = ctranslate2.Translator(str(model_dir), device="cpu", compute_type="int8", intra_threads=threads or 1, inter_threads=1)
@@ -436,7 +443,7 @@ class Translator:
         """(language code or None, text to translate)."""
         for pattern, code in SCRIPTS:
             if re.search(pattern, text):
-                return self._not_russian(text, code) if code in ("rus_Cyrl", "ukr_Cyrl", "srp_Cyrl") else code, text
+                return self._closer(text, self._not_russian(text, code) if code in ("rus_Cyrl", "ukr_Cyrl", "srp_Cyrl") else code), text
         cyrillic = self.slang.from_latin(text)
         if cyrillic and (text.isascii() or not any(pack.phrase(text) for pack in self.latin_packs)):  # "na pomoč" is no Russian
             words = _TYPED_WORD.findall(text.lower())
@@ -463,7 +470,37 @@ class Translator:
             words = [w for w in WORD.findall(fold(text)) if len(w) > 2]
             if sum(not self._is_english(w) for w in words) < 2 and any(w in self.english for w in words):
                 code = None
-        return code or self._by_usual_words(text) or self._by_repair(text), text
+        return (self._any_latin(text, code) if code else self._by_usual_words(text) or self._any_latin(text, None)) or self._by_repair(text), text
+
+    def _closer(self, text, code):
+        """The language that fits better among those with the same letters: Urdu for Persian, Bulgarian for Russian, Marathi for Hindi. Doubt means the one it came with."""
+        script, pack = code[-4:], self.packs.get(code)
+        if script in _SHARED and not (pack and pack.phrase(text)):  # "最高" is Japanese, "خفه شو" Persian
+            for c in _SHARED[script]:
+                if c != code and c in self.packs and self.packs[c].phrase(text):
+                    return c
+        words = WORD.findall(fold(text))
+        if len(words) < 3 or pack and pack.phrase(text) or script == "Latn":
+            return code
+        fits = {c: v for c, v in self.recognise(text).items() if c[-4:] == script and c not in ARABIC}
+        best = max(fits, key=fits.get, default=code)
+        lead = (0.7 if script == "Cyrl" else 0.5) * min(1, 5 / len(words))  # the longer the text, the surer the table
+        if code in ("ukr_Cyrl", "arb_Arab") or code == "rus_Cyrl" and 2 * sum(w in self.common for w in words) >= len(words):
+            lead += 0.4
+        return best if best != code and fits[best] >= 1.6 and fits[best] - fits.get(code, 0) >= lead else code
+
+    def _any_latin(self, text, code):
+        """The detector knows 27 languages in Latin letters, the table about 130. It has to beat English and the detector's own choice clearly."""
+        words = [w for w in WORD.findall(fold(text)) if w not in UNIVERSAL]
+        if code == "eng_Latn" or len(words) < 3 or sum(map(len, words)) < 10 or sum(map(self._is_english, words)) * 3 > len(words):
+            return code
+        known = self.detect_latin.codes.values()  # what players mostly write; in a few words any other language needs more proof
+        fits = {c: v - (0 if c in known else 1 if c in self.packs else 2) / len(words) for c, v in self.recognise(text).items() if c[-4:] == "Latn"}
+        best = max(fits, key=fits.get, default=code)
+        least = 1.7 if len(words) > 4 and not any(map(self._is_english, words)) else 1.9
+        if best == code or not best or fits[best] < least or fits[best] - fits.get("eng_Latn", 0) < 0.9 or fits[best] - fits.get(code, 0) < 0.6 * min(1, 5 / len(words)):
+            return code
+        return best
 
     def _by_repair(self, text):
         """For "geiles speil": a known phrase of one language with a slip of the fingers in it. A word that is right and not English has to say so too."""

@@ -14,7 +14,7 @@ Tamamen kendi bilgisayarında çalışır: Google yok, yapay zekâ servisi yok, 
 - Oyun sohbetini 202 dilden herhangi birine **gerçek zamanlı çevirir**.
 - **Senin dilini konuşur.** Uygulama İngilizce, Almanca, Lehçe, Brezilya Portekizcesi, Rusça ve Türkçedir.
 - **Çevrimdışı çalışır.** Çeviri modeli işlemcinde çalışır. Sohbetin hiçbir çeviri servisine gönderilmez.
-- 41 dilde **oyuncu argosunu bilir**, Latin harfleriyle yazılan Rusça dahil. Ayrıca bölgeleri, silahları ve "B'de 2 kişi, birinin canı az" gibi cümleleri de tanır.
+- 58 dilde **oyuncu argosunu bilir**, Latin harfleriyle yazılan Rusça dahil. Ayrıca bölgeleri, silahları ve "B'de 2 kişi, birinin canı az" gibi cümleleri de tanır.
 - **Ağızları ve deyimleri anlar.** "Ka gjør du" (Norveççe), "ich ha kei Gäld" (İsviçre Almancası) ya da "вешаешь лапшу" (Rusça "yalan söylüyorsun") kelime kelime değil, anlamına göre çevrilir. Listelerde yaygın kelimeler var, her yöresel kelime yok.
   İngilizce, Almanca, Lehçe, Portekizce, Rusça ve Türkçede oyuncuların söylediği gibi çıkar.
 - **Onların dilinde yanıtla.** Kendi dilinde yaz, çeviri kopyalanır ve sohbete yapıştırılmaya hazır olur. Sık kullandığın cümleler tek tuş uzağında.
@@ -233,6 +233,7 @@ Sayfanın en üstündeki **Ayarlar > Yalnızca veri topla** ile uygulama yalnız
 - Bu uygulamanın kodu: [MIT](../LICENSE). Kendi projelerin dahil, kullanabilir, değiştirebilir ve paylaşabilirsin. Çeviri modelinin kendine ait, daha sıkı bir lisansı var:
 - Çeviri modeli: Meta AI'dan [NLLB-200](https://github.com/facebookresearch/fairseq/tree/nllb), JustFrederik tarafından [dönüştürüldü](https://huggingface.co/JustFrederik/nllb-200-distilled-600M-ct2-int8).
   [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): **yalnızca ticari olmayan kullanım için**.
+- Dilleri ayıran tablo [FLORES-200](https://github.com/facebookresearch/flores) (Meta AI, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)) verilerinden oluşturuldu.
 - [PySide6](https://doc.qt.io/qtforpython-6/) (Qt 6, LGPL 3.0), [CTranslate2](https://github.com/OpenNMT/CTranslate2), [SentencePiece](https://github.com/google/sentencepiece) ve [Lingua](https://github.com/pemistahl/lingua-py) ile yapıldı.
 - Sesli sohbet, yalnızca sen seçersen indirilir: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), [Vosk](https://alphacephei.com/vosk/) (Apache 2.0), [Silero VAD](https://github.com/snakers4/silero-vad), [Whisper](https://github.com/openai/whisper) (OpenAI, MIT), [Parakeet](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) (NVIDIA, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), [Parakeet Ultra](https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8) (Moondream, CC BY 4.0), [GigaAM](https://github.com/salute-developers/GigaAM) (MIT), [Omnilingual ASR](https://github.com/facebookresearch/omnilingual-asr) (Meta, Apache 2.0).
 - Valve tarafından yapılmadı ve Valve ile bağlantısı yok. Counter-Strike, Valve Corporation'ın ticari markasıdır. Logo özgündür ve Valve'ın hiçbir görselini kullanmaz.

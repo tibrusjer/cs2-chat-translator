@@ -14,7 +14,7 @@
 - **Перевод в реальном времени** на любой из 202 языков.
 - **Говорит на вашем языке.** Приложение есть на английском, немецком, польском, бразильском португальском, русском и турецком.
 - **Работает без интернета.** Модель перевода работает на вашем процессоре. Чат не отправляется ни в какой сервис перевода.
-- **Знает игровой сленг** на 41 языках, включая русский латиницей, а также позиции, оружие и фразы вроде «2 на Б, один лоу».
+- **Знает игровой сленг** на 58 языках, включая русский латиницей, а также позиции, оружие и фразы вроде «2 на Б, один лоу».
 - **Понимает диалекты и поговорки.** «Ka gjør du» (норвежский), «ich ha kei Gäld» (швейцарский немецкий) или «вешаешь лапшу» переводятся по смыслу, а не слово в слово. В списках есть частые слова, но не все местные.
   На английском, немецком, польском, португальском, русском и турецком звучит так, как говорят игроки.
 - **Отвечайте на их языке.** Пишите на своём, а перевод скопируется, останется вставить его в чат. Частые фразы доступны одной клавишей.
@@ -233,6 +233,7 @@ Discord и Vesktop приложение находит само. Если вы �
 - Код приложения: [MIT](../LICENSE). Его можно использовать, менять и распространять, в том числе в своих проектах. У модели перевода своя, более строгая лицензия:
 - Модель перевода: [NLLB-200](https://github.com/facebookresearch/fairseq/tree/nllb) от Meta AI, [конвертация](https://huggingface.co/JustFrederik/nllb-200-distilled-600M-ct2-int8) JustFrederik.
   [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): **только для некоммерческого использования**.
+- Таблица, по которой различаются языки, сделана на основе [FLORES-200](https://github.com/facebookresearch/flores) (Meta AI, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)).
 - Сделано с помощью [PySide6](https://doc.qt.io/qtforpython-6/) (Qt 6, LGPL 3.0), [CTranslate2](https://github.com/OpenNMT/CTranslate2), [SentencePiece](https://github.com/google/sentencepiece) и [Lingua](https://github.com/pemistahl/lingua-py).
 - Голосовой чат, загружается только по вашему выбору: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), [Vosk](https://alphacephei.com/vosk/) (Apache 2.0), [Silero VAD](https://github.com/snakers4/silero-vad), [Whisper](https://github.com/openai/whisper) (OpenAI, MIT), [Parakeet](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) (NVIDIA, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), [Parakeet Ultra](https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8) (Moondream, CC BY 4.0), [GigaAM](https://github.com/salute-developers/GigaAM) (MIT), [Omnilingual ASR](https://github.com/facebookresearch/omnilingual-asr) (Meta, Apache 2.0).
 - Приложение не создано Valve и не связано с ней. Counter-Strike — товарный знак Valve Corporation. Логотип оригинальный и не использует графику Valve.

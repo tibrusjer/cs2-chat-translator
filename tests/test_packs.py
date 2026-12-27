@@ -148,6 +148,11 @@ class Packs(unittest.TestCase):
     def test_slang_from_the_dictionary(self):
         for a, b in {"копиле": "bastard", "гаўно": "shit", "mldc": "good job", "sjitt": "shit", "nënëqirë": "motherfucker", "საღოლ": "bravo", "անասուն": "animal"}.items():
             with self.subTest(a): self.assertEqual(self.t.translate(a), b)
+    def test_more_languages(self):
+        for x, y in {"ㅅㅂ": "fuck", "한명 남았어": "one left", "ありがとう": "thanks", "最高": "awesome", "555": None, "ขอบคุณครับ": "thanks", "địt mẹ mày": "fuck your mom", "óc chó": "idiot", "tunggu bentar": "wait",
+                     "putangina mo": "fuck your mom", "دمت گرم": "thanks", "خفه شو": "shut up", "כוס אמא שלך": "fuck your mom", "bhenchod": "fuck your sister", "kya kar raha hai": "what are you doing?",
+                     "баярлалаа": "thanks", "билбейм": "I don't know", "asante sana": "thanks", "hou jou bek": "shut up", "ٹھیک ہے": "ok", "কোথায়": "where?"}.items():
+            with self.subTest(x): self.assertEqual(self.t.translate(x), y)
     def test_no_conflicts(self):
         seen = {}
         for f in SLANG_DIR.glob("*.json"):

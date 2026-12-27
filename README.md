@@ -14,7 +14,7 @@ Runs entirely on your own PC: no Google, no AI service, no account.</p>
 - **Real-time translation** of the game chat, into any of 202 languages.
 - **Speaks your language.** The app itself is in English, German, Polish, Brazilian Portuguese, Russian and Turkish.
 - **Works offline.** The translation model runs on your processor. Your chat is not sent to a translation service.
-- **Knows gamer slang** in 41 languages, including Russian written in Latin letters, plus callouts, weapons and phrases like "2 on B, one low".
+- **Knows gamer slang** in 58 languages, including Russian written in Latin letters, plus callouts, weapons and phrases like "2 on B, one low".
 - **Understands dialects and sayings.** "Ka gjør du" (Norwegian), "ich ha kei Gäld" (Swiss) or "вешаешь лапшу" (Russian for "you're lying") come out as what they mean, not word for word. The lists cover the common words, not every local one.
   It comes out the way players say it in English, German, Polish, Portuguese, Russian and Turkish.
 - **Reply in their language.** Type in yours, and the translation is copied, ready to paste in the chat. Lines you use a lot are one key away.
@@ -234,6 +234,7 @@ With **Settings > Only gather data**, at the top of the page, the app does nothi
 - The code of this app: [MIT](LICENSE). You may use, change and share it, also in your own projects. The translation model has its own, stricter licence:
 - Translation model: [NLLB-200](https://github.com/facebookresearch/fairseq/tree/nllb) by Meta AI, [converted](https://huggingface.co/JustFrederik/nllb-200-distilled-600M-ct2-int8) by JustFrederik.
   [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): **for non-commercial use only**.
+- The table that tells the languages apart was made from [FLORES-200](https://github.com/facebookresearch/flores) (Meta AI, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)).
 - Built with [PySide6](https://doc.qt.io/qtforpython-6/) (Qt 6, LGPL 3.0), [CTranslate2](https://github.com/OpenNMT/CTranslate2), [SentencePiece](https://github.com/google/sentencepiece) and [Lingua](https://github.com/pemistahl/lingua-py).
 - Voice chat, downloaded only if you choose it: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) and [Vosk](https://alphacephei.com/vosk/) (Apache 2.0), [Silero VAD](https://github.com/snakers4/silero-vad) and [Whisper](https://github.com/openai/whisper) by OpenAI (MIT), [Parakeet](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) by NVIDIA ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), [Parakeet Ultra](https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8) (Moondream, CC BY 4.0), [GigaAM](https://github.com/salute-developers/GigaAM) (MIT), [Omnilingual ASR](https://github.com/facebookresearch/omnilingual-asr) (Meta, Apache 2.0).
 - Not made by or connected to Valve. Counter-Strike is a trademark of Valve Corporation. The logo is original and uses none of Valve's artwork.
