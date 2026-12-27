@@ -159,6 +159,12 @@ class Packs(unittest.TestCase):
             with self.subTest(x): self.assertEqual(self.t.translate(x), y)
         for x in ("bro nice shot", "guys go b", "bro no", "man he is low", "bro go b", "dude ez", "nice bro", "thx guys", "bro he hs me", "guys b", "gg guys", "sorry bro"):
             with self.subTest(x): self.assertIsNone(self.t.translate(x))
+    def test_looked_right_but_was_wrong(self):
+        """The model made "the goose is playing" and "three good games" of these."""
+        for x, y in {"kozak gra": "awesome game", "leş oyun": "shitty game", "tres bon jeux": "really good game", "pas ouf": "not great", "geci jó": "damn good", "kjempe bra spill": "great game", "macht laune": "it's fun",
+                     "muito massa": "damn good", "este tare": "awesome", "багато чітерів": "too many cheaters", "einai telio": "it's perfect", "staa": "it's okay"}.items():
+            with self.subTest(x): self.assertEqual(self.t.translate(x), y)
+        self.assertIsNone(self.t.translate("baum"))
     def test_no_conflicts(self):
         seen = {}
         for f in SLANG_DIR.glob("*.json"):

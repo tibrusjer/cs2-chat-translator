@@ -25,6 +25,21 @@ class Languages(unittest.TestCase):
     def test_recognised(self):
         for text, name in SPOKEN.items():
             with self.subTest(text): self.assertEqual(NAMES.get(self.t.detect(text)[0]), name)
+    def test_how_players_write(self):
+        for text, code in {"препоръчвам горещо": "bul_Cyrl", "много забавна игра": "bul_Cyrl", "очень хорошая игра": "rus_Cyrl", "крута гра, рекомендую": "ukr_Cyrl", "este blanao jocul": "ron_Latn",
+                           "super goed spel": "nld_Latn", "die grafik ist ganz gut": "deu_Latn"}.items():
+            with self.subTest(text): self.assertEqual(self.t.detect(text)[0], code)
+        for text in ("det var bra", "det var kul", "du var bra", "bra saker"):  # "var" alone is Turkish
+            with self.subTest(text): self.assertIn(self.t.detect(text)[0], ("swe_Latn", "nob_Latn", "dan_Latn"))
+        for text in ("pew pew bang bang", "this game is super fun", "best game ever made man", "good graphics and good story"):
+            with self.subTest(text): self.assertIn(self.t.detect(text)[0], (None, "eng_Latn"))
+    def test_close_calls(self):
+        """What a player wrote before settles a close call only."""
+        for text, spoken, language in (("det var bra", "Swedish", "Swedish"), ("det var bra", "Norwegian", "Norwegian"), ("semplicemente una droga", "Italian", "Italian"), ("где ты", "Ukrainian", "Russian"),
+                                       ("muito obrigado", "Spanish", "Portuguese"), ("ich komme gleich zu dir", "Dutch", "German"), ("good game guys", "Polish", None), ("he is low b site", "German", None)):
+            with self.subTest(text, spoken=spoken): self.t.translate(text, (spoken,)); self.assertEqual(self.t.source, language)
+        self.t.translate("semplicemente una droga", ("Italian",)); self.assertTrue(self.t.guessed)  # no proof for the next message
+        self.t.translate("ich komme gleich zu dir", ("German",)); self.assertFalse(self.t.guessed)
     def test_english_untouched(self):
         for text in ENGLISH.replace("\n", "|").split("|"):
             with self.subTest(text): self.assertIn(self.t.detect(text)[0], (None, "eng_Latn"))

@@ -28,7 +28,7 @@ SCRIPTS = [  # order matters: kana before Han so Japanese is not taken for Chine
 ]
 # Understood everywhere, or too short to guess a language from.
 UNIVERSAL = set("""gg ggs wp glhf gl hf ez ezz lol lmao xd wtf omg afk brb ns nt n1 nice ty thx pls plz ok okay kk k go rush
-temukau molo molly faceit vac steam valve noob bot cheater hack hacks report reported lucky sry sorry bro hi hello hey yo yes no wh aim smoke awp ak eco stop cry bye rip""".split())
+temukau molo molly faceit vac steam valve noob bot cheater hack hacks report reported lucky sry sorry bro hi hello hey yo yes no wh aim smoke awp ak eco stop cry bye rip pew bang""".split())
 # Slang entries that are also English words or CS shorthand ("fan", "got", "no"): they never decide the language.
 LOOKALIKES = UNIVERSAL | set("""idiot loser later man thx sorry ja en con non chance rage hs gut elo ta e ai s ss si ms na nae sg oc pic got lan sa
 as he at sus kb cus kk ty was nicht sale hacker cheater hacks fan mate mal mist fart git tag dale mula fut gate on ass kit bond pass morda
@@ -530,7 +530,29 @@ class Translator:
             lead += 0.5
         if code in ("ukr_Cyrl", "arb_Arab") or code == "rus_Cyrl" and 2 * sum(w in self.common for w in words) >= len(words):
             lead += 0.4
+        if code == "rus_Cyrl" and best != code:  # "много забавна игра": one word that Russian does not have, and none that only Russian has
+            said = [(w in self.common or code in c, best in c) for w in words if len(w) > 2 for c in [self.recognise.word(w)]]
+            if (False, True) in said and (True, False) not in said:
+                lead = 0.2
         return best if best != code and fits[best] >= 1.6 and fits[best] - fits.get(code, 0) >= lead else code
+
+    CLOSE = 0.25  # how much worse a language may fit and still be taken because the writer has used it before
+
+    def _settled(self, text, code, spoken):
+        """The language of a close call: "tudo bem" is from Portugal or Spain, and this player wrote Portuguese before. Many players write in more than
+        one language, so it never overrules a message that is clear by itself, and never turns English into something else."""
+        spoken = [c for c in spoken if c[-4:] == code[-4:] and c != "eng_Latn"]
+        if not spoken or code == "eng_Latn" or code in spoken:
+            return code
+        for c in spoken:  # the same words are a saying in both
+            if c in self.packs and self.packs[c].phrase(text):
+                return c
+        words = WORD.findall(fold(text))
+        if code in self.packs and self.packs[code].phrase(text) or len(words) > 8:
+            return code
+        fits = self.recognise(text)
+        best = max(spoken, key=lambda c: fits.get(c, 0))
+        return best if fits.get(best, 0) >= 1.6 and fits[best] >= fits.get(code, 0) - self.CLOSE * min(1, 4 / max(1, len(words))) else code
 
     def _everyday(self, text, code=None):
         """The language of a whole message like "azul fell-awen", or None. code: the language it seems to be in."""
@@ -551,15 +573,20 @@ class Translator:
             return code
         foreign = any(c.isalpha() and not c.isascii() for c in text)  # letters English does not have
         real = [w for w in words if len(w) > 2 and not self._is_english(w)]
-        if not foreign and (len(real) * 2 < n - 1 or not real or re.search(r"[a-z]\d+[a-z]", text.lower())):  # "p e r f e c t", "r.i.p. de4d gam3"
+        if not foreign and (sum(len(w) > 2 for w in words) * 2 < n - 1 or not real or re.search(r"[a-z]\d+[a-z]", text.lower())):  # "p e r f e c t", "r.i.p. de4d gam3"
             return code
-        if n < 2 or sum(map(len, words)) < 5 or english * 3 > n or code == "eng_Latn" and english:
+        if n < 2 or sum(map(len, words)) < 5:
             return code
         known = self.detect_latin.codes.values()  # what players mostly write; in a few words any other language needs more proof
         fits = {c: v - (0 if c in known else 1 if c in self.packs else 2) / n for c, v in self.recognise(text).items() if c[-4:] == "Latn"}
         best = max(fits, key=fits.get, default=code)
         if best == code or not best:
             return code
+        if english * 3 > n or code == "eng_Latn" and english:  # "die grafik ist ganz gut": more words that are far more common there than in English
+            common = [self.recognise.word(w) for w in WORD.findall(text.lower())]
+            own = sum(c.get(best, 0) > c.get("eng_Latn", 0) + 1 for c in common)
+            if own < 2 or own <= sum(c.get("eng_Latn", 0) > c.get(best, 0) for c in common) or best not in known:
+                return code
         fit, lead = (1.8, 0.9) if foreign or n > 3 or n == 3 and best in known else (2.2, 1.2) if n == 3 else (2.5, 1.5)
         if code == "eng_Latn":
             fit, lead = (2, 1.1) if foreign or n > 5 else (2.5, 1.5)
@@ -618,11 +645,18 @@ class Translator:
         rival = next((c for c in order[1:] if {c, best} != close), second)
         english = sum(w in self.english and w not in LOOKALIKES | NEUTRAL | hits[best] for w in words)
         enough = len(hits[best]) > 1 or any(len(w) > 3 for w in hits[best]) or len(words) < 4 and any(len(w) > 2 for w in hits[best])
-        return best if enough and len(hits[best]) > len(hits[rival]) and len(hits[best]) > english else None
+        if not (enough and len(hits[best]) > len(hits[rival]) and len(hits[best]) > english):
+            return None
+        if len(hits[best]) == 1 and len(words) > 1:  # "det var bra": one Turkish word, but all of it is Swedish
+            fits = self.recognise(text)
+            fitting = max(self.detect_latin.codes.values(), key=lambda c: fits.get(c, 0))
+            if fitting != "eng_Latn" and fits.get(fitting, 0) >= fits.get(best, 0) + 1.5:
+                return fitting
+        return best
 
     def translate(self, text, spoken=()):
         """Translation, or None when the message needs none. spoken: names of the languages its writer has used before. They only count when
-        the message itself does not tell, because many players write in more than one."""
+        the message itself does not tell or it is a close call, because many players write in more than one."""
         told = self.told.get(text.lower())
         key = (self.target, text, told or frozenset(spoken))
         if key in self.cache:
@@ -664,7 +698,10 @@ class Translator:
             elif src in _TYPED and text.isascii() and src in self.packs and not self.packs[src].phrase(text):
                 text = self._native(text, self.packs[src], sure=True)
         else:
+            written = text
             src, text = self.detect(text)
+            if src and spoken and text == written and (settled := self._settled(text, src, spoken)) != src:
+                src, self.guessed = settled, True
         if src is None:
             self.doubt = self._unrecognised(text)
             src = self.doubt and spoken and self.detect_latin.among(text, spoken, english=not self.english.isdisjoint(WORD.findall(fold(text))))

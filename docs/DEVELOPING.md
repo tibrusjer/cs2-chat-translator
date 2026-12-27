@@ -42,7 +42,10 @@ Users can send that list as an issue. `tools\phrases.py issues` collects all ope
 `cs2trans/usual_words.json` has everyday words that give a language away in messages too short for the detector. Words that are also English are ignored.
 
 `cs2trans/languages.bin` (used by `recognise.py`) says how common 1,000 words and 1,000 groups of three letters are in each of 202 languages. It helps where the detector gives up
-or only knows a relative, like Bulgarian for Russian or Urdu for Persian. Languages that are rare in the game need more proof in a short message. `tools/languages.py` builds it.
+or only knows a relative, like Bulgarian for Russian or Urdu for Persian. Languages that are rare in the game need more proof in a short message. `tools/languages.py` builds it
+from news, everyday sentences, Wikipedia and the words of Steam reviews, which are closest to how players write.
+
+The languages a player wrote in before (`spoken`) settle a close call (`Translator._settled`). They never overrule a message that is clear by itself and never turn English into something else.
 
 `cs2trans/everyday.txt` has what people say in a few words ("wait", "come here") in about 160 languages, from Tatoeba. It is used for whole messages that no slang list knows. `tools/everyday.py` builds it.
 

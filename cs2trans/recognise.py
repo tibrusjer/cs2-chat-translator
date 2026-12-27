@@ -37,6 +37,12 @@ class Recogniser:
         self.langs = np.frombuffer(raw, "u1", n, at + 4 * n)
         self.values = np.frombuffer(raw, "u1", n, at + 5 * n)
 
+    def word(self, word):
+        """{language code: how common this word is there}, for the languages where it is one of the 1,000 most common ones."""
+        n = self.np.uint32(number("=" + word))
+        a, b = self.np.searchsorted(self.keys, n), self.np.searchsorted(self.keys, n, "right")
+        return {self.codes[i]: v / SCALE for i, v in zip(self.langs[a:b].tolist(), self.values[a:b].tolist())}
+
     def __call__(self, text):
         """{language code: 0 to about 5}, how well the text fits each language, only the ones it fits at all."""
         np, found = self.np, groups(text) + 2 * words(text)
