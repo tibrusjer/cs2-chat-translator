@@ -32,7 +32,7 @@ temukau molo molly faceit vac steam valve noob bot cheater hack hacks report rep
 # Slang entries that are also English words or CS shorthand ("fan", "got", "no"): they never decide the language.
 LOOKALIKES = UNIVERSAL | set("""idiot loser later man thx sorry ja en con non chance rage hs gut elo ta e ai s ss si ms na nae sg oc pic got lan sa
 as he at sus kb cus kk ty was nicht sale hacker cheater hacks fan mate mal mist fart git tag dale mula fut gate on ass kit bond pass morda
-minus van est eco full force save rush low hp rot kom hey hello hi tach dik lul kut bot no cool top pro mid long short a b c n d m x""".split())
+minus van est eco full force save rush low hp rot kom hey hello hi tach dik lul kut bot no cool top pro mid long short a b c n d m x trap""".split())
 ABOUT_PLAYERS = set("cheater cheaters cheating kick report reported ban banned votekick mute".split())  # next to these an odd word is a name
 LAUGHTER = re.compile(r"a?(?:h+[aeiu]+){2,}h*|(?:ja|je|ha|ah|xa|ks|sj){2,}[ahjks]?|k{2,}|x+d+|lo+l+|lmf?ao+")
 WORD = re.compile(r"[^\W\d_]+(?:['’-][^\W\d_]+)*")
@@ -84,6 +84,14 @@ def latin_to_cyrillic(word):
 TOKEN = re.compile(WORD.pattern + r"|\d+")
 CALLOUTS = json.loads(Path(__file__).with_name("callouts.json").read_text("utf-8"))  # place and weapon names used in every language
 
+
+
+def tokens(text):
+    """The words of a message as the slang lists compare them. In Hindi, Bengali or Thai the vowels are signs that fold() takes for accents: without them "car" is "bastard"."""
+    if re.search(r"[\u0900-\u109f]", text):
+        text = re.sub("[\u093c\u09bc]", "", unicodedata.normalize("NFC", text.lower())).replace("\u0901", "\u0902")  # dots that players leave out
+        return re.findall(r"(?:[^\W\d_]|[\u0900-\u0963\u0970-\u109f])+|\d+", text)
+    return TOKEN.findall(fold(text))
 
 
 def said_key(text):
@@ -187,7 +195,7 @@ class Slang:
         self.typed = data.get("typed", {})  # how players write this language in Latin letters -> how it is spelled
 
     def _key(self, text):
-        return ("" if self.substring else " ").join(TOKEN.findall(fold(text)))
+        return ("" if self.substring else " ").join(tokens(text))
 
     def _compile(self, pattern):
         """'{n} на {p}' -> regex. {n} is a number, {p} a place, {w} a weapon."""
@@ -482,7 +490,7 @@ class Translator:
                     continue
                 return self._closer(text, self._not_russian(text, code) if code in ("rus_Cyrl", "ukr_Cyrl", "srp_Cyrl") else code), text
         cyrillic = self.slang.from_latin(text)
-        if cyrillic and (text.isascii() or not any(pack.phrase(text) for pack in self.latin_packs)):  # "na pomoč" is no Russian
+        if cyrillic and (self.slang.phrase(cyrillic) or not any(pack.phrase(text) for pack in self.latin_packs)):  # "na pomoč" and "na dachu" are no Russian
             words = _TYPED_WORD.findall(text.lower())
             for pack in self.latin_packs:  # "nqma smisal da igraesh": half of it is Russian too, but Bulgarian has all of it
                 if pack.typed and sum(w in pack.typed for w in words) > sum(w in self.slang.latin for w in words) and (native := self._native(text, pack)):

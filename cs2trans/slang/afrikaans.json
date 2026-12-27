@@ -42,7 +42,15 @@
   "baie goed": "nice",
   "mooi skoot": "nice",
   "praat jy afrikaans": "are you Afrikaans?",
-  "enige afrikaans": "are you Afrikaans?"
+  "enige afrikaans": "are you Afrikaans?",
+  "trappe": "stairs",
+  "dak": "roof",
+  "hoek": "corner",
+  "brug": "bridge",
+  "muur": "wall",
+  "kombuis": "kitchen",
+  "kelder": "basement",
+  "huis": "house"
  },
  "words": {},
  "markers": [
@@ -56,6 +64,7 @@
   "fokof",
   "haai",
   "komaan",
+  "kombuis",
   "maak",
   "poes",
   "praat",

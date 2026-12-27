@@ -166,6 +166,23 @@ class Packs(unittest.TestCase):
             with self.subTest(x): self.assertEqual(self.t.translate(x), y)
         for x, y in {"baum": "tree", "hinterm baum": "behind the tree", "ecke": "corner", "brücke": "bridge", "graben": "ditch", "leiter": "ladder"}.items():  # one word was too little for the model: "wood", "Other vehicles"
             with self.subTest(x): self.assertEqual((self.t.translate(x), self.t.source), (y, "German"))
+    def test_map_words(self):
+        """One word on its own is too little for the model: "knife" for a corner, "motor vehicles" for a balcony. It must not need to know the player."""
+        for x, y, language in (("köşe", "corner", "Turkish"), ("drabina", "ladder", "Polish"), ("albero", "tree", "Italian"), ("échelle", "ladder", "French"), ("tejado", "roof", "Spanish"), ("árvore", "tree", "Portuguese"),
+                               ("μπαλκόνι", "balcony", "Greek"), ("драбина", "ladder", "Ukrainian"), ("ъгъл", "corner", "Bulgarian"), ("sarok", "corner", "Hungarian"), ("tikkaat", "ladder", "Finnish"), ("copac", "tree", "Romanian"),
+                               ("лестница", "stairs", "Russian"), ("楼梯", "stairs", "Chinese"), ("계단", "stairs", "Korean"), ("屋根", "roof", "Japanese"), ("سطح", "roof", "Arabic"), ("บันได", "stairs", "Thai")):
+            with self.subTest(x): self.assertEqual(self.t.translate(x), y); self.assertIn(language, self.t.source)
+        for x in ("trap", "well", "auto", "links", "box", "stairs", "roof", "he is on roof", "sus", "aka", "colt", "mobil"):
+            with self.subTest(x): self.assertIsNone(self.t.translate(x))
+        self.assertNotEqual(self.t.translate("сходи"), "stairs")  # Russian "go"
+        for x, y in {"गाड़ी": "car", "गांडू": "bastard", "ประตู": "door", "দরজা": "door"}.items():  # the vowels count
+            with self.subTest(x): self.assertEqual(self.t.translate(x), y)
+    def test_not_typed_russian(self):
+        """A saying from another list that would also do as Russian in Latin letters."""
+        for x, y, language in (("na dachu", "on the roof", "Polish"), ("kto dropnie", "who can drop me?", "Polish"), ("pasensya na", "sorry", "Tagalog"), ("na esquerda", "left", "Portuguese")):
+            with self.subTest(x): self.assertEqual((self.t.translate(x), self.t.source), (y, language))
+        for x in ("privet", "ya na b", "davai na b", "kto na mide"):
+            with self.subTest(x): self.t.translate(x); self.assertEqual(self.t.source, "Russian")
     def test_no_conflicts(self):
         seen = {}
         for f in SLANG_DIR.glob("*.json"):

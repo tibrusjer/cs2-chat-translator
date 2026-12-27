@@ -135,7 +135,22 @@
   "ghê vậy": "too good",
   "kinh vl": "too good",
   "ghê vl": "too good",
-  "bá đạo": "too good"
+  "bá đạo": "too good",
+  "cái cây": "tree",
+  "thùng": "box",
+  "cái hộp": "box",
+  "cửa sổ": "window",
+  "cầu thang": "stairs",
+  "mái nhà": "roof",
+  "cây cầu": "bridge",
+  "tường": "wall",
+  "nhà bếp": "kitchen",
+  "tầng hầm": "basement",
+  "nước": "water",
+  "bên phải": "right",
+  "bên trái": "left",
+  "trên lầu": "up top",
+  "bên dưới": "down below"
  },
  "words": {},
  "markers": [
@@ -144,6 +159,7 @@
   "clgt",
   "dinh",
   "duoc",
+  "duoi",
   "giup",
   "khong",
   "kinh",
@@ -151,10 +167,15 @@
   "nguoi",
   "nhanh",
   "nhieu",
+  "nuoc",
+  "phai",
   "pham",
   "ruoi",
   "thoi",
+  "thung",
   "toan",
+  "tren",
+  "tuong",
   "tuyet"
  ]
 }
