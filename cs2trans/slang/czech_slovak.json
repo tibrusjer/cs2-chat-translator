@@ -606,7 +606,13 @@
   "za dverami": "behind the door",
   "na střeše": "on the roof",
   "na streche": "on the roof",
-  "v rohu": "in the corner"
+  "v rohu": "in the corner",
+  "pojďme na {p}": "let's go {p}",
+  "pojď na {p}": "let's go {p}",
+  "poď na {p}": "let's go {p}",
+  "poďte na {p}": "let's go {p}",
+  "poďme na {p}": "let's go {p}",
+  "jdem na {p}": "let's go {p}"
  },
  "words": {
   "nn": "ne",
@@ -902,5 +908,15 @@
   "3": "tři/tri",
   "4": "čtyři/štyri",
   "5": "pět/päť"
+ },
+ "after": {
+  "fajne": "good",
+  "nej": "the best",
+  "dobrá": "good",
+  "dobra": "good",
+  "auto": "car",
+  "hore": "up top",
+  "strom": "tree",
+  "sud": "barrel"
  }
 }

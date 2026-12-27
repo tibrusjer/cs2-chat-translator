@@ -544,7 +544,9 @@
   "ved bilen": "at the car",
   "bak døra": "behind the door",
   "på taket": "on the roof",
-  "i hjørnet": "in the corner"
+  "i hjørnet": "in the corner",
+  "vi kjører {p}": "let's go {p}",
+  "la oss gå {p}": "let's go {p}"
  },
  "words": {
   "ka": "hva",
@@ -1535,5 +1537,8 @@
   "3": "tre/tri",
   "4": "fire/fir/fira",
   "5": "fem/fæm"
+ },
+ "after": {
+  "moro": "fun"
  }
 }

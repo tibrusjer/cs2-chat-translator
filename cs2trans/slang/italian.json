@@ -521,7 +521,11 @@
   "alla macchina": "at the car",
   "dietro la porta": "behind the door",
   "sul tetto": "on the roof",
-  "nell'angolo": "in the corner"
+  "nell'angolo": "in the corner",
+  "andiamo in {p}": "let's go {p}",
+  "andiamo su {p}": "let's go {p}",
+  "dai {p}": "let's go {p}",
+  "dai andiamo {p}": "let's go {p}"
  },
  "words": {
   "che stai a fà": "che stai facendo",
@@ -840,5 +844,10 @@
   "3": "tre",
   "4": "quattro",
   "5": "cinque"
+ },
+ "after": {
+  "non so": "I don't know",
+  "pessimo": "sucks",
+  "scale": "stairs"
  }
 }

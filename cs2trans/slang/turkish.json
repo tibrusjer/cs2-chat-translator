@@ -691,7 +691,11 @@
   "kapı arkası": "behind the door",
   "kapının arkasında": "behind the door",
   "çatıda": "on the roof",
-  "köşede": "in the corner"
+  "köşede": "in the corner",
+  "hadi {p} ye": "let's go {p}",
+  "{p} ye gidiyoruz": "let's go {p}",
+  "hadi {p} ye gidelim": "let's go {p}",
+  "{p} ye gelin": "come to {p}"
  },
  "words": {
   "knk": "dostum",
@@ -1201,5 +1205,13 @@
   "3": "üç",
   "4": "dört",
   "5": "beş"
+ },
+ "after": {
+  "sus lan": "shut up",
+  "o.ç": "son of a bitch",
+  "sa as": "hello",
+  "bok": "shit",
+  "çalı": "bush",
+  "sağ": "right"
  }
 }

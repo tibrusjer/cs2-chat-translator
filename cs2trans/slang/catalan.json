@@ -288,5 +288,11 @@
   "3": "tres",
   "4": "quatre",
   "5": "cinc"
+ },
+ "after": {
+  "sip": "yep",
+  "bueno": "well",
+  "mec": "idiot",
+  "puta": "whore"
  }
 }

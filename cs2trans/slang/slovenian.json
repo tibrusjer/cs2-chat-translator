@@ -364,7 +364,8 @@
   "pri avtu": "at the car",
   "za vrati": "behind the door",
   "na strehi": "on the roof",
-  "v kotu": "in the corner"
+  "v kotu": "in the corner",
+  "dejmo na {p}": "let's go {p}"
  },
  "words": {
   "kva": "kaj",
@@ -553,5 +554,14 @@
   "3": "trije/tri",
   "4": "štirje/štiri",
   "5": "pet"
+ },
+ "after": {
+  "sranje": "bullshit",
+  "govno": "shit",
+  "kako si": "how are you?",
+  "kako si?": "how are you?",
+  "jebemti": "fuck",
+  "jebiga": "fuck",
+  "kreten": "dick"
  }
 }

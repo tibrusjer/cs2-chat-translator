@@ -47,6 +47,9 @@ from news, everyday sentences, Wikipedia and the words of Steam reviews, which a
 
 The languages a player wrote in before (`spoken`) settle a close call (`Translator._settled`). They never overrule a message that is clear by itself and never turn English into something else.
 
+Two more fields in a slang list are for words that are not clear by themselves. `after`: also means something else in another list or in English ("koks" is a tree in Latvian and "cool" in Polish). It counts only
+from a player who wrote this language before, or when it is spelled with its accents ("tür"). `sure`: looks English, but nobody says it in English ("dale {p}").
+
 `cs2trans/everyday.txt` has what people say in a few words ("wait", "come here") in about 160 languages, from Tatoeba. It is used for whole messages that no slang list knows. `tools/everyday.py` builds it.
 
 ## Tests

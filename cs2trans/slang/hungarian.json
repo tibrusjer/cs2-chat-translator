@@ -88,7 +88,6 @@
   "nyomás": "let's go",
   "gyere": "come",
   "gyertek": "come",
-  "gyere b": "come",
   "várj": "wait",
   "varj": "wait",
   "várjatok": "wait",
@@ -485,7 +484,11 @@
   "kocsinál": "at the car",
   "ajtó mögött": "behind the door",
   "tetőn": "on the roof",
-  "sarokban": "in the corner"
+  "sarokban": "in the corner",
+  "{p} re megyünk": "let's go {p}",
+  "{p} re menjünk": "let's go {p}",
+  "gyertek {p}": "come to {p}",
+  "gyere {p}": "come to {p}"
  },
  "words": {
   "tesó": "barátom",
@@ -747,5 +750,11 @@
   "3": "három/hárman",
   "4": "négy/négyen",
   "5": "öt/öten"
+ },
+ "after": {
+  "kus": "shut up",
+  "nemt": "I don't know",
+  "jóó": "good",
+  "kút": "well"
  }
 }

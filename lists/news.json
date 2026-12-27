@@ -465,7 +465,8 @@
     "iza vrata": "behind the door",
     "na krovu": "on the roof",
     "u ćošku": "in the corner",
-    "u kutu": "in the corner"
+    "u kutu": "in the corner",
+    "hajmo na {p}": "let's go {p}"
    },
    "words": {
     "kanter": "Counter-Strike",
@@ -944,7 +945,13 @@
     "za dverami": "behind the door",
     "na střeše": "on the roof",
     "na streche": "on the roof",
-    "v rohu": "in the corner"
+    "v rohu": "in the corner",
+    "pojďme na {p}": "let's go {p}",
+    "pojď na {p}": "let's go {p}",
+    "poď na {p}": "let's go {p}",
+    "poďte na {p}": "let's go {p}",
+    "poďme na {p}": "let's go {p}",
+    "jdem na {p}": "let's go {p}"
    },
    "words": {
     "cheatrov": "cheaterov",
@@ -1281,7 +1288,9 @@
     "ved bilen": "at the car",
     "bag døren": "behind the door",
     "på taget": "on the roof",
-    "i hjørnet": "in the corner"
+    "i hjørnet": "in the corner",
+    "vi tager {p}": "let's go {p}",
+    "lad os gå {p}": "let's go {p}"
    },
    "words": {
     "fedt": "fantastisk",
@@ -1585,7 +1594,8 @@
     "achter de deur": "behind the door",
     "op het dak": "on the roof",
     "op dak": "on the roof",
-    "in de hoek": "in the corner"
+    "in de hoek": "in the corner",
+    "gaan we {p}": "let's go {p}"
    },
    "words": {
     "potje": "match",
@@ -1905,7 +1915,10 @@
     "autolla": "at the car",
     "oven takana": "behind the door",
     "katolla": "on the roof",
-    "nurkassa": "in the corner"
+    "nurkassa": "in the corner",
+    "mennään {p} lle": "let's go {p}",
+    "mennää {p}": "let's go {p}",
+    "mennää {p} lle": "let's go {p}"
    },
    "words": {
     "häkkeri": "cheater",
@@ -2265,7 +2278,13 @@
     "à la voiture": "at the car",
     "derrière la porte": "behind the door",
     "sur le toit": "on the roof",
-    "dans le coin": "in the corner"
+    "dans le coin": "in the corner",
+    "allons {p}": "let's go {p}",
+    "allons en {p}": "let's go {p}",
+    "viens {p}": "come to {p}",
+    "venez {p}": "come to {p}",
+    "viens en {p}": "come to {p}",
+    "venez en {p}": "come to {p}"
    },
    "words": {
     "valo": "Valorant",
@@ -2615,7 +2634,15 @@
     "rechts": "right",
     "oben": "up top",
     "unten": "down below",
-    "vorne": "in front"
+    "vorne": "in front",
+    "lasst uns {p} gehen": "let's go {p}",
+    "los {p}": "let's go {p}",
+    "lass uns {p} gehen": "let's go {p}",
+    "komm {p}": "come to {p}",
+    "kommt {p}": "come to {p}",
+    "am auto": "at the car",
+    "komm b": null,
+    "kommt b": null
    },
    "words": {
     "geiles": "super",
@@ -2925,7 +2952,12 @@
     "kocsinál": "at the car",
     "ajtó mögött": "behind the door",
     "tetőn": "on the roof",
-    "sarokban": "in the corner"
+    "sarokban": "in the corner",
+    "{p} re megyünk": "let's go {p}",
+    "{p} re menjünk": "let's go {p}",
+    "gyertek {p}": "come to {p}",
+    "gyere {p}": "come to {p}",
+    "gyere b": null
    },
    "words": {
     "csalókat": "cheaters",
@@ -3273,7 +3305,11 @@
     "alla macchina": "at the car",
     "dietro la porta": "behind the door",
     "sul tetto": "on the roof",
-    "nell'angolo": "in the corner"
+    "nell'angolo": "in the corner",
+    "andiamo in {p}": "let's go {p}",
+    "andiamo su {p}": "let's go {p}",
+    "dai {p}": "let's go {p}",
+    "dai andiamo {p}": "let's go {p}"
    },
    "words": {
     "anticheat": "anti-cheat",
@@ -3553,7 +3589,9 @@
     "ved bilen": "at the car",
     "bak døra": "behind the door",
     "på taket": "on the roof",
-    "i hjørnet": "in the corner"
+    "i hjørnet": "in the corner",
+    "vi kjører {p}": "let's go {p}",
+    "la oss gå {p}": "let's go {p}"
    },
    "words": {
     "dritt": "søppel",
@@ -3939,7 +3977,15 @@
     "przy aucie": "at the car",
     "za drzwiami": "behind the door",
     "na dachu": "on the roof",
-    "w rogu": "in the corner"
+    "w rogu": "in the corner",
+    "dawaj na {p}": "let's go {p}",
+    "dawajcie na {p}": "let's go {p}",
+    "dawać na {p}": "let's go {p}",
+    "chodź na {p}": "let's go {p}",
+    "chodźcie na {p}": "let's go {p}",
+    "chodźmy na {p}": "let's go {p}",
+    "lecimy na {p}": "let's go {p}",
+    "wbijamy na {p}": "let's go {p}"
    },
    "words": {
     "gierce": "grze",
@@ -4438,7 +4484,11 @@
     "no carro": "at the car",
     "atrás da porta": "behind the door",
     "no telhado": "on the roof",
-    "no canto": "in the corner"
+    "no canto": "in the corner",
+    "vamos pro {p}": "let's go {p}",
+    "vamos pra {p}": "let's go {p}",
+    "bora bora {p}": "let's go {p}",
+    "bora pra {p}": "let's go {p}"
    },
    "words": {
     "dms": "demais",
@@ -4799,7 +4849,12 @@
     "la mașină": "at the car",
     "după ușă": "behind the door",
     "pe acoperiș": "on the roof",
-    "în colț": "in the corner"
+    "în colț": "in the corner",
+    "hai la {p}": "let's go {p}",
+    "mergem la {p}": "let's go {p}",
+    "haide pe {p}": "let's go {p}",
+    "haideți pe {p}": "let's go {p}",
+    "hai b": null
    },
    "words": {
     "codatii": "cheaters",
@@ -5718,7 +5773,32 @@
     "дом": "house",
     "у машины": "at the car",
     "за дверью": "behind the door",
-    "на крыше": "on the roof"
+    "на крыше": "on the roof",
+    "давай на {p}": "let's go {p}",
+    "давай все на {p}": "let's go {p}",
+    "давайте все на {p}": "let's go {p}",
+    "давай идем на {p}": "let's go {p}",
+    "давай пойдем на {p}": "let's go {p}",
+    "давай на {p} пойдем": "let's go {p}",
+    "давай на {p} идем": "let's go {p}",
+    "на {p} давай": "let's go {p}",
+    "{p} давай": "let's go {p}",
+    "на {p} давайте": "let's go {p}",
+    "пойдем на {p}": "let's go {p}",
+    "пойдем {p}": "let's go {p}",
+    "пойдемте на {p}": "let's go {p}",
+    "бежим на {p}": "let's go {p}",
+    "едем на {p}": "let's go {p}",
+    "айда на {p}": "let's go {p}",
+    "го все на {p}": "let's go {p}",
+    "го все {p}": "let's go {p}",
+    "идемте на {p}": "let's go {p}",
+    "давай сейчас на {p}": "let's go {p}",
+    "давай ща на {p}": "let's go {p}",
+    "давай раш {p}": "rush {p}",
+    "давай раш на {p}": "rush {p}",
+    "давайте раш {p}": "rush {p}",
+    "быстро на {p}": "rush {p}"
    },
    "words": {
     "незнаю": "не знаю",
@@ -6279,7 +6359,12 @@
     "en el auto": "at the car",
     "detrás de la puerta": "behind the door",
     "en el techo": "on the roof",
-    "en la esquina": "in the corner"
+    "en la esquina": "in the corner",
+    "vamos para {p}": "let's go {p}",
+    "vamonos a {p}": "let's go {p}",
+    "vayamos a {p}": "let's go {p}",
+    "dale {p}": "let's go {p}",
+    "dale a {p}": "let's go {p}"
    },
    "words": {
     "chiter": "cheater",
@@ -6621,7 +6706,9 @@
     "vid bilen": "at the car",
     "bakom dörren": "behind the door",
     "på taket": "on the roof",
-    "i hörnet": "in the corner"
+    "i hörnet": "in the corner",
+    "låt oss gå {p}": "let's go {p}",
+    "nu kör vi {p}": "let's go {p}"
    },
    "words": {
     "bajs": "skit",
@@ -7010,7 +7097,11 @@
     "kapı arkası": "behind the door",
     "kapının arkasında": "behind the door",
     "çatıda": "on the roof",
-    "köşede": "in the corner"
+    "köşede": "in the corner",
+    "hadi {p} ye": "let's go {p}",
+    "{p} ye gidiyoruz": "let's go {p}",
+    "hadi {p} ye gidelim": "let's go {p}",
+    "{p} ye gelin": "come to {p}"
    },
    "words": {
     "hileleri": "cheats",
@@ -7352,7 +7443,13 @@
     "біля машини": "at the car",
     "за дверима": "behind the door",
     "на даху": "on the roof",
-    "в кутку": "in the corner"
+    "в кутку": "in the corner",
+    "давай на {p}": "let's go {p}",
+    "давайте на {p}": "let's go {p}",
+    "ідемо на {p}": "let's go {p}",
+    "пішли на {p}": "let's go {p}",
+    "ходімо на {p}": "let's go {p}",
+    "давай всі на {p}": "let's go {p}"
    },
    "words": {
     "софтів": "cheats",

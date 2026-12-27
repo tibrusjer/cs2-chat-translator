@@ -649,7 +649,13 @@
   "à la voiture": "at the car",
   "derrière la porte": "behind the door",
   "sur le toit": "on the roof",
-  "dans le coin": "in the corner"
+  "dans le coin": "in the corner",
+  "allons {p}": "let's go {p}",
+  "allons en {p}": "let's go {p}",
+  "viens {p}": "come to {p}",
+  "venez {p}": "come to {p}",
+  "viens en {p}": "come to {p}",
+  "venez en {p}": "come to {p}"
  },
  "words": {
   "slt": "salut",

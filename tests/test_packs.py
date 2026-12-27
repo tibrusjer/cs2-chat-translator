@@ -177,6 +177,24 @@ class Packs(unittest.TestCase):
         self.assertNotEqual(self.t.translate("сходи"), "stairs")  # Russian "go"
         for x, y in {"गाड़ी": "car", "गांडू": "bastard", "ประตู": "door", "দরজা": "door"}.items():  # the vowels count
             with self.subTest(x): self.assertEqual(self.t.translate(x), y)
+    def test_lets_go(self):
+        for x, y in {"davai na b": "let's go B", "давай на б": "let's go B", "давай на миду": "let's go mid", "пойдем на а": "let's go A", "давай раш б": "rush B", "ходімо на б": "let's go B", "dawaj na b": "let's go B",
+                     "poďme na b": "let's go B", "mergem la b": "let's go B", "hadi b ye": "let's go B", "vamos para b": "let's go B", "låt oss gå b": "let's go B", "davai uz b": "let's go B", "gyertek b": "come to B", "hai b": "let's go B",
+                     "bora mid": "let's go mid", "bora meio": "let's go mid", "давай на мід": "let's go mid", "dawaj na banana": "let's go banana", "lass long gehen": "let's go long"}.items():  # its own names and those used everywhere
+            with self.subTest(x): self.assertEqual(self.t.translate(x), y)
+        for x in ("go b", "dale b", "los b", "come b", "lets go b", "dai long", "rush mid", "rush long", "awp mid", "2 mid", "one long", "smoke window"):  # the first and last ones say too little, or are English
+            with self.subTest(x): self.assertIn(self.t.translate(x), (None, "let's go B", "let's go long"))
+    def test_same_word_in_two_languages(self):
+        for x, y, language in (("tür", "door", "German"), ("kút", "well", "Hungarian"), ("góc", "corner", "Vietnamese"), ("cửa", "door", "Vietnamese"), ("địt", "fuck", "Vietnamese"), ("çalı", "bush", "Turkish"),
+                               ("dale b", "let's go B", "Spanish"), ("dale a mid", "let's go mid", "Spanish"), ("am auto", "at the car", "German")):  # the spelling says it
+            with self.subTest(x): self.assertEqual((self.t.translate(x), self.t.source), (y, language))
+        for x, spoken, y in (("koks", "Latvian", "tree"), ("aita", "Finnish", "fence"), ("hore", "Slovak", "up top"), ("bocs", "Welsh", "box"), ("kona", "Swahili", "corner"), ("хана", "Mongolian", "wall"), ("links", "German", "left"),
+                             ("auto", "Spanish", "car"), ("sus", "Romanian", None), ("jos", "Romanian", "down below"), ("colt", "Romanian", "corner"), ("colt", "German", None), ("cut", "Vietnamese", None), ("ngon", "Vietnamese", "nice"), ("kya", "Hindi", "what?"), ("koks", "German", "cool"), ("links", "French", None), ("car", "Welsh", None),
+                             ("nice", "Vietnamese", None), ("no hack", "Vietnamese", None), ("put", "Dutch", None)):  # the player says it
+            with self.subTest(x, spoken=spoken): self.assertEqual(self.t.translate(x, (spoken,)), y)
+        self.t.translate("koks", ("Latvian",)); self.assertTrue(self.t.guessed)
+        for x in ("links", "auto", "sus", "kya", "scale", "logs", "ura"):
+            with self.subTest(x): self.assertNotEqual(self.t.source if self.t.translate(x) else None, "German")
     def test_not_typed_russian(self):
         """A saying from another list that would also do as Russian in Latin letters."""
         for x, y, language in (("na dachu", "on the roof", "Polish"), ("kto dropnie", "who can drop me?", "Polish"), ("pasensya na", "sorry", "Tagalog"), ("na esquerda", "left", "Portuguese")):

@@ -447,7 +447,10 @@
   "autolla": "at the car",
   "oven takana": "behind the door",
   "katolla": "on the roof",
-  "nurkassa": "in the corner"
+  "nurkassa": "in the corner",
+  "mennään {p} lle": "let's go {p}",
+  "mennää {p}": "let's go {p}",
+  "mennää {p} lle": "let's go {p}"
  },
  "words": {
   "mä": "minä",
@@ -952,5 +955,9 @@
   "3": "kolme",
   "4": "neljä",
   "5": "viisi"
+ },
+ "after": {
+  "auto": "car",
+  "aita": "fence"
  }
 }

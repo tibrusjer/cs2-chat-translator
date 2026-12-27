@@ -834,7 +834,12 @@
   "en el auto": "at the car",
   "detrás de la puerta": "behind the door",
   "en el techo": "on the roof",
-  "en la esquina": "in the corner"
+  "en la esquina": "in the corner",
+  "vamos para {p}": "let's go {p}",
+  "vamonos a {p}": "let's go {p}",
+  "vayamos a {p}": "let's go {p}",
+  "dale {p}": "let's go {p}",
+  "dale a {p}": "let's go {p}"
  },
  "words": {
   "xq": "porque",
@@ -1350,5 +1355,16 @@
   "3": "tres",
   "4": "cuatro",
   "5": "cinco"
- }
+ },
+ "after": {
+  "x favor": "please",
+  "no c": "I don't know",
+  "ta god": "great",
+  "mola": "nice",
+  "auto": "car"
+ },
+ "sure": [
+  "dale {p}",
+  "dale a {p}"
+ ]
 }

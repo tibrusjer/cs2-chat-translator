@@ -638,7 +638,11 @@
   "πίσω από την πόρτα": "behind the door",
   "στην ταράτσα": "on the roof",
   "στη γωνία": "in the corner",
-  "sti gonia": "in the corner"
+  "sti gonia": "in the corner",
+  "pame sto {p}": "let's go {p}",
+  "πάμε στο {p}": "let's go {p}",
+  "ela {p}": "come to {p}",
+  "έλα {p}": "come to {p}"
  },
  "words": {
   "μαλάκα": "φίλε",

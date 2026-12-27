@@ -460,7 +460,9 @@
   "vid bilen": "at the car",
   "bakom dörren": "behind the door",
   "på taket": "on the roof",
-  "i hörnet": "in the corner"
+  "i hörnet": "in the corner",
+  "låt oss gå {p}": "let's go {p}",
+  "nu kör vi {p}": "let's go {p}"
  },
  "words": {
   "nån": "någon",
@@ -778,5 +780,8 @@
   "3": "tre",
   "4": "fyra",
   "5": "fem"
+ },
+ "after": {
+  "rolig": "fun"
  }
 }

@@ -98,8 +98,6 @@
   "auf gehts": "let's go",
   "warte": "wait",
   "wartet": "wait",
-  "komm b": "come B",
-  "kommt b": "come B",
   "schlecht": "so bad",
   "so schlecht": "so bad",
   "müll": "trash",
@@ -695,7 +693,13 @@
   "rechts": "right",
   "oben": "up top",
   "unten": "down below",
-  "vorne": "in front"
+  "vorne": "in front",
+  "lasst uns {p} gehen": "let's go {p}",
+  "los {p}": "let's go {p}",
+  "lass uns {p} gehen": "let's go {p}",
+  "komm {p}": "come to {p}",
+  "kommt {p}": "come to {p}",
+  "am auto": "at the car"
  },
  "words": {
   "digga": "Mann",
@@ -1645,5 +1649,13 @@
   "3": "drei",
   "4": "vier",
   "5": "fünf"
+ },
+ "sure": [
+  "am auto"
+ ],
+ "after": {
+  "tür": "door",
+  "links": "left",
+  "auto": "car"
  }
 }

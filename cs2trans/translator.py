@@ -94,6 +94,11 @@ def tokens(text):
     return TOKEN.findall(fold(text))
 
 
+def plainly(text):
+    """A message as it is spelled, accents included, without capitals and punctuation around it."""
+    return unicodedata.normalize("NFC", text.lower()).strip(" .,!?")
+
+
 def said_key(text):
     """How everyday.txt spells a message: no capitals, accents or punctuation."""
     return " ".join(TOKEN.findall(fold(text.replace("’", "'"))))
@@ -177,14 +182,17 @@ class Slang:
         self.substring = data.get("substring", False)  # Chinese has no spaces between words
         self.slots = {}
         for slot, own in (("p", "places"), ("w", "weapons"), ("n", "numbers")):
-            names = {**CALLOUTS.get(own, {}), **data.get(own, {})}
-            self.slots[slot] = {self._key(variant): english for english, variants in names.items() for variant in variants.split("/")}
+            names = [*CALLOUTS.get(own, {}).items(), *data.get(own, {}).items()]  # the names used everywhere and its own: players say "meio" and "mid"
+            self.slots[slot] = {self._key(variant): english for english, variants in names for variant in variants.split("/")}
         self.phrases, self.patterns = {}, []
         for k, v in data["phrases"].items():
             if "{" in k:
                 self.patterns.append((self._compile(k), v))
             else:
                 self.phrases[self._key(k)] = v
+        self.after_source = data.get("after", {})
+        self.after = {self._key(k): v for k, v in self.after_source.items()}  # also means something else in another list or in English: only from who writes this language, or with its accents
+        self.sure = [self._compile(k) for k in data.get("sure", [])]  # "dale {p}": looks English, but nobody says it in English
         self.vocabulary = {w for k in [*self.phrases, *(self._key(re.sub(r"\{\w\}", " ", k)) for k in data["phrases"] if "{" in k)] for w in k.split()}
         self.words = {fold(k): v for k, v in data["words"].items() if "*" not in k}
         self.endings = sorted(((fold(k[1:]), v[1:]) for k, v in data["words"].items() if k[0] == "*"), key=lambda x: -len(x[0]))  # "geliyom" -> "geliyorum"
@@ -209,6 +217,9 @@ class Slang:
             elif self._key(part):
                 out.append(re.escape(self._key(part)))
         return re.compile(("" if self.substring else " ").join(out))
+
+    def is_sure(self, text):
+        return bool(self.sure) and any(p.fullmatch(self._key(text)) for p in self.sure)
 
     def _whole(self, text):
         """(English meaning, what is in its slots), or None."""
@@ -445,6 +456,12 @@ class Translator:
         self.slang, self.latin_packs = slang, latin
         self.packs = {code: pack for pack in [slang, *latin] for code in pack.codes}
         self.phrasebooks = {}
+        self.spelled = {}  # "tür" -> German: with its accents a word is in one language, without them ("tur") in several
+        for texts in ([(p, p.source) for p in latin], [(p, p.after_source) for p in latin]):
+            for pack, sayings in texts:
+                for k in sayings:
+                    if re.search("[\u00df-\u024f\u1e00-\u1eff]", k.lower()) and "{" not in k:
+                        self.spelled.setdefault(plainly(k), pack.codes[0])
         self.english = set(Path(__file__).with_name("english_words.txt").read_text("utf-8").split()) | lists.english() | {w for names in CALLOUTS["places"].values() for w in re.split("[ /]", names)}
         self.usual = load_usual(self.english)
         self.shared = self.english.union(LOOKALIKES, slang.latin, *self.usual.values(), *(p.markers for p in latin))
@@ -489,6 +506,8 @@ class Translator:
                 if code == "ell_Grek" and len(re.findall("[a-z]", text.lower())) > 2 * len(re.findall(pattern, text)):  # African languages borrow ε and ɔ
                     continue
                 return self._closer(text, self._not_russian(text, code) if code in ("rus_Cyrl", "ukr_Cyrl", "srp_Cyrl") else code), text
+        if spelled := self.spelled.get(plainly(text)):
+            return spelled, text
         cyrillic = self.slang.from_latin(text)
         if cyrillic and (self.slang.phrase(cyrillic) or not any(pack.phrase(text) for pack in self.latin_packs)):  # "na pomoč" and "na dachu" are no Russian
             words = _TYPED_WORD.findall(text.lower())
@@ -499,7 +518,7 @@ class Translator:
         if wrong := self._wrong_keys(text):
             return wrong
         for pack in self.latin_packs:  # a whole known phrase settles it, however short
-            if pack.phrase(text) and not (LOOKALIKES | self.english).issuperset(WORD.findall(fold(text))):
+            if pack.phrase(text) and (pack.is_sure(text) or not (LOOKALIKES | self.english).issuperset(WORD.findall(fold(text)))):
                 return pack.codes[0], text
         for pack in self.latin_packs:
             if pack.typed and (native := self._native(text, pack)):
@@ -666,7 +685,7 @@ class Translator:
         """Translation, or None when the message needs none. spoken: names of the languages its writer has used before. They only count when
         the message itself does not tell or it is a close call, because many players write in more than one."""
         told = self.told.get(text.lower())
-        key = (self.target, text, told or frozenset(spoken))
+        key = (self.target, text, told or tuple(spoken))
         if key in self.cache:
             self.cache.move_to_end(key)
             result, self.doubt, self.source, self.guessed = self.cache[key]
@@ -706,6 +725,14 @@ class Translator:
             elif src in _TYPED and text.isascii() and src in self.packs and not self.packs[src].phrase(text):
                 text = self._native(text, self.packs[src], sure=True)
         else:
+            for c in spoken:
+                pack = self.packs.get(c)
+                if not pack or pack.phrase(text):
+                    break
+                if pack._key(text) in pack.after and (plainly(text) in map(plainly, pack.after_source) or not (LOOKALIKES | self.english).issuperset(WORD.findall(fold(text)))):
+                    # "koks" from a Latvian is a tree, not "cool"; but "no hack" is English, not "nó hack"
+                    self.guessed = True
+                    return self._after(pack, c, text, dst)
             written = text
             src, text = self.detect(text)
             if src and spoken and text == written and (settled := self._settled(text, src, spoken)) != src:
@@ -727,6 +754,8 @@ class Translator:
             if dst in pack.codes:
                 self.source = None
                 return None
+            if self.spelled.get(plainly(text)) == src and not pack.phrase(text):
+                return self._after(pack, src, text, dst)
             found = pack.meanings(text)
             if not found and (repaired := pack.repaired(text, lambda w: w in self.shared or w in self.common)):
                 found = pack.meanings(repaired)
@@ -751,6 +780,10 @@ class Translator:
         result = self._model(text, src, dst) or None
         self.doubt = self._unsure(original, src, dst, result)
         return result
+
+    def _after(self, pack, code, text, dst):
+        self.source = None if dst in pack.codes else NAMES.get(code)
+        return self._say([(pack.after[pack._key(text)], {})], dst) if self.source else None
 
     def _say(self, meanings, dst):
         """Known phrases in the reader's language: from its own list, and by the model for what is not in there."""

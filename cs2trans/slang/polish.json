@@ -741,7 +741,15 @@
   "przy aucie": "at the car",
   "za drzwiami": "behind the door",
   "na dachu": "on the roof",
-  "w rogu": "in the corner"
+  "w rogu": "in the corner",
+  "dawaj na {p}": "let's go {p}",
+  "dawajcie na {p}": "let's go {p}",
+  "dawać na {p}": "let's go {p}",
+  "chodź na {p}": "let's go {p}",
+  "chodźcie na {p}": "let's go {p}",
+  "chodźmy na {p}": "let's go {p}",
+  "lecimy na {p}": "let's go {p}",
+  "wbijamy na {p}": "let's go {p}"
  },
  "words": {
   "siema": "cześć",
@@ -1243,5 +1251,8 @@
   "3": "trzy/trzech",
   "4": "czterech/cztery",
   "5": "pięciu/pięć"
+ },
+ "after": {
+  "auto": "car"
  }
 }

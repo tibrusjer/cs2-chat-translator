@@ -74,7 +74,6 @@
   "hai": "let's go",
   "haide": "let's go",
   "haideti": "let's go",
-  "hai b": "let's go",
   "stai": "wait",
   "stati": "wait",
   "asteapta": "wait",
@@ -519,7 +518,11 @@
   "la mașină": "at the car",
   "după ușă": "behind the door",
   "pe acoperiș": "on the roof",
-  "în colț": "in the corner"
+  "în colț": "in the corner",
+  "hai la {p}": "let's go {p}",
+  "mergem la {p}": "let's go {p}",
+  "haide pe {p}": "let's go {p}",
+  "haideți pe {p}": "let's go {p}"
  },
  "words": {
   "coaie": "frate",
@@ -790,5 +793,9 @@
   "3": "trei",
   "4": "patru",
   "5": "cinci"
+ },
+ "after": {
+  "jos": "down below",
+  "colț": "corner"
  }
 }

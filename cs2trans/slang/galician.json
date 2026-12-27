@@ -179,5 +179,12 @@
   "3": "tres",
   "4": "catro",
   "5": "cinco"
+ },
+ "after": {
+  "carai": "damn",
+  "ola": "hello",
+  "chao": "bye",
+  "cagada": "what a fuckup",
+  "que cagada": "what a fuckup"
  }
 }

@@ -609,5 +609,11 @@
   "3": "kolm",
   "4": "neli",
   "5": "viis"
+ },
+ "after": {
+  "äge": "cool",
+  "ou": "hey",
+  "auto": "car",
+  "sein": "wall"
  }
 }

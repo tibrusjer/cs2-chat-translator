@@ -657,7 +657,8 @@
   "iza vrata": "behind the door",
   "na krovu": "on the roof",
   "u ćošku": "in the corner",
-  "u kutu": "in the corner"
+  "u kutu": "in the corner",
+  "hajmo na {p}": "let's go {p}"
  },
  "words": {
   "brt": "brate",
@@ -1082,5 +1083,11 @@
   "3": "tri/trojica",
   "4": "četiri/cetiri/cetvorica",
   "5": "pet/petorica"
+ },
+ "after": {
+  "kurva": "whore",
+  "говедо": "brute",
+  "auto": "car",
+  "krov": "roof"
  }
 }

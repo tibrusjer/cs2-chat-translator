@@ -93,5 +93,17 @@
   "ukuta",
   "vipi",
   "vizuri"
- ]
+ ],
+ "after": {
+  "habari": "hi",
+  "jambo": "hi",
+  "sasa": "hi",
+  "pole": "sorry",
+  "haya": "ok",
+  "fala": "idiot",
+  "poa": "nice",
+  "safi": "nice",
+  "kaka": "bro",
+  "kona": "corner"
+ }
 }

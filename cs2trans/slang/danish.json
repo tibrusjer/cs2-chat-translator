@@ -384,7 +384,9 @@
   "ved bilen": "at the car",
   "bag døren": "behind the door",
   "på taget": "on the roof",
-  "i hjørnet": "in the corner"
+  "i hjørnet": "in the corner",
+  "vi tager {p}": "let's go {p}",
+  "lad os gå {p}": "let's go {p}"
  },
  "words": {
   "a er": "jeg er",
@@ -603,5 +605,8 @@
   "3": "tre",
   "4": "fire",
   "5": "fem"
+ },
+ "after": {
+  "fint": "fine"
  }
 }

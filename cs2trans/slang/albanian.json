@@ -404,7 +404,9 @@
   "te makina": "at the car",
   "prapa derës": "behind the door",
   "në çati": "on the roof",
-  "në qoshe": "in the corner"
+  "në qoshe": "in the corner",
+  "shkojm {p}": "let's go {p}",
+  "ikim {p}": "let's go {p}"
  },
  "words": {
   "osht": "është",
@@ -546,5 +548,9 @@
   "3": "tre/tri",
   "4": "katër",
   "5": "pesë"
+ },
+ "after": {
+  "ura": "bridge",
+  "urë": "bridge"
  }
 }

@@ -373,7 +373,8 @@
   "pie mašīnas": "at the car",
   "aiz durvīm": "behind the door",
   "uz jumta": "on the roof",
-  "stūrī": "in the corner"
+  "stūrī": "in the corner",
+  "davai uz {p}": "let's go {p}"
  },
  "words": {
   "nzn": "nezinu",
@@ -542,5 +543,10 @@
   "3": "trīs",
   "4": "četri/četrus",
   "5": "pieci/piecus"
+ },
+ "after": {
+  "koks": "tree",
+  "logs": "window",
+  "māja": "house"
  }
 }

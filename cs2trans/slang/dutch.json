@@ -415,7 +415,8 @@
   "achter de deur": "behind the door",
   "op het dak": "on the roof",
   "op dak": "on the roof",
-  "in de hoek": "in the corner"
+  "in de hoek": "in the corner",
+  "gaan we {p}": "let's go {p}"
  },
  "words": {
   "ff": "even",
@@ -744,5 +745,11 @@
   "3": "drie",
   "4": "vier",
   "5": "vijf"
+ },
+ "after": {
+  "mannen": "guys",
+  "trap": "stairs",
+  "auto": "car",
+  "links": "left"
  }
 }

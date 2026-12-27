@@ -121,5 +121,17 @@
   "zo'r",
   "кетдик",
   "салом"
- ]
+ ],
+ "after": {
+  "xa": "yes",
+  "hop": "ok",
+  "kut": "wait",
+  "tez": "hurry up",
+  "aka": "bro",
+  "uka": "bro",
+  "jim": "shut up",
+  "nima": "what?",
+  "nega": "why?",
+  "zor": "nice"
+ }
 }

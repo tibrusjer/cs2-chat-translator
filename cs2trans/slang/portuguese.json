@@ -733,7 +733,11 @@
   "no carro": "at the car",
   "atrás da porta": "behind the door",
   "no telhado": "on the roof",
-  "no canto": "in the corner"
+  "no canto": "in the corner",
+  "vamos pro {p}": "let's go {p}",
+  "vamos pra {p}": "let's go {p}",
+  "bora bora {p}": "let's go {p}",
+  "bora pra {p}": "let's go {p}"
  },
  "words": {
   "vc": "você",
@@ -1192,5 +1196,12 @@
   "3": "tres",
   "4": "quatro",
   "5": "cinco"
+ },
+ "after": {
+  "só cheater": "cheaters everywhere",
+  "de nada": "no problem",
+  "tranquilo": "no problem",
+  "top d+": "awesome",
+  "impec": "cool"
  }
 }
