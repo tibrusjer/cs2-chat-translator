@@ -164,7 +164,8 @@ class Packs(unittest.TestCase):
         for x, y in {"kozak gra": "awesome game", "leş oyun": "shitty game", "tres bon jeux": "really good game", "pas ouf": "not great", "geci jó": "damn good", "kjempe bra spill": "great game", "macht laune": "it's fun",
                      "muito massa": "damn good", "este tare": "awesome", "багато чітерів": "too many cheaters", "einai telio": "it's perfect", "staa": "it's okay"}.items():
             with self.subTest(x): self.assertEqual(self.t.translate(x), y)
-        self.assertIsNone(self.t.translate("baum"))
+        for x, y in {"baum": "tree", "hinterm baum": "behind the tree", "ecke": "corner", "brücke": "bridge", "graben": "ditch", "leiter": "ladder"}.items():  # one word was too little for the model: "wood", "Other vehicles"
+            with self.subTest(x): self.assertEqual((self.t.translate(x), self.t.source), (y, "German"))
     def test_no_conflicts(self):
         seen = {}
         for f in SLANG_DIR.glob("*.json"):
