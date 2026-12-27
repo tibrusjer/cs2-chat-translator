@@ -46,6 +46,7 @@ _LATIN_WORDS = {  # spellings the letter table gets wrong
 
 
 # Russian and Ukrainian with the keyboard still on English: "njg" is "топ", "[eqyz" is "хуйня".
+_NOT_KEYS = {"gwr", "tot", "bkb", "ult", "ven", "uje", "fen", "gei"}  # real chat, on the keys of "пцк", "еще", "или", "где", "мут", "гоу", "аут", "пуш"
 _KEYS = str.maketrans("qwertyuiop[]asdfghjkl;'zxcvbnm,.`", "йцукенгшщзхъфывапролджэячсмитьбюё")
 # Bulgarian and Greek are often typed in Latin letters too. The "typed" words of their slang files come first, these letters are for the rest.
 _TYPED = {
@@ -476,7 +477,7 @@ class Translator:
     def _wrong_keys(self, text):
         """(language, "крутая игра") for "rhenfz buhf", or None. Every word has to be one the list knows, and none may mean something as it stands."""
         tokens = text.lower().split()
-        if not text.isascii() or not any(len(w) > 2 for w in tokens) or any(w in self.shared or self._is_english(w) for w in WORD.findall(fold(text))):
+        if not text.isascii() or not any(len(w) > 2 and not w.isdigit() for w in tokens) or not _NOT_KEYS.isdisjoint(tokens) or any(w in self.shared or self._is_english(w) for w in WORD.findall(fold(text))):
             return None
         turned = [w.translate(_KEYS) for w in tokens]
         for code in ("rus_Cyrl", "ukr_Cyrl"):

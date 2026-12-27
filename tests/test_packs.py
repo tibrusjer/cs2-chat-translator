@@ -134,11 +134,19 @@ class Packs(unittest.TestCase):
     def test_keyboard_on_the_wrong_language(self):
         for a, b in {"njg": "nice one", "rhenfz buhf": "great game", "[eqyz": "bullshit", "yjhv": "I'm fine", "ujdyj": "shit", "pft,bcm": "fucking awesome"}.items():
             with self.subTest(a): self.assertEqual(self.t.translate(a), b); self.assertEqual(self.t.source, "Russian")
-        for s in ("ff", "gf", "qwerty", "asdf", "hjkl", "dfg", "gg", "re", "lf team", "ct [b]", "dc", "jr", "ghj", "wp", "gh gl", "tyt"):
+        for s in ("ff", "gf", "qwerty", "asdf", "hjkl", "dfg", "gg", "re", "lf team", "ct [b]", "dc", "jr", "ghj", "wp", "gh gl", "tyt", "gwr", "gwr sry", "tot", "bkb", "100", "100 50"):
             with self.subTest(s): self.assertIsNone(self.t.translate(s))
     def test_what_players_write_most(self):
         for a, b in {"сек": "one sec", "вылетело": "I crashed", "polecam": "I recommend it", "mto bom": "really good", "buenardo": "really good", "sehr gut": "really good", "c bi1": "good", "prea multi codati": "too many cheaters", "suosittelen": "I recommend it",
                      "imádom": "I love it", "gamato": "awesome", "skit bra spel": "great game"}.items():
+            with self.subTest(a): self.assertEqual(self.t.translate(a), b)
+    def test_match_chat(self):
+        """Real lines from match chat that the model got wrong: "The village mouse", "Let it rain", "the Anlakis", "I got it"."""
+        for a, b in {"мышка села": "the mouse battery is dead", "ливайте": "leave the game", "анлаки": "unlucky", "миссклик": "misclick", "не отжимайте": "don't unpause", "дудосят": "they're DDoSing us", "卡了": "I'm lagging", "改键": "rebinding a key",
+                     "丢包": "packet loss", "estuvo parejo": "it was close", "foi jogao": "great match"}.items():
+            with self.subTest(a): self.assertEqual(self.t.translate(a), b)
+    def test_slang_from_the_dictionary(self):
+        for a, b in {"копиле": "bastard", "гаўно": "shit", "mldc": "good job", "sjitt": "shit", "nënëqirë": "motherfucker", "საღოლ": "bravo", "անասուն": "animal"}.items():
             with self.subTest(a): self.assertEqual(self.t.translate(a), b)
     def test_no_conflicts(self):
         seen = {}

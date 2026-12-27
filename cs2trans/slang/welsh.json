@@ -102,9 +102,23 @@
   "gyda'n gilydd": "go together",
   "pawb gyda'i gilydd": "go together",
   "dim amser": "no time",
-  "does dim amser": "no time"
+  "does dim amser": "no time",
+  "champion": "great",
+  "cach": "shit",
+  "siwmae": "hello",
+  "helo": "hello",
+  "pwy wyt ti": "who are you?",
+  "ti'n iawn": "are you okay?",
+  "slej": "idiot",
+  "ach-y-fi": "yuck",
+  "ych a fi": "yuck"
  },
- "words": {},
+ "words": {
+  "dwi": "rydw i",
+  "sgen": "oes gen",
+  "sgan": "oes gan",
+  "siwmae": "helo"
+ },
  "markers": [
   "dwi",
   "mae",

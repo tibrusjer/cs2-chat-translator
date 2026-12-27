@@ -240,7 +240,29 @@
   "tək qalıb": "he's alone",
   "atma mənə": "don't shoot",
   "atmayın": "don't shoot",
-  "mənə atma": "don't shoot"
+  "mənə atma": "don't shoot",
+  "zordu": "awesome",
+  "bomba": "awesome",
+  "qaz": "sucker",
+  "lox": "sucker",
+  "loxsan": "sucker",
+  "qatıq": "moron",
+  "xiyar": "moron",
+  "xiyarsan": "moron",
+  "qancıq": "bitch",
+  "suka": "bitch",
+  "alçaq": "bastard",
+  "tula": "bastard",
+  "pox": "shit",
+  "poxdu": "shit",
+  "gop": "bullshit",
+  "gopdu": "bullshit",
+  "gopçu": "liar",
+  "baş üstə": "yes sir",
+  "okey": "okay",
+  "gicsən": "idiot",
+  "lom": "idiot",
+  "dovşan": "snitch"
  },
  "words": {
   "qaqa": "qardaş",
@@ -254,7 +276,9 @@
   "çit": "cheats",
   "çitçi": "cheater",
   "canı": "sağlamlıq",
-  "smok": "smoke"
+  "smok": "smoke",
+  "gop": "yalan",
+  "aq": "lənət"
  },
  "markers": [
   "qaqa",

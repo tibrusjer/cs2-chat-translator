@@ -108,9 +108,19 @@
   "flimkien": "go together",
   "ejja flimkien": "go together",
   "m'hemmx ħin": "no time",
-  "mhemmx hin": "no time"
+  "mhemmx hin": "no time",
+  "għoxx": "coward",
+  "ħara": "shit",
+  "qaħba": "whore",
+  "mniegħel": "damn",
+  "il-Alla": "damn",
+  "bil-bajd": "excellent",
+  "eħe": "yeah",
+  "mur aqla": "fuck off"
  },
- "words": {},
+ "words": {
+  "jj": "jekk jogħġbok"
+ },
  "markers": [
   "jien",
   "huma",
