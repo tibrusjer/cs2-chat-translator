@@ -54,6 +54,11 @@ Run each file in `tests`, for example:
 | `server` | Receives unknown phrases from users who agree to send them, see [its README](../server/README.md) |
 | `tools` | Used for making the slang lists |
 
+## What is kept out of shared phrases
+
+`cs2trans/share.py` decides what may be sent, with the words in `cs2trans/sharing.json`. In every European language the model knows, that file has the words that accuse somebody (`accused`: an odd word next to one is taken
+for a name), ordinary words that stand next to those (`beside`), and words no sentence ends with (`unfinished`: speech that does was cut off). Small languages use the lists of a neighbour (`same`).
+
 ## Slang that updates itself
 
 `cs2trans/lists.py` fetches `lists/news.json` once a day and lays it over the lists that came with the app (`lists.read`). `tools/news.py` makes that file from the difference with the first version that could read it.

@@ -744,11 +744,12 @@ class App:
 
     def sample(self, msg, entry, me, language=None):
         """Keeps one message for the training collection, if it may."""
-        if teaches(msg.text, isinstance(msg, VoiceMessage)):
+        language = language or entry["language"]
+        if teaches(msg.text, isinstance(msg, VoiceMessage), language):
             names = [msg.name, me, *self.names_here()]
             fixed = entry["fixed"] and safe_to_share(entry["result"] or "", names)
             kind = ("voice" if isinstance(msg, VoiceMessage) else "chat") + (" corrected" if fixed else "")
-            self.samples.add(msg.text, language or entry["language"] or "?", entry["result"] if fixed else "", kind, entry["target"], names)
+            self.samples.add(msg.text, language or "?", entry["result"] if fixed else "", kind, entry["target"], names)
 
     def show_share(self, train=False):
         sharer = self.samples if train else self.sharer

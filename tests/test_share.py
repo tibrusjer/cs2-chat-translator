@@ -7,6 +7,8 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
 import cs2trans.app as A
 import phrases
 from cs2trans.chatlog import ChatMessage
+from cs2trans import share
+from cs2trans.languages import LANGUAGES
 from cs2trans.share import Sharer, safe_to_share, teaches
 
 class Share(unittest.TestCase):
@@ -33,6 +35,35 @@ class Share(unittest.TestCase):
         for s in ("Send your", "I'm the", "No sc", "Grenade h", "Monster to"): self.assertFalse(teaches(s, True), s)
         for s in ("Two long, one B", "last one ct", "Can you cover mid for me?", "иди на базу", "Rush B"): self.assertTrue(teaches(s, True), s)
         self.assertTrue(teaches("what is that for")); self.assertTrue(teaches("你在干什么"))
+    def test_names_in_every_language(self):
+        """An odd word next to an accusation, and names with the endings that languages with cases give them."""
+        for s in ("wyrzućcie grubnaka", "кик Гена", "meldet grubnak", "echen a grubnak", "signalez grubnak", "prijavi grubnaka", "grubnak csal", "διώξτε grubnak", "potkikaa grubnak", "anmäl grubnak", "grubnak hileci", "nahlaste grubnaka", "скаржтесь Грубнак", "segnalate grubnak", "praneškit grubnak"):
+            self.assertFalse(safe_to_share(s), s)
+        for s in ("zgłoście go proszę", "кикните его пожалуйста", "meldet den bitte", "echen a este", "signalez le svp", "prijavite ga molim", "csaló ez", "διώξτε τον παρακαλώ", "potkikaa se pois", "anmäl honom snälla", "atın şunu lütfen", "nahlaste ho prosím"):
+            self.assertTrue(safe_to_share(s), s)
+        names = ["Marek", "Саша", "Γιώργος", "Pekka", "Jonas", "Mehmet"]
+        for s in ("daj broń Markowi szybko tam", "отдай авик Саше на базе", "πες στον Γιώργο να έρθει εδώ", "anna ase Pekalle nyt heti", "pasakyk Jonui kad eitų ten", "mehmete silah verin hemen orada"):
+            self.assertEqual(safe_to_share(s, names), "Pekalle" in s, s)  # Pekka, Pekalle: letters that change inside a name are not followed
+        self.assertFalse(safe_to_share("anna ase Pekkalle nyt heti", names))
+    def test_every_language_of_europe(self):
+        data = json.loads((ROOT / "cs2trans/sharing.json").read_text("utf-8")); languages = set(data["unfinished"]) | set(data["same"]); self.assertLessEqual(languages, set(LANGUAGES))
+        codes = """als ast azj bak bel bos bul cat ces crh cym dan deu ell eng est eus fao fin fra fur gla gle glg hrv hun hye isl ita kat kaz lij lim lit lmo ltg ltz lvs mkd mlt nld nno nob oci pol por ron rus scn
+                   slk slv spa srd srp swe szl tat tur ukr vec ydd""".split()
+        self.assertEqual({LANGUAGES[l][:3] for l in languages}, set(codes))
+        self.assertEqual(set(data["accused"]) - {"everywhere"}, set(data["unfinished"])); self.assertEqual(set(data["beside"]) | {"English"}, set(data["unfinished"])); self.assertLessEqual(set(data["same"].values()), set(data["unfinished"]))
+        for language, words in data["beside"].items():
+            for w in words.split(): self.assertFalse(share._accuses(share._plain(w)), (language, w))
+        own = {w for language, words in data["accused"].items() if language not in ("English", "everywhere") for w in map(share._plain, words.split())} - {share._plain(w) for w in (data["accused"]["English"] + " " + data["accused"]["everywhere"]).split()}
+        for w in own:  # an ordinary English word must not count as an accusation
+            for e in share._english(): self.assertFalse((e.startswith(w[:-1]) if w[-1] == "*" else e == w) and not e.startswith(("report", "cheat", "hack", "kick", "ban")), (w, e))
+        for file in (ROOT / "cs2trans/slang").glob("*.json"):
+            for phrase in json.loads(file.read_text("utf-8"))["phrases"]:
+                if "{" not in phrase and not share.PERSONAL.search(phrase): self.assertTrue(safe_to_share(phrase), (file.stem, phrase))
+    def test_cut_off_in_every_language(self):
+        for language, words in json.loads((ROOT / "cs2trans/sharing.json").read_text("utf-8"))["unfinished"].items():
+            for w in words.split(): self.assertFalse(teaches("grubnak " + w, True, language), (language, w)); self.assertTrue(teaches("grubnak " + w, False, language))
+        for s, language in (("idziemy na", "Polish"), ("wir gehen zum", "German"), ("on est dans", "French"), ("идём на", "Russian"), ("είναι στο", "Greek"), ("jdeme przez", "Silesian")): self.assertFalse(teaches(s, True, language), s)
+        for s, language in (("zrób to", "Polish"), ("fang an", "German"), ("de er to", "Danish"), ("falta um", "Portuguese"), ("kommer du eller", "Swedish"), ("двое на б", "Russian"), ("dos en a", "Spanish"), ("jdou na A", "Czech")): self.assertTrue(teaches(s, True, language), s)
     def test_offline_keeps_and_no_repeat(self):
         s = Sharer(self.d / "w.json", "http://127.0.0.1:9"); s.add("абв", "Russian", None, "w", "English"); s.add("АБВ", "Russian", None, "w", "English")
         self.assertFalse(s.send()); self.assertEqual(len(Sharer(self.d / "w.json", "x").waiting), 1)
